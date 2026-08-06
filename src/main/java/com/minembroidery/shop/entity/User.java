@@ -15,26 +15,35 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "firebase_uid", unique = true)
+    private String firebaseUid;
+
     @Column(name = "full_name", nullable = false)
     private String fullName;
 
-    @Column(nullable = false, unique = true)
-    private String email;
+    @Column(unique = true)
+    private String email;       // có thể null (user đăng nhập SĐT)
 
-    @Column(nullable = false)
-    private String password;
+    private String phone;       // có thể null (user đăng nhập Google)
 
-    private String phone;
     private String avatar;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role = Role.USER;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false)
+    private AuthProvider authProvider;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
     public enum Role {
         ADMIN, USER
+    }
+
+    public enum AuthProvider {
+        PHONE, GOOGLE
     }
 }
