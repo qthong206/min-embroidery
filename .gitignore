@@ -32,4 +32,7 @@ build/
 ### VS Code ###
 .vscode/
 
-src/main/resources/firebase-service-account.json.DS_Store
+src/main/resources/firebase-service-account.json
+.DS_Store
+src/main/resources/firebase-service-account.json
+.DS_Store
