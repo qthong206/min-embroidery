@@ -20,6 +20,9 @@ public class FirebaseAuthService {
     }
 
     public AuthResponse loginWithFirebase(String idToken) throws Exception {
+        if (idToken == null || idToken.isBlank()) {
+            throw new IllegalArgumentException("Firebase ID token must not be null or empty");
+        }
         FirebaseToken decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
 
         String firebaseUid = decoded.getUid();

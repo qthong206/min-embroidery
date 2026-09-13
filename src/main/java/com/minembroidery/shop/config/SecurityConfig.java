@@ -50,6 +50,16 @@ public class SecurityConfig {
                         // Review — đọc công khai (viết sẽ mở sau khi có ReviewController)
                         .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
 
+                        // Shipping — ai đăng nhập cũng tra được phí ship
+                        .requestMatchers(HttpMethod.POST, "/api/shipping/calculate").authenticated()
+
+                        // Order — user tạo đơn/xem đơn của mình, Admin xem tất cả + đổi trạng thái
+                        .requestMatchers(HttpMethod.POST, "/api/orders").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/orders/my").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/orders/*/status").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/orders").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("ADMIN")
+
                         // Route riêng cho Admin (dashboard, quản lý...)
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 

@@ -18,6 +18,9 @@ public class AuthController {
 
     @PostMapping("/firebase-login")
     public ResponseEntity<AuthResponse> firebaseLogin(@RequestBody FirebaseLoginRequest request) throws Exception {
+        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
         return ResponseEntity.ok(firebaseAuthService.loginWithFirebase(request.getIdToken()));
     }
 }

@@ -39,17 +39,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
-            if (jwtUtil.isTokenValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
+            boolean valid = jwtUtil.isTokenValid(token);
+            System.out.println("🔍 Token nhận được: " + token);
+            System.out.println("🔍 Token có hợp lệ không: " + valid);
+
+            if (valid && SecurityContextHolder.getContext().getAuthentication() == null) {
                 Long userId = jwtUtil.extractUserId(token);
                 String role = jwtUtil.extractRole(token);
+                System.out.println("🔍 userId: " + userId + " | role: " + role);
 
                 var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
                 var authToken = new UsernamePasswordAuthenticationToken(userId, null, authorities);
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+                System.out.println("✅ Đã set Authentication thành công");
             }
         } catch (Exception e) {
-            // token không hợp lệ/hết hạn -> request đi tiếp nhưng chưa xác thực
+            System.out.println("❌ JWT lỗi: " + e.getClass().getSimpleName() + " - " + e.getMessage());
         }
 
         filterChain.doFilter(request, response);
