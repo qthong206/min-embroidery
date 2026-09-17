@@ -6,7 +6,8 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ResourceLoader;
 
 import java.io.IOException;
 
@@ -14,9 +15,16 @@ import java.io.IOException;
 public class FirebaseConfig {
 
     @Bean
-    public FirebaseApp firebaseApp() throws IOException {
-        ClassPathResource resource = new ClassPathResource("firebase-service-account.json");
-        GoogleCredentials credentials = GoogleCredentials.fromStream(resource.getInputStream());
+    public FirebaseApp firebaseApp(ResourceLoader resources,
+            @Value("${spring.firebase.credentials-path}") String credentialsPath) throws IOException {
+        if (!FirebaseApp.getApps().isEmpty()) return FirebaseApp.getInstance();
+        if (!credentialsPath.startsWith("file:")) {
+            throw new IllegalStateException("Firebase credentials must be an external file resource");
+        }
+        GoogleCredentials credentials;
+        try (var stream = resources.getResource(credentialsPath).getInputStream()) {
+            credentials = GoogleCredentials.fromStream(stream);
+        }
 
         FirebaseOptions options = FirebaseOptions.builder()
                 .setCredentials(credentials)

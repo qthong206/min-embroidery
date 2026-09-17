@@ -1,6 +1,9 @@
 package com.minembroidery.shop.config;
 
 import com.minembroidery.shop.security.JwtAuthFilter;
+import com.minembroidery.shop.security.SecurityErrorWriter;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,14 +29,24 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorWriter errors, org.springframework.core.env.Environment environment) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
+                .exceptionHandling(errorsConfig -> errorsConfig
+                        .authenticationEntryPoint((request, response, ex) ->
+                                errors.write(response, 401, "UNAUTHENTICATED", "Vui lòng đăng nhập."))
+                        .accessDeniedHandler((request, response, ex) ->
+                                errors.write(response, 403, "ACCESS_DENIED", "Bạn không có quyền thực hiện thao tác này.")))
+                .authorizeHttpRequests(auth -> {
+                    if (environment.matchesProfiles("auth-mvp")) {
+                        auth.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll();
+                    }
+                    auth
                         // Public — không cần đăng nhập
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/firebase-login", "/api/auth/register",
+                                "/api/auth/verify-email", "/api/auth/resend-verification").permitAll()
 
                         // Category — đọc công khai, sửa chỉ Admin
                         .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
@@ -64,8 +77,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                         // Còn lại: bắt buộc đăng nhập (User hoặc Admin đều được)
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated();
+                })
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -75,12 +88,17 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of("http://localhost:5173"));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 }

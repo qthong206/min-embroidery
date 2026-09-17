@@ -36,3 +36,12 @@ src/main/resources/firebase-service-account.json
 .DS_Store
 src/main/resources/firebase-service-account.json
 .DS_Store
+
+# Private runtime configuration and migration snapshots
+/config/
+.env
+.env.*
+*.pem
+*.key
+/database/backups/
+/database/snapshots/

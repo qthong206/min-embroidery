@@ -5,6 +5,7 @@ import com.minembroidery.shop.dto.FirebaseLoginRequest;
 import com.minembroidery.shop.service.FirebaseAuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -17,10 +18,7 @@ public class AuthController {
     }
 
     @PostMapping("/firebase-login")
-    public ResponseEntity<AuthResponse> firebaseLogin(@RequestBody FirebaseLoginRequest request) throws Exception {
-        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<AuthResponse> firebaseLogin(@Valid @RequestBody FirebaseLoginRequest request) throws Exception {
         return ResponseEntity.ok(firebaseAuthService.loginWithFirebase(request.getIdToken()));
     }
 }
