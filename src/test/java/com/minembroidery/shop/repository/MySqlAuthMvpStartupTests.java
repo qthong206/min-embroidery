@@ -121,6 +121,15 @@ class MySqlAuthMvpStartupTests {
                 String token=json.readTree(body).get("accessToken").asText();
                 mvc.perform(get("/api/orders").header("Authorization","Bearer "+token))
                         .andExpect(status().is(role==User.Role.ADMIN?200:403));
+                mvc.perform(get("/api/users/me").header("Authorization","Bearer "+token))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id));
+                mvc.perform(patch("/api/users/me").header("Authorization","Bearer "+token)
+                        .contentType("application/json").content("{\"fullName\":\"Profile rehearsal\"}"))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.fullName").value("Profile rehearsal"));
+                mvc.perform(patch("/api/users/me").header("Authorization","Bearer "+token)
+                        .contentType("application/json").content("{\"phone\":null}"))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.fullName").value("Profile rehearsal"));
+                mvc.perform(get("/api/users/me").header("Authorization","Bearer "+token)).andExpect(status().isOk());
                 em.flush();em.clear();User after=users.findById(id).orElseThrow();
                 assertThat(after.getId().equals(id) && after.getFirebaseUid().equals(uid) && after.getRole()==role).isTrue();
                 assertThat(after.getStatus()).isEqualTo(User.UserStatus.ACTIVE);

@@ -31,4 +31,10 @@ public interface AuthUserRepository extends Repository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.firebaseUid = :uid")
     Optional<User> findByFirebaseUidForUpdate(@Param("uid") String uid);
+    /** Column-scoped update preserves credentials/version and fields omitted from PATCH. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update User u set u.fullName = case when :namePresent = true then :name else u.fullName end, "
+            + "u.phone = case when :phonePresent = true then :phone else u.phone end, u.updatedAt = :now where u.id = :id")
+    int updateProfile(@Param("id") Long id, @Param("namePresent") boolean namePresent, @Param("name") String name,
+            @Param("phonePresent") boolean phonePresent, @Param("phone") String phone, @Param("now") LocalDateTime now);
 }
