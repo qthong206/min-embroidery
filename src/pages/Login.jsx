@@ -9,7 +9,7 @@ export default function Login() {
   const [email, setEmail] = useState(() => typeof location.state?.email === "string" ? location.state.email : "");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const error = location.state?.emailVerified && !submitted ? null : sessionError;
+  const error = (location.state?.emailVerified || location.state?.passwordReset) && !submitted ? null : sessionError;
   const [waitUntil, setWaitUntil] = useState(0);
   const [now, setNow] = useState(Date.now);
   const wait = Math.max(0, Math.ceil((waitUntil - now) / 1000));
@@ -43,7 +43,8 @@ export default function Login() {
     <div className="w-full max-w-md bg-[#F3EFEB] rounded-3xl p-8 shadow-lg">
       <h1 className="font-serif text-2xl text-center text-[#332E29] mb-2">MIN EMBROIDERY</h1>
       <h2 className="text-center text-lg mb-6">Đăng nhập</h2>
-      {location.state?.emailVerified && <p role="status" className="text-green-800 mb-4">Xác minh email thành công. Bạn có thể đăng nhập.</p>}
+      {location.state?.passwordReset && !submitted && <p role="status" className="text-green-800 mb-4">Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.</p>}
+      {location.state?.emailVerified && !submitted && <p role="status" className="text-green-800 mb-4">Xác minh email thành công. Bạn có thể đăng nhập.</p>}
       {error?.code === "EMAIL_NOT_VERIFIED" && <Link className="underline block mb-4" to="/verify-email" state={{ email: email.trim() }}>Xác minh email</Link>}
       {error && <p role="alert" className="text-red-700 text-sm mb-4">{messages[error.code] || error.message}</p>}
       {status === "error" ? <div><button onClick={retryHydration} className="underline mr-4">Thử lại kết nối</button><button onClick={logout} className="underline">Đăng xuất</button></div>
@@ -61,6 +62,7 @@ export default function Login() {
         </button>
       </form>}
       <button type="button" disabled className="w-full mt-5 p-3 rounded-xl border opacity-50">Google (tạm chưa khả dụng)</button>
+      <Link to="/forgot-password" state={{ email: email.trim() }} className="underline block text-center mt-4">Quên mật khẩu?</Link>
       <Link to="/register" className="underline block text-center mt-4">Chưa có tài khoản? Đăng ký</Link>
     </div>
   </div>;

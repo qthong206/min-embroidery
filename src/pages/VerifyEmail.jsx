@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthFormField from "../components/AuthFormField";
 import { authApi } from "../services/authApi";
-import { emailError, registrationMessage } from "../services/registration";
+import { registrationMessage } from "../services/registration";
+import { emailError } from "../services/authValidation";
 import { useAuthFormRequest } from "../hooks/useAuthFormRequest";
 export default function VerifyEmail() {
   const location = useLocation();

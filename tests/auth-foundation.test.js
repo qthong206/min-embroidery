@@ -50,3 +50,16 @@ test('storage only writes accessToken and removes only the two legacy keys',asyn
  assert.deepEqual([...local.keys()],['unrelated']);authStorage.removeToken();assert.equal(session.size,0);
  delete globalThis.sessionStorage;delete globalThis.localStorage;
 });
+test('reset cleanup clears token/user and changes cart owner without logout or hydration',async()=>{
+ const f=fixture('old');await f.session.initialize();const before=f.session.getSnapshot().sessionId;
+ f.setLogout(()=>assert.fail('must not logout revoked JWT'));f.setMe(()=>assert.fail('must not hydrate after reset'));
+ f.session.clearLocalSession();assert.equal(f.store.getToken(),null);assert.equal(f.session.getSnapshot().status,'anonymous');
+ assert.equal(f.session.getSnapshot().user,null);assert.equal(f.session.getSnapshot().error,null);
+ assert.ok(f.session.getSnapshot().sessionId>before);
+});
+test('reset cleanup rejects late hydration and late login results',async()=>{
+ const f=fixture('old'),d=deferred();f.setMe(()=>d.promise);const work=f.session.initialize();
+ f.session.clearLocalSession();d.resolve({id:1});await work;assert.equal(f.session.getSnapshot().status,'anonymous');
+ const login=deferred();f.setLogin(()=>login.promise);const pending=f.session.login({});f.session.clearLocalSession();
+ login.resolve({accessToken:'late'});await pending;assert.equal(f.store.getToken(),null);assert.equal(f.session.getSnapshot().user,null);
+});

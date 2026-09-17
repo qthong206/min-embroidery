@@ -14,7 +14,7 @@ export function AuthProvider({ children }) {
     session.initialize();
     return () => { unsubscribe(); session.dispose(); };
   }, [session]);
-  return <AuthContext.Provider value={{ ...state, login: session.login, logout: session.logout, retryHydration: session.initialize }}>
+  return <AuthContext.Provider value={{ ...state, login: session.login, logout: session.logout, clearLocalSession: session.clearLocalSession, retryHydration: session.initialize }}>
     {children}
   </AuthContext.Provider>;
 }

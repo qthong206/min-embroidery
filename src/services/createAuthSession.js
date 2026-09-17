@@ -58,6 +58,7 @@ export function createAuthSession({ storage, authApi, userApi, normalizeError })
         if (safe.status !== 401) warning = { ...safe, code: "LOGOUT_UNCONFIRMED", message: "Đã đăng xuất trên trình duyệt; chưa xác nhận thu hồi phiên trên máy chủ." };
       } finally { if (current === generation) clear(warning); }
     },
+    clearLocalSession() { clear(null); },
     unauthorized() {
       if (snapshot.status === "authenticated") clear({ code: "SESSION_EXPIRED", message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", fieldErrors: {} });
     },

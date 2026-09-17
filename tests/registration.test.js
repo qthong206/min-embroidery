@@ -1,6 +1,7 @@
+import { passwordError } from "../src/services/authValidation.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { passwordError, registerErrors, createRegistrationApi, registrationMessage } from '../src/services/registration.js';
+import { registerErrors, createRegistrationApi, registrationMessage } from '../src/services/registration.js';
 import { apiError } from '../src/services/apiError.js';
 test('password UTF-8 boundary, Unicode letters/digits and whitespace', () => {
   assert.equal(passwordError('a'.repeat(71) + '1'), null);
