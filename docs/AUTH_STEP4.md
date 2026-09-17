@@ -1,5 +1,7 @@
 # Step 4 — Local login, JWT MVP, logout
 
+> Historical checkpoint: the Google/legacy limitation in this document is superseded by [Step 6](AUTH_STEP6.md).
+
 ## Scope and profile boundary
 
 Only `auth-mvp` enables LocalAuthController, LocalAuthService and MvpJwtService.

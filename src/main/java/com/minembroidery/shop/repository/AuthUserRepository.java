@@ -28,4 +28,7 @@ public interface AuthUserRepository extends Repository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.email = :email")
     Optional<User> findByEmailForUpdate(@Param("email") String email);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.firebaseUid = :uid")
+    Optional<User> findByFirebaseUidForUpdate(@Param("uid") String uid);
 }

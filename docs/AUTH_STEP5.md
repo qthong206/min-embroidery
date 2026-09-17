@@ -1,5 +1,7 @@
 # Step 5 — Forgot/reset password using email OTP
 
+> Historical checkpoint: the Google/legacy limitation in this document is superseded by [Step 6](AUTH_STEP6.md).
+
 ## Checkpoint and scope
 
 Checkpoint through Step 4: `8b8473b` —

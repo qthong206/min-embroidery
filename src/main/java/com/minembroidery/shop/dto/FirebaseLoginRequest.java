@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 
 @Getter
 @Setter
-public class FirebaseLoginRequest {
+public class FirebaseLoginRequest extends StrictAuthRequest {
     @NotBlank
     private String idToken;
 }

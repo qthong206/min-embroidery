@@ -7,8 +7,10 @@ import com.minembroidery.shop.entity.User;
 import com.minembroidery.shop.repository.UserRepository;
 import com.minembroidery.shop.security.JwtUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.context.annotation.Profile;
 
 @Service
+@Profile("!auth-mvp")
 public class FirebaseAuthService {
 
     private final UserRepository userRepository;

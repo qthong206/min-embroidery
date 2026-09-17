@@ -5,6 +5,13 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import com.minembroidery.shop.entity.User;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.transaction.BeforeTransaction;
+import org.springframework.test.context.transaction.AfterTransaction;
+import org.springframework.jdbc.core.JdbcTemplate;
+import jakarta.persistence.EntityManager;
+import java.util.List;
+import java.util.LinkedHashMap;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,19 +30,35 @@ import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Opt-in read-only startup rehearsal, never points at the application's normal database. */
+/** Opt-in test-copy rehearsal. Activation runs in a rollback transaction, never on the normal DB. */
 @EnabledIfEnvironmentVariable(named = "AUTH_MVP_MYSQL_REHEARSAL", matches = "true")
 @ActiveProfiles("auth-mvp")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 class MySqlAuthMvpStartupTests {
     @MockitoBean FirebaseApp firebaseApp;
     @Autowired UserRepository users;
     @Autowired Environment environment;
     @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired EntityManager em;
+    @Autowired tools.jackson.databind.ObjectMapper json;
+    private List<Map<String,Object>> originalUsers;
+    private Map<String,List<Map<String,Object>>> originalRelations;
+    private static final List<String> RELATED=List.of("orders","addresses","carts","reviews","chat_messages","chatbot_conversations","user_behavior_logs");
+    @BeforeTransaction void snapshotCopy() {
+        originalUsers=jdbc.queryForList("select * from users order by id");
+        originalRelations=new LinkedHashMap<>();
+        for(String table:RELATED) originalRelations.put(table,jdbc.queryForList("select * from "+table+" order by id"));
+    }
+    @AfterTransaction void rollbackPreservesCopy() {
+        // Boolean assertions avoid dumping personal data on failure.
+        assertThat(originalUsers.equals(jdbc.queryForList("select * from users order by id"))).isTrue();
+        for(String table:RELATED) assertThat(originalRelations.get(table).equals(jdbc.queryForList("select * from "+table+" order by id"))).isTrue();
+    }
 
     @DynamicPropertySource
     static void testDatabase(DynamicPropertyRegistry registry) throws Exception {
@@ -56,7 +79,7 @@ class MySqlAuthMvpStartupTests {
         registry.add("spring.datasource.username", () -> username);
         registry.add("spring.datasource.password", () -> config.getProperty("password"));
         registry.add("spring.datasource.driver-class-name", () -> "com.mysql.cj.jdbc.Driver");
-        registry.add("spring.datasource.hikari.read-only", () -> "true");
+        registry.add("spring.datasource.hikari.read-only", () -> "false"); // Only guarded test-copy, activation test rolls back.
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.jpa.mapping-resources", () -> "");
         registry.add("logging.level.org.springframework.boot.web.embedded.tomcat", () -> "INFO");
@@ -78,25 +101,34 @@ class MySqlAuthMvpStartupTests {
         }
     }
 
-    @Test void firebaseMockLogsInExistingCopiedAdminWithoutIdentityChanges() throws Exception {
-        User admin = users.findAll().stream().filter(u -> u.getRole() == User.Role.ADMIN).findFirst().orElseThrow();
-        FirebaseAuth firebase = mock(FirebaseAuth.class);
-        FirebaseToken decoded = mock(FirebaseToken.class);
-        when(decoded.getUid()).thenReturn(admin.getFirebaseUid());
-        when(decoded.getClaims()).thenReturn(Map.of());
-        when(decoded.getEmail()).thenReturn(admin.getEmail());
-        when(firebase.verifyIdToken("rehearsal-mock-token")).thenReturn(decoded);
-        try (var singleton = mockStatic(FirebaseAuth.class)) {
+    @Test @Transactional void firebaseMockTransitionsBothCopiedUsersWithoutIdentityChanges() throws Exception {
+        var original=users.findAll();
+        FirebaseAuth firebase=mock(FirebaseAuth.class);
+        try(var singleton=mockStatic(FirebaseAuth.class)) {
             singleton.when(FirebaseAuth::getInstance).thenReturn(firebase);
-            mvc.perform(post("/api/auth/firebase-login").contentType("application/json")
-                    .content("{\"idToken\":\"rehearsal-mock-token\"}"))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(admin.getId()))
-                    .andExpect(jsonPath("$.role").value("ADMIN")).andExpect(jsonPath("$.token").isString());
+            for(User user:original) {
+                Long id=user.getId();String uid=user.getFirebaseUid();User.Role role=user.getRole();
+                FirebaseToken decoded=mock(FirebaseToken.class);
+                when(decoded.getUid()).thenReturn(uid);when(decoded.getEmail()).thenReturn(user.getEmail());
+                when(decoded.isEmailVerified()).thenReturn(true);
+                when(decoded.getClaims()).thenReturn(Map.of("firebase",Map.of("sign_in_provider","google.com")));
+                when(firebase.verifyIdToken("rehearsal-mock-token",true)).thenReturn(decoded);
+                String body=mvc.perform(post("/api/auth/firebase-login").contentType("application/json")
+                        .content("{\"idToken\":\"rehearsal-mock-token\"}"))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.user.id").value(id))
+                        .andExpect(jsonPath("$.user.role").value(role.name())).andExpect(jsonPath("$.accessToken").isString())
+                        .andExpect(jsonPath("$.token").doesNotExist()).andReturn().getResponse().getContentAsString();
+                String token=json.readTree(body).get("accessToken").asText();
+                mvc.perform(get("/api/orders").header("Authorization","Bearer "+token))
+                        .andExpect(status().is(role==User.Role.ADMIN?200:403));
+                em.flush();em.clear();User after=users.findById(id).orElseThrow();
+                assertThat(after.getId().equals(id) && after.getFirebaseUid().equals(uid) && after.getRole()==role).isTrue();
+                assertThat(after.getStatus()).isEqualTo(User.UserStatus.ACTIVE);
+                assertThat(after.getEmailVerifiedAt()).isNotNull();assertThat(after.getPasswordHash()).isNull();
+                assertThat(after.getTokenVersion()).isZero();
+            }
         }
-        User after = users.findById(admin.getId()).orElseThrow();
-        assertThat(after.getFirebaseUid()).isEqualTo(admin.getFirebaseUid());
-        assertThat(after.getRole()).isEqualTo(admin.getRole());
-        assertThat(after.getTokenVersion()).isZero();
         assertThat(users.count()).isEqualTo(2);
+        for(String table:RELATED) assertThat(originalRelations.get(table).equals(jdbc.queryForList("select * from "+table+" order by id"))).isTrue();
     }
 }
