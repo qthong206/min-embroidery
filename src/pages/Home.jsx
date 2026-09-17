@@ -1,3 +1,4 @@
+import { apiError } from "../services/apiError";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
@@ -19,7 +20,7 @@ const Home = () => {
                 const featured = (newOnes.length >= 8 ? newOnes : products).slice(0, 8);
                 setFeaturedProducts(featured);
             })
-            .catch((err) => console.error("Lỗi tải dữ liệu trang chủ:", err))
+            .catch((err) => console.error("Lỗi tải dữ liệu trang chủ:", apiError(err).code))
             .finally(() => setLoading(false));
     }, []);
 

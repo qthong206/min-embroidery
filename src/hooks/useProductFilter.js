@@ -1,3 +1,4 @@
+import { apiError } from "../services/apiError";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import api from "../services/api";
@@ -29,7 +30,7 @@ export function useProductFilter() {
     useEffect(() => {
         api.get("/categories")
             .then((res) => setCategories(res.data || []))
-            .catch((err) => console.error("Lỗi tải danh mục:", err));
+            .catch((err) => console.error("Lỗi tải danh mục:", apiError(err).code));
     }, []);
 
     // Lấy sản phẩm mỗi khi filter (hoặc danh mục) thay đổi
@@ -42,7 +43,7 @@ export function useProductFilter() {
 
         api.get("/products", { params })
             .then((res) => setProducts(res.data || []))
-            .catch((err) => console.error("Lỗi tải sản phẩm:", err))
+            .catch((err) => console.error("Lỗi tải sản phẩm:", apiError(err).code))
             .finally(() => setLoading(false));
     }, [selectedCategory, keyword, categories]);
 

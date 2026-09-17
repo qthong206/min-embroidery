@@ -1,10 +1,12 @@
+import { apiError } from "../services/apiError";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 
 const Cart = () => {
-    const { cart, updateCartItem, removeCartItem, clearCart } = useCart();
+    const { cart, error: cartError, updateCartItem, removeCartItem, clearCart } = useCart();
     const navigate = useNavigate();
+    const [error, setError] = useState(null);
     const [updatingId, setUpdatingId] = useState(null);
 
     const items = cart.items || [];
@@ -16,7 +18,7 @@ const Cart = () => {
         try {
             await updateCartItem(item.id, newQty);
         } catch (err) {
-            console.error("Lỗi cập nhật số lượng:", err);
+            setError(apiError(err).message);
         } finally {
             setUpdatingId(null);
         }
@@ -27,12 +29,13 @@ const Cart = () => {
         try {
             await removeCartItem(item.id);
         } catch (err) {
-            console.error("Lỗi xóa sản phẩm:", err);
+            setError(apiError(err).message);
         } finally {
             setUpdatingId(null);
         }
     };
 
+    if (cartError) return <div role="alert" className="pt-28 p-6">{cartError.message}</div>;
     if (items.length === 0) {
         return (
             <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[60rem] w-full mx-auto flex flex-col items-center justify-center gap-6 text-center min-h-[50vh]">
@@ -51,8 +54,9 @@ const Cart = () => {
         <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[70rem] w-full mx-auto flex flex-col gap-8 animate-fadeIn">
             <div className="flex justify-between items-end border-b border-[#DED9D0]/50 pb-4">
                 <h1 className="text-2xl font-serif text-[#332E29]">Giỏ hàng</h1>
+                {error && <p role="alert">{error}</p>}
                 <button
-                    onClick={clearCart}
+                    onClick={() => clearCart().catch(err => setError(apiError(err).message))}
                     className="text-sm text-[#A39B8F] hover:text-[#D48A7A] transition-colors"
                 >
                     Xóa toàn bộ

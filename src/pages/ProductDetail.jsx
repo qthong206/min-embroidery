@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { apiError } from "../services/apiError";
 import api from "../services/api";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -8,7 +9,8 @@ const ProductDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { addToCart } = useCart();
-    const { user } = useAuth();
+    const { status } = useAuth();
+    const location = useLocation();
 
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -24,13 +26,14 @@ const ProductDetail = () => {
                 setProduct(res.data);
                 setActiveImage(res.data.mainImage);
             })
-            .catch((err) => console.error("Lỗi tải sản phẩm:", err))
+            .catch((err) => console.error("Lỗi tải sản phẩm:", apiError(err).code))
             .finally(() => setLoading(false));
     }, [id]);
 
     const handleAddToCart = async () => {
-        if (!user) {
-            navigate("/login");
+        if (status === "initializing" || status === "error") return;
+        if (status !== "authenticated") {
+            navigate("/login", { state: { from: location.pathname + location.search } });
             return;
         }
         setAdding(true);
@@ -39,7 +42,7 @@ const ProductDetail = () => {
             await addToCart(product.id, quantity);
             setMessage({ type: "success", text: "Đã thêm vào giỏ hàng." });
         } catch (err) {
-            const text = err?.response?.data?.message || "Không thể thêm vào giỏ hàng.";
+            const text = apiError(err).message;
             setMessage({ type: "error", text });
         } finally {
             setAdding(false);
@@ -166,7 +169,7 @@ const ProductDetail = () => {
 
                         <button
                             onClick={handleAddToCart}
-                            disabled={outOfStock || adding}
+                            disabled={outOfStock || adding || status === "initializing" || status === "error"}
                             className="flex-1 py-3 rounded-full text-sm font-bold text-white bg-[#849CA9] hover:bg-[#71889] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {outOfStock ? "Hết hàng" : adding ? "Đang thêm..." : "Thêm vào giỏ hàng"}

@@ -6,7 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 export default function Header() {
   const navigate = useNavigate();
   const { totalQuantity } = useCart();
-  const { user, logout } = useAuth();
+  const { user, status, error, logout, retryHydration } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -20,8 +20,8 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setDropdownOpen(false);
     navigate("/");
   };
@@ -40,7 +40,9 @@ export default function Header() {
 
         <div className="flex items-center space-x-4 text-sm font-medium text-[#7A7369]">
 
-          {!user && (
+          {status === "initializing" && <span role="status">Đang kiểm tra phiên...</span>}
+          {status === "error" && <button onClick={retryHydration}>Thử lại kết nối</button>}
+          {status === "anonymous" && (
             <button
               onClick={() => navigate("/login")}
               className="px-4 py-2 rounded-2xl text-sm font-medium text-[#7A7369] hover:text-[#849CA9] hover:bg-[#DED9D0]/40 transition-all"
@@ -49,7 +51,7 @@ export default function Header() {
             </button>
           )}
 
-          {user && (
+          {status === "authenticated" && user && (
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(v => !v)}
@@ -84,12 +86,6 @@ export default function Header() {
 
                   <div className="py-2">
                     <button
-                      onClick={() => { navigate("/profile"); setDropdownOpen(false); }}
-                      className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
-                    >
-                      <span className="text-base">👤</span> Tài khoản của tôi
-                    </button>
-                    <button
                       onClick={() => { navigate("/orders"); setDropdownOpen(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
                     >
@@ -110,6 +106,7 @@ export default function Header() {
             </div>
           )}
 
+          {status === "anonymous" && ["SESSION_EXPIRED", "LOGOUT_UNCONFIRMED"].includes(error?.code) && <span role="status" className="text-xs max-w-60">{error.message}</span>}
           <div
             onClick={() => navigate("/cart")}
             className="relative p-2 bg-[#DED9D0]/50 rounded-full hover:bg-[#849CA9] hover:text-white transition-all cursor-pointer shadow-[inset_2px_2px_5px_rgba(0,0,0,0.05),inset_-2px_-2px_5px_rgba(255,255,255,0.5)]"

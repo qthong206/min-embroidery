@@ -1,33 +1,21 @@
-import { createContext, useContext, useState } from "react";
-
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { authStorage } from "../services/authStorage";
+import { authApi } from "../services/authApi";
+import { userApi } from "../services/userApi";
+import { apiError } from "../services/apiError";
+import { onSessionUnauthorized } from "../services/api";
+import { createAuthSession } from "../services/createAuthSession";
 const AuthContext = createContext(null);
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem("authUser");
-    return saved ? JSON.parse(saved) : null;
-  });
-
-  // data trả về từ POST /api/auth/firebase-login: { token, userId, fullName, email, role }
-  const login = (data) => {
-    localStorage.setItem("token", data.token);
-    localStorage.setItem("authUser", JSON.stringify(data));
-    setUser(data);
-  };
-
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("authUser");
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  const [session] = useState(() => createAuthSession({ storage: authStorage, authApi, userApi, normalizeError: apiError }));
+  const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  useEffect(() => {
+    const unsubscribe = onSessionUnauthorized(session.unauthorized);
+    session.initialize();
+    return () => { unsubscribe(); session.dispose(); };
+  }, [session]);
+  return <AuthContext.Provider value={{ ...state, login: session.login, logout: session.logout, retryHydration: session.initialize }}>
+    {children}
+  </AuthContext.Provider>;
 }
-
-export function useAuth() {
-  return useContext(AuthContext);
-}
+export function useAuth() { return useContext(AuthContext); }
