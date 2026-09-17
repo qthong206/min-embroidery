@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { safeReturnTo } from "../services/safeReturnTo";
 export default function Login() {
-  const { status, error, login, retryHydration, logout } = useAuth();
+  const { status, error: sessionError, login, retryHydration, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => typeof location.state?.email === "string" ? location.state.email : "");
   const [password, setPassword] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const error = location.state?.emailVerified && !submitted ? null : sessionError;
   const [waitUntil, setWaitUntil] = useState(0);
   const [now, setNow] = useState(Date.now);
   const wait = Math.max(0, Math.ceil((waitUntil - now) / 1000));
@@ -21,6 +23,7 @@ export default function Login() {
   const submit = async event => {
     event.preventDefault();
     if (status === "initializing" || wait > 0) return;
+    setSubmitted(true);
     await login({ email, password });
     setPassword("");
   };
@@ -40,6 +43,8 @@ export default function Login() {
     <div className="w-full max-w-md bg-[#F3EFEB] rounded-3xl p-8 shadow-lg">
       <h1 className="font-serif text-2xl text-center text-[#332E29] mb-2">MIN EMBROIDERY</h1>
       <h2 className="text-center text-lg mb-6">Đăng nhập</h2>
+      {location.state?.emailVerified && <p role="status" className="text-green-800 mb-4">Xác minh email thành công. Bạn có thể đăng nhập.</p>}
+      {error?.code === "EMAIL_NOT_VERIFIED" && <Link className="underline block mb-4" to="/verify-email" state={{ email: email.trim() }}>Xác minh email</Link>}
       {error && <p role="alert" className="text-red-700 text-sm mb-4">{messages[error.code] || error.message}</p>}
       {status === "error" ? <div><button onClick={retryHydration} className="underline mr-4">Thử lại kết nối</button><button onClick={logout} className="underline">Đăng xuất</button></div>
       : <form onSubmit={submit} className="space-y-4">
@@ -56,7 +61,7 @@ export default function Login() {
         </button>
       </form>}
       <button type="button" disabled className="w-full mt-5 p-3 rounded-xl border opacity-50">Google (tạm chưa khả dụng)</button>
-      <p className="text-xs text-center mt-4 text-[#7A7369]">Đăng ký và khôi phục mật khẩu hiện chưa khả dụng.</p>
+      <Link to="/register" className="underline block text-center mt-4">Chưa có tài khoản? Đăng ký</Link>
     </div>
   </div>;
 }
