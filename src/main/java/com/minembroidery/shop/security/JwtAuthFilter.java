@@ -39,7 +39,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (path.isEmpty()) path = request.getRequestURI().substring(request.getContextPath().length());
         return "POST".equals(request.getMethod()) && List.of("/api/auth/firebase-login", "/api/auth/register", "/api/auth/verify-email",
                 "/api/auth/resend-verification").contains(path)
-                || (mvp != null && "POST".equals(request.getMethod()) && "/api/auth/login".equals(path));
+                || (mvp != null && "POST".equals(request.getMethod()) && List.of("/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password").contains(path));
     }
 
     @Override

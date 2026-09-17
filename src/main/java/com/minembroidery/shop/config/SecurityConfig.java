@@ -41,7 +41,8 @@ public class SecurityConfig {
                                 errors.write(response, 403, "ACCESS_DENIED", "Bạn không có quyền thực hiện thao tác này.")))
                 .authorizeHttpRequests(auth -> {
                     if (environment.matchesProfiles("auth-mvp")) {
-                        auth.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll();
+                        auth.requestMatchers(HttpMethod.POST, "/api/auth/login",
+                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll();
                     }
                     auth
                         // Public — không cần đăng nhập

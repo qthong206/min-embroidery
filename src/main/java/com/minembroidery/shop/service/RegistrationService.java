@@ -23,9 +23,8 @@ public class RegistrationService {
     private static final Logger log=LoggerFactory.getLogger(RegistrationService.class);
     private final UserRepository users;
     private final AuthUserRepository lockedUsers;
-    private final OtpTokenRepository otps;
+    private final OtpChallenges challenges;
     private final PasswordEncoder passwords;
-    private final VerificationOtpCodec codec;
     private final VerificationEmailSender emails;
     private final AuthRateLimiter limits;
     private final Clock clock;
@@ -38,8 +37,8 @@ public class RegistrationService {
     public RegistrationService(UserRepository users,AuthUserRepository lockedUsers,OtpTokenRepository otps,
             PasswordEncoder passwords,VerificationOtpCodec codec,VerificationEmailSender emails,
             AuthRateLimiter limits,Clock clock,PlatformTransactionManager manager) {
-        this.users=users;this.lockedUsers=lockedUsers;this.otps=otps;this.passwords=passwords;
-        this.codec=codec;this.emails=emails;this.limits=limits;this.clock=clock;this.tx=new TransactionTemplate(manager);
+        this.users=users;this.lockedUsers=lockedUsers;this.challenges=new OtpChallenges(otps,codec,clock);this.passwords=passwords;
+        this.emails=emails;this.limits=limits;this.clock=clock;this.tx=new TransactionTemplate(manager);
     }
     public void register(RegisterRequest request,String ip) {
         if(!PasswordPolicy.isValid(request.getPassword())) throw new AuthFlowException(400,"VALIDATION_ERROR",
@@ -70,14 +69,10 @@ public class RegistrationService {
         // Return the failure from the transaction, then throw AFTER commit so attempts are durable.
         AuthFlowException failure=tx.execute(status -> {
             User user=lockedUsers.findByEmailForUpdate(email).orElse(null);
-            if(user==null) return invalidOtp();
-            OtpToken otp=otps.findTopByEmailAndPurposeOrderByCreatedAtDescIdDesc(email,VERIFY_EMAIL).orElse(null);
-            if(otp==null || otp.getConsumedAt()!=null || !otp.getExpiresAt().isAfter(now())) return invalidOtp();
-            if(otp.getAttemptCount()>=5) return exhausted();
-            if(!codec.matches(otp.getCodeHash(),email,VERIFY_EMAIL,code)) {
-                otp.setAttemptCount(otp.getAttemptCount()+1);
-                return otp.getAttemptCount()>=5 ? exhausted() : invalidOtp();
-            }
+            if(user==null) return challenges.invalid();
+            OtpToken otp=challenges.latest(email,VERIFY_EMAIL);
+            AuthFlowException otpFailure=challenges.validate(otp,email,VERIFY_EMAIL,code);
+            if(otpFailure!=null) return otpFailure;
             if(!eligible(user)) return new AuthFlowException(409,"AUTH_STATE_CONFLICT","Tài khoản không phù hợp để xác minh.");
             LocalDateTime instant=now();otp.setConsumedAt(instant);
             user.setStatus(User.UserStatus.ACTIVE);user.setEmailVerifiedAt(instant);
@@ -91,23 +86,14 @@ public class RegistrationService {
         Delivery delivery=tx.execute(status -> {
             User user=lockedUsers.findByEmailForUpdate(email).orElse(null);
             if(user==null || !eligible(user)) return null;
-            var latest=otps.findTopByEmailAndPurposeOrderByCreatedAtDescIdDesc(email,VERIFY_EMAIL).orElse(null);
-            // After process restart, DB time still enforces cooldown, without disclosing account state.
-            if(latest!=null && latest.getCreatedAt().plusSeconds(60).isAfter(now())) return null;
+            // Persisted cooldown survives restarts without disclosing account state.
+            if(challenges.coolingDown(email,VERIFY_EMAIL)) return null;
             return createChallenge(email);
         });
         if(delivery!=null) deliver(delivery); // Always return the same accepted response, including SMTP failure.
     }
     private Delivery createChallenge(String email) {
-        LocalDateTime instant=now();
-        OtpToken previous=otps.findTopByEmailAndPurposeOrderByCreatedAtDescIdDesc(email,VERIFY_EMAIL).orElse(null);
-        String code=codec.generate();
-        while(previous!=null && codec.matches(previous.getCodeHash(),email,VERIFY_EMAIL,code)) code=codec.generate();
-        otps.consumeOpenVerification(email,VERIFY_EMAIL,instant);
-        OtpToken otp=new OtpToken();otp.setEmail(email);otp.setPurpose(VERIFY_EMAIL);
-        otp.setCodeHash(codec.hash(email,VERIFY_EMAIL,code));otp.setCreatedAt(instant);
-        otp.setExpiresAt(instant.plusMinutes(5));otps.saveAndFlush(otp);
-        return new Delivery(email,code);
+        return new Delivery(email,challenges.issue(email,VERIFY_EMAIL));
     }
     private boolean deliver(Delivery delivery) {
         try { emails.send(delivery.email,delivery.code);return true; }
@@ -116,6 +102,4 @@ public class RegistrationService {
     private LocalDateTime now(){return LocalDateTime.ofInstant(clock.instant(),ZoneOffset.UTC);}
     private boolean eligible(User user){return user.getAuthProvider()==User.AuthProvider.LOCAL && user.getStatus()==User.UserStatus.PENDING_VERIFICATION;}
     private AuthFlowException duplicate(){return new AuthFlowException(409,"EMAIL_ALREADY_REGISTERED","Email đã được đăng ký. Nếu chưa xác minh, hãy yêu cầu gửi lại mã.");}
-    private AuthFlowException invalidOtp(){return new AuthFlowException(400,"OTP_INVALID_OR_EXPIRED","Mã xác minh không hợp lệ hoặc đã hết hạn.");}
-    private AuthFlowException exhausted(){return new AuthFlowException(429,"OTP_ATTEMPTS_EXCEEDED","Đã vượt số lần thử. Vui lòng yêu cầu mã mới.");}
 }

@@ -24,4 +24,14 @@ class VerificationEmailSenderTests {
                 .isInstanceOf(MailSendException.class);
         verifyNoInteractions(provider);
     }
+    @Test void resetEmailUsesSameSenderWithDistinctPurposeAndExpiry() {
+        @SuppressWarnings("unchecked") ObjectProvider<JavaMailSender> provider=mock(ObjectProvider.class);
+        JavaMailSender mail=mock(JavaMailSender.class);
+        when(provider.getIfAvailable()).thenReturn(mail);when(provider.getObject()).thenReturn(mail);
+        new SmtpVerificationEmailSender(provider,true,"noreply@example.test").send("recipient@example.test","012345",
+                com.minembroidery.shop.entity.OtpToken.OtpPurpose.RESET_PASSWORD);
+        var sent=ArgumentCaptor.forClass(SimpleMailMessage.class);verify(mail).send(sent.capture());
+        assertThat(sent.getValue().getSubject()).contains("Đặt lại mật khẩu");
+        assertThat(sent.getValue().getText()).contains("đặt lại mật khẩu","012345","5 phút").doesNotContain("xác minh email");
+    }
 }

@@ -24,6 +24,8 @@ public class AuthRateLimiter {
     public void register(String email,String ip){acquire("register-ip:"+ip,20,3600);acquire("register-email:"+email,5,3600);}
     public void resend(String email,String ip){acquire("resend-ip:"+ip,20,3600);acquire("send-email:"+email,1,60);acquire("resend-email-hour:"+email,5,3600);}
     public void verify(String email,String ip){acquire("verify-ip:"+ip,60,60);acquire("verify-email:"+email,20,60);}
+    public void forgot(String email,String ip){acquire("forgot-ip:"+ip,20,3600);acquire("forgot-email-cooldown:"+email,1,60);acquire("forgot-email-hour:"+email,5,3600);}
+    public void reset(String email,String ip){acquire("reset-ip:"+ip,60,60);acquire("reset-email:"+email,20,60);}
     public synchronized void noteSent(String email){Window w=new Window(clock.millis()+60000);w.count=1;windows.put("send-email:"+email,w);}
     private AuthFlowException limited(long seconds){return new AuthFlowException(429,"RATE_LIMITED","Vui lòng thử lại sau.",Map.of(),seconds);}
 }

@@ -13,7 +13,7 @@ import java.util.Optional;
 public interface OtpTokenRepository extends JpaRepository<OtpToken, Long> {
     @Modifying(flushAutomatically = true)
     @Query("update OtpToken o set o.consumedAt=:now where o.email=:email and o.purpose=:purpose and o.consumedAt is null")
-    int consumeOpenVerification(@Param("email") String email, @Param("purpose") OtpToken.OtpPurpose purpose, @Param("now") LocalDateTime now);
+    int consumeOpenChallenges(@Param("email") String email, @Param("purpose") OtpToken.OtpPurpose purpose, @Param("now") LocalDateTime now);
     Optional<OtpToken> findTopByEmailAndPurposeOrderByCreatedAtDescIdDesc(
             String email, OtpToken.OtpPurpose purpose);
 }
