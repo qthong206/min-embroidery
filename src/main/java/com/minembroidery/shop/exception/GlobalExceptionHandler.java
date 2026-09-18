@@ -69,6 +69,12 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(DashboardException.class)
+    public ResponseEntity<ApiErrorResponse> dashboard(DashboardException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponse> notFound(NoResourceFoundException ex) {
         return error(404, "NOT_FOUND", "Không tìm thấy tài nguyên.");
