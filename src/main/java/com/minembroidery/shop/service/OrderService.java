@@ -3,6 +3,7 @@ package com.minembroidery.shop.service;
 import com.minembroidery.shop.dto.*;
 import com.minembroidery.shop.entity.*;
 import com.minembroidery.shop.exception.CartException;
+import com.minembroidery.shop.exception.ShippingException;
 import com.minembroidery.shop.repository.*;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
@@ -63,6 +64,11 @@ public class OrderService {
             throw new IllegalArgumentException("Địa chỉ không thuộc về bạn");
         }
 
+        if (address.getProvince() == null || address.getProvince().isBlank()
+                || address.getWard() == null || address.getWard().isBlank()) {
+            throw new ShippingException(400, "INVALID_ADDRESS", "Địa chỉ giao hàng thiếu thông tin tỉnh/thành hoặc phường/xã.");
+        }
+
         boolean isExpress = Boolean.TRUE.equals(request.getIsExpressShipping());
 
         // Tính tổng khối lượng đơn hàng (gram)
@@ -76,7 +82,13 @@ public class OrderService {
                 })
                 .sum();
 
-        double shippingFee = ghtkService.calculateFee(address.getProvince(), address.getWard(), totalWeight, isExpress);
+        double shippingFee = ghtkService.calculateFee(
+                address.getProvince().trim(),
+                address.getDistrict(),
+                address.getWard().trim(),
+                totalWeight,
+                isExpress
+        );
 
         // Deadlock prevention: sort distinct product IDs ascending before locking
         List<Long> productIds = cartItems.stream()

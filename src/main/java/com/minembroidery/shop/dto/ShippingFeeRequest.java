@@ -13,5 +13,8 @@ public class ShippingFeeRequest {
 
     private String district;
 
+    @NotBlank(message = "Phường/xã không được để trống")
+    private String ward;
+
     private Boolean isExpress;
 }

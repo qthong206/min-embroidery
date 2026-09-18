@@ -73,7 +73,7 @@ class OrderInventoryIntegrationTests {
         productRepository.deleteAll();
         userRepository.deleteAll();
 
-        Mockito.when(ghtkService.calculateFee(any(), any(), anyInt(), anyBoolean()))
+        Mockito.when(ghtkService.calculateFee(any(), any(), any(), anyInt(), anyBoolean()))
                 .thenReturn(30000.0);
 
         userA = createUser("User A", "usera@example.test");
@@ -81,8 +81,8 @@ class OrderInventoryIntegrationTests {
         tokenA = jwt.issue(userA);
         tokenB = jwt.issue(userB);
 
-        addressA = createAddress(userA, "User A", "0912345678", "Hà Nội", "Phường Hàng Bông", "12 Hàng Bông");
-        addressB = createAddress(userB, "User B", "0987654321", "TP. Hồ Chí Minh", "Phường Bến Nghé", "34 Lê Lợi");
+        addressA = createAddress(userA, "User A", "0912345678", "Hà Nội", "Quận Hoàn Kiếm", "Phường Hàng Bông", "12 Hàng Bông");
+        addressB = createAddress(userB, "User B", "0987654321", "TP. Hồ Chí Minh", "Quận 1", "Phường Bến Nghé", "34 Lê Lợi");
     }
 
     private User createUser(String name, String email) {
@@ -96,12 +96,13 @@ class OrderInventoryIntegrationTests {
         return userRepository.saveAndFlush(u);
     }
 
-    private Address createAddress(User user, String name, String phone, String province, String ward, String detail) {
+    private Address createAddress(User user, String name, String phone, String province, String district, String ward, String detail) {
         Address a = new Address();
         a.setUser(user);
         a.setCustomerName(name);
         a.setPhone(phone);
         a.setProvince(province);
+        a.setDistrict(district);
         a.setWard(ward);
         a.setDetailAddress(detail);
         a.setIsDefault(true);

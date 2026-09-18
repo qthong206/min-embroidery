@@ -32,6 +32,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatus())
                 .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
+
+    @ExceptionHandler(ShippingException.class)
+    public ResponseEntity<ApiErrorResponse> shipping(ShippingException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiErrorResponse> notFound(NoResourceFoundException ex) {
         return error(404, "NOT_FOUND", "Không tìm thấy tài nguyên.");
