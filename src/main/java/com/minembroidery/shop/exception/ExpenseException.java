@@ -1,0 +1,24 @@
+package com.minembroidery.shop.exception;
+
+public class ExpenseException extends RuntimeException {
+    private final int status;
+    private final String code;
+
+    public ExpenseException(String code, String message) {
+        this(400, code, message);
+    }
+
+    public ExpenseException(int status, String code, String message) {
+        super(message);
+        this.status = status;
+        this.code = code;
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public String getCode() {
+        return code;
+    }
+}
