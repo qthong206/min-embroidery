@@ -37,6 +37,12 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getOrderStatus(userId, id));
     }
 
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<OrderResponse> cancelOwn(Authentication auth, @PathVariable Long id) {
+        Long userId = (Long) auth.getPrincipal();
+        return ResponseEntity.ok(orderService.cancelOwnedOrder(userId, id));
+    }
+
     // ----- Admin -----
 
     @GetMapping

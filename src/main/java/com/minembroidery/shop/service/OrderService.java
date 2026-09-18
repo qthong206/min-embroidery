@@ -239,6 +239,32 @@ public class OrderService {
         return toResponse(orderRepository.save(order));
     }
 
+    /**
+     * Customer self-cancel: only allowed from PENDING status.
+     * Ownership check is performed AFTER acquiring the pessimistic lock
+     * to eliminate TOCTOU races with concurrent admin operations.
+     */
+    @Transactional
+    public OrderResponse cancelOwnedOrder(Long userId, Long orderId) {
+        Order order = orderRepository.findByIdWithLock(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+
+        // Anti-enumeration: ownership failure returns same error as not-found
+        if (!order.getUser().getId().equals(userId)) {
+            throw new IllegalArgumentException("Không tìm thấy đơn hàng");
+        }
+
+        if (!"PENDING".equals(order.getStatus())) {
+            throw new OrderException(400, "ORDER_CANNOT_BE_CANCELLED",
+                    "Đơn hàng không thể hủy ở trạng thái hiện tại.");
+        }
+
+        // Reuse shared restock core — no duplicate logic
+        restockOrderItems(order);
+        order.setStatus("CANCELLED");
+        return toResponse(orderRepository.save(order));
+    }
+
     private void restockOrderItems(Order order) {
         List<OrderItem> items = order.getItems();
         if (items == null || items.isEmpty()) {
