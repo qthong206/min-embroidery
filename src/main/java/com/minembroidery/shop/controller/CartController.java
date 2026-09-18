@@ -1,6 +1,7 @@
 package com.minembroidery.shop.controller;
 
 import com.minembroidery.shop.dto.CartItemRequest;
+import com.minembroidery.shop.dto.CartItemUpdateRequest;
 import com.minembroidery.shop.dto.CartResponse;
 import com.minembroidery.shop.service.CartService;
 import jakarta.validation.Valid;
@@ -32,9 +33,9 @@ public class CartController {
 
     @PutMapping("/items/{itemId}")
     public ResponseEntity<CartResponse> updateItem(Authentication auth, @PathVariable Long itemId,
-                                                   @RequestParam Integer quantity) {
+                                                   @Valid @RequestBody CartItemUpdateRequest request) {
         Long userId = (Long) auth.getPrincipal();
-        return ResponseEntity.ok(cartService.updateItemQuantity(userId, itemId, quantity));
+        return ResponseEntity.ok(cartService.updateItemQuantity(userId, itemId, request.getQuantity()));
     }
 
     @DeleteMapping("/items/{itemId}")

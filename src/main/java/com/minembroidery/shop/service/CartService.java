@@ -52,6 +52,9 @@ public class CartService {
     }
 
     public CartResponse updateItemQuantity(Long userId, Long itemId, Integer quantity) {
+        if (quantity == null || quantity < 1) {
+            throw new IllegalArgumentException("Số lượng phải lớn hơn 0");
+        }
         CartItem item = getOwnedCartItem(userId, itemId);
         item.setQuantity(quantity);
         cartItemRepository.save(item);
