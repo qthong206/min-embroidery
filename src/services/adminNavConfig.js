@@ -55,7 +55,7 @@ export const ADMIN_NAV_ITEMS = [
     label: "Dashboard",
     icon: "📊",
     description: "Thống kê doanh số và tổng quan hoạt động",
-    implemented: false,
+    implemented: true,
   },
   {
     path: "/admin/recommendations",

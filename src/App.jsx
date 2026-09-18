@@ -22,6 +22,7 @@ import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
 import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminExpenses from "./pages/admin/AdminExpenses";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 function App() {
   return (
@@ -65,16 +66,7 @@ function App() {
           />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="expenses" element={<AdminExpenses />} />
-          <Route
-            path="dashboard"
-            element={
-              <AdminPlaceholder
-                title="Dashboard Tổng quan"
-                description="Báo cáo số liệu thống kê đơn hàng và doanh thu theo chu kỳ."
-                icon="📊"
-              />
-            }
-          />
+          <Route path="dashboard" element={<AdminDashboard />} />
           <Route
             path="recommendations"
             element={
