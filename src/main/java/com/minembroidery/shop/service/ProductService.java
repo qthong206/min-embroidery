@@ -6,50 +6,81 @@ import com.minembroidery.shop.entity.Category;
 import com.minembroidery.shop.entity.Product;
 import com.minembroidery.shop.entity.ProductImage;
 import com.minembroidery.shop.entity.SizeOption;
-import com.minembroidery.shop.repository.CategoryRepository;
-import com.minembroidery.shop.repository.ProductRepository;
-import com.minembroidery.shop.repository.SizeOptionRepository;
+import com.minembroidery.shop.exception.ProductException;
+import com.minembroidery.shop.repository.*;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Transactional
 public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final SizeOptionRepository sizeOptionRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
+    private final ReviewRepository reviewRepository;
+    private final ProductRecommendationRepository productRecommendationRepository;
+    private final ProductEmbeddingRepository productEmbeddingRepository;
+    private final UserBehaviorLogRepository userBehaviorLogRepository;
 
     public ProductService(ProductRepository productRepository,
                           CategoryRepository categoryRepository,
-                          SizeOptionRepository sizeOptionRepository) {
+                          SizeOptionRepository sizeOptionRepository,
+                          OrderItemRepository orderItemRepository,
+                          CartItemRepository cartItemRepository,
+                          ReviewRepository reviewRepository,
+                          ProductRecommendationRepository productRecommendationRepository,
+                          ProductEmbeddingRepository productEmbeddingRepository,
+                          UserBehaviorLogRepository userBehaviorLogRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.sizeOptionRepository = sizeOptionRepository;
+        this.orderItemRepository = orderItemRepository;
+        this.cartItemRepository = cartItemRepository;
+        this.reviewRepository = reviewRepository;
+        this.productRecommendationRepository = productRecommendationRepository;
+        this.productEmbeddingRepository = productEmbeddingRepository;
+        this.userBehaviorLogRepository = userBehaviorLogRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> getAll() {
         return productRepository.findByIsActiveTrue().stream()
                 .map(this::toResponse)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ProductResponse> getAllForAdmin() {
+        return productRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<ProductResponse> getByCategory(Long categoryId) {
         return productRepository.findByCategoryId(categoryId).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> search(String keyword) {
         return productRepository.searchByKeyword(keyword).stream()
                 .map(this::toResponse)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ProductResponse getById(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
+                .orElseThrow(() -> new ProductException(404, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
         return toResponse(product);
     }
 
@@ -59,69 +90,107 @@ public class ProductService {
         Product saved = productRepository.save(product);
 
         if (request.getSubImages() != null) {
-            saveSubImages(saved, request.getSubImages());
+            updateSubImages(saved, request.getSubImages());
+            saved = productRepository.save(saved);
         }
         return toResponse(saved);
     }
 
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
+                .orElseThrow(() -> new ProductException(404, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
         applyRequest(product, request);
-        Product saved = productRepository.save(product);
 
         if (request.getSubImages() != null) {
-            saved.getImages().clear();
-            saveSubImages(saved, request.getSubImages());
+            updateSubImages(product, request.getSubImages());
         }
+        Product saved = productRepository.save(product);
         return toResponse(saved);
     }
 
     public void delete(Long id) {
-        if (!productRepository.existsById(id)) {
-            throw new IllegalArgumentException("Không tìm thấy sản phẩm");
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ProductException(404, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
+
+        if (orderItemRepository.existsByProductId(id)
+                || cartItemRepository.existsByProductId(id)
+                || reviewRepository.existsByProductId(id)
+                || productRecommendationRepository.existsByProductId(id)
+                || productRecommendationRepository.existsByRecommendedProductId(id)
+                || productEmbeddingRepository.existsByProductId(id)
+                || userBehaviorLogRepository.existsByProductId(id)) {
+            throw new ProductException(400, "PRODUCT_IN_USE",
+                    "Không thể xóa sản phẩm đang được sử dụng. Vui lòng chuyển sản phẩm sang trạng thái Ngừng bán.");
         }
-        productRepository.deleteById(id);
+
+        productRepository.delete(product);
     }
 
-    private void saveSubImages(Product product, List<String> urls) {
-        List<ProductImage> images = new ArrayList<>();
-        for (String url : urls) {
-            ProductImage img = new ProductImage();
-            img.setProduct(product);
-            img.setImageUrl(url);
-            images.add(img);
+    private void updateSubImages(Product product, List<String> urls) {
+        if (product.getImages() == null) {
+            product.setImages(new ArrayList<>());
+        } else {
+            product.getImages().clear();
         }
-        product.setImages(images);
-        productRepository.save(product);
+        for (String url : urls) {
+            if (url != null && !url.isBlank()) {
+                ProductImage img = new ProductImage();
+                img.setProduct(product);
+                img.setImageUrl(url.trim());
+                product.getImages().add(img);
+            }
+        }
     }
 
     private void applyRequest(Product product, ProductRequest request) {
-        product.setName(request.getName());
-        product.setDescription(request.getDescription());
-        product.setMainImage(request.getMainImage());
-        product.setVideoUrl(request.getVideoUrl());
+        String trimmedName = request.getName() != null ? request.getName().trim() : "";
+        if (trimmedName.isEmpty()) {
+            throw new ProductException(400, "INVALID_PRODUCT_DATA", "Tên sản phẩm không được để trống.");
+        }
+        product.setName(trimmedName);
+
+        if (request.getPrice() == null || request.getPrice() < 0) {
+            throw new ProductException(400, "INVALID_PRODUCT_DATA", "Giá sản phẩm phải lớn hơn hoặc bằng 0.");
+        }
         product.setPrice(request.getPrice());
-        product.setSize(request.getSize());
+
+        if (request.getStock() != null && request.getStock() < 0) {
+            throw new ProductException(400, "INVALID_PRODUCT_DATA", "Số lượng tồn kho không được âm.");
+        }
         product.setStock(request.getStock() != null ? request.getStock() : 0);
-        product.setTrongLuongRieng(request.getTrongLuongRieng());
-        product.setCompletionTime(request.getCompletionTime());
-        product.setCustomerNote(request.getCustomerNote());
-        product.setAdminNote(request.getAdminNote());
+
+        if (request.getDiscountPercent() != null && (request.getDiscountPercent() < 0 || request.getDiscountPercent() > 100)) {
+            throw new ProductException(400, "INVALID_PRODUCT_DATA", "Phần trăm giảm giá phải từ 0 đến 100.");
+        }
         product.setDiscountPercent(request.getDiscountPercent() != null ? request.getDiscountPercent() : 0.0);
+
+        if (request.getTrongLuongRieng() != null && request.getTrongLuongRieng() < 0) {
+            throw new ProductException(400, "INVALID_PRODUCT_DATA", "Trọng lượng riêng không được âm.");
+        }
+        product.setTrongLuongRieng(request.getTrongLuongRieng());
+
+        product.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
+        product.setMainImage(request.getMainImage() != null ? request.getMainImage().trim() : null);
+        product.setVideoUrl(request.getVideoUrl() != null ? request.getVideoUrl().trim() : null);
+        product.setSize(request.getSize() != null ? request.getSize().trim() : null);
+        product.setCompletionTime(request.getCompletionTime() != null ? request.getCompletionTime().trim() : null);
+        product.setCustomerNote(request.getCustomerNote() != null ? request.getCustomerNote().trim() : null);
+        product.setAdminNote(request.getAdminNote() != null ? request.getAdminNote().trim() : null);
         product.setEnableDiscount(request.getEnableDiscount() != null ? request.getEnableDiscount() : false);
         product.setIsNew(request.getIsNew() != null ? request.getIsNew() : false);
         product.setIsActive(request.getIsActive() != null ? request.getIsActive() : true);
 
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục"));
+                    .orElseThrow(() -> new ProductException(400, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục."));
             product.setCategory(category);
+        } else {
+            product.setCategory(null);
         }
 
         if (request.getSizeOptionId() != null) {
             SizeOption sizeOption = sizeOptionRepository.findById(request.getSizeOptionId())
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy size"));
+                    .orElseThrow(() -> new ProductException(400, "SIZE_OPTION_NOT_FOUND", "Không tìm thấy size option."));
             product.setSizeOption(sizeOption);
         }
     }

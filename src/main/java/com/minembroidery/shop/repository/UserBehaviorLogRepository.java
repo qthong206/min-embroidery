@@ -7,4 +7,5 @@ import java.util.List;
 public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog, Long> {
     List<UserBehaviorLog> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<UserBehaviorLog> findBySessionIdOrderByCreatedAtDesc(String sessionId);
+    boolean existsByProductId(Long productId);
 }

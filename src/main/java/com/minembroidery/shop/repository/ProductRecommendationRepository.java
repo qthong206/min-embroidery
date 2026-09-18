@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface ProductRecommendationRepository extends JpaRepository<ProductRecommendation, Long> {
     List<ProductRecommendation> findByProductIdOrderByScoreDesc(Long productId);
+    boolean existsByProductId(Long productId);
+    boolean existsByRecommendedProductId(Long recommendedProductId);
 }

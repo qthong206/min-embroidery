@@ -6,4 +6,5 @@ import java.util.Optional;
 
 public interface ProductEmbeddingRepository extends JpaRepository<ProductEmbedding, Long> {
     Optional<ProductEmbedding> findByProductId(Long productId);
+    boolean existsByProductId(Long productId);
 }
