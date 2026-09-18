@@ -18,6 +18,7 @@ import MyOrders from "./pages/MyOrders";
 import Profile from "./pages/Profile";
 import Addresses from "./pages/Addresses";
 import AdminOrders from "./pages/AdminOrders";
+import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
 
 function App() {
@@ -48,16 +49,7 @@ function App() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/orders" replace />} />
           <Route path="orders" element={<AdminOrders />} />
-          <Route
-            path="products"
-            element={
-              <AdminPlaceholder
-                title="Quản lý Sản phẩm"
-                description="Quản lý danh sách sản phẩm, giá bán, biến thể và trạng thái hiển thị."
-                icon="🧵"
-              />
-            }
-          />
+          <Route path="products" element={<AdminProducts />} />
           <Route path="categories" element={<AdminCategories />} />
           <Route
             path="sizes"

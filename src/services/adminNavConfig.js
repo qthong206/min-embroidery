@@ -20,7 +20,7 @@ export const ADMIN_NAV_ITEMS = [
     label: "Sản phẩm",
     icon: "🧵",
     description: "Quản lý danh sách sản phẩm và biến thể",
-    implemented: false,
+    implemented: true,
   },
   {
     path: "/admin/categories",
