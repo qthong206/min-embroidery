@@ -7,6 +7,14 @@ import com.minembroidery.shop.exception.OrderException;
 import com.minembroidery.shop.exception.ShippingException;
 import com.minembroidery.shop.repository.*;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +23,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -188,6 +198,103 @@ public class OrderService {
     public OrderResponse getOrderStatus(Long userId, Long orderId) {
         Order order = getOwnedOrder(userId, orderId);
         return toResponse(order);
+    }
+
+    private static final Set<String> VALID_ORDER_STATUSES = Set.of(
+            "PENDING", "PAID", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED"
+    );
+
+    public PageResponse<OrderResponse> getOrdersForAdmin(int page, int size, String status, String q) {
+        if (page < 0) {
+            throw new IllegalArgumentException("Số trang không hợp lệ (page >= 0)");
+        }
+        if (size < 1) {
+            throw new IllegalArgumentException("Kích thước trang không hợp lệ (size >= 1)");
+        }
+
+        int effectiveSize = Math.min(size, 100);
+
+        final String normalizedStatus;
+        if (status != null && !status.isBlank()) {
+            normalizedStatus = status.trim().toUpperCase();
+            if (!VALID_ORDER_STATUSES.contains(normalizedStatus)) {
+                throw new OrderException(400, "INVALID_ORDER_STATUS", "Trạng thái đơn hàng không hợp lệ: " + status);
+            }
+        } else {
+            normalizedStatus = null;
+        }
+
+        final String cleanQ = (q != null && !q.isBlank()) ? q.trim() : null;
+
+        Specification<Order> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (normalizedStatus != null) {
+                predicates.add(cb.equal(root.get("status"), normalizedStatus));
+            }
+
+            if (cleanQ != null) {
+                String pattern = "%" + cleanQ.toLowerCase() + "%";
+                List<Predicate> searchPredicates = new ArrayList<>();
+
+                try {
+                    long orderId = Long.parseLong(cleanQ);
+                    if (orderId > 0) {
+                        searchPredicates.add(cb.equal(root.get("id"), orderId));
+                    }
+                } catch (NumberFormatException ignored) {}
+
+                searchPredicates.add(cb.like(cb.lower(root.get("customerName")), pattern));
+                searchPredicates.add(cb.like(cb.lower(root.get("customerPhone")), pattern));
+
+                Join<Order, User> userJoin = root.join("user", JoinType.LEFT);
+                searchPredicates.add(cb.like(cb.lower(userJoin.get("email")), pattern));
+
+                predicates.add(cb.or(searchPredicates.toArray(new Predicate[0])));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Sort sort = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        Pageable pageable = PageRequest.of(page, effectiveSize, sort);
+
+        // Phase 1: Database-level pagination with exact LIMIT & OFFSET (no in-memory collection fetch)
+        Page<Order> orderPage = orderRepository.findAll(spec, pageable);
+
+        if (orderPage.isEmpty()) {
+            return new PageResponse<>(
+                    List.of(),
+                    orderPage.getNumber(),
+                    orderPage.getSize(),
+                    orderPage.getTotalElements(),
+                    orderPage.getTotalPages(),
+                    orderPage.isFirst(),
+                    orderPage.isLast()
+            );
+        }
+
+        // Phase 2: Batch fetch items and products for the current page only to eliminate N+1 queries
+        List<Long> orderIds = orderPage.getContent().stream().map(Order::getId).toList();
+        List<Order> loadedOrders = orderRepository.findAllByIdInWithItems(orderIds);
+        Map<Long, Order> orderMap = loadedOrders.stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity(), (existing, replacing) -> existing));
+
+        List<OrderResponse> content = orderIds.stream()
+                .map(orderMap::get)
+                .filter(Objects::nonNull)
+                .map(this::toResponse)
+                .toList();
+
+        return new PageResponse<>(
+                content,
+                orderPage.getNumber(),
+                orderPage.getSize(),
+                orderPage.getTotalElements(),
+                orderPage.getTotalPages(),
+                orderPage.isFirst(),
+                orderPage.isLast()
+        );
     }
 
     public List<OrderResponse> getAllOrders() {

@@ -46,8 +46,12 @@ public class OrderController {
     // ----- Admin -----
 
     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getAll() {
-        return ResponseEntity.ok(orderService.getAllOrders());
+    public ResponseEntity<PageResponse<OrderResponse>> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(orderService.getOrdersForAdmin(page, size, status, q));
     }
 
     @GetMapping("/{id}")
