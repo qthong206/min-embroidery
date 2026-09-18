@@ -1,5 +1,392 @@
-function MyOrders() {
-  return <div className="p-6">Đơn hàng của tôi</div>;
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { orderApi } from "../services/orderApi";
+import { apiError } from "../services/apiError";
+import { createMyOrdersSession } from "../services/createMyOrdersSession";
+import { getStatusConfig } from "../services/orderStatusConfig";
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDate(isoString) {
+  if (!isoString) return "—";
+  try {
+    const d = new Date(isoString);
+    return d.toLocaleDateString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return isoString;
+  }
 }
 
-export default MyOrders;
+function formatMoney(amount) {
+  if (amount == null) return "—";
+  return `${Number(amount).toLocaleString("vi-VN")}đ`;
+}
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function StatusBadge({ status }) {
+  const cfg = getStatusConfig(status);
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
+function OrderItemRow({ item }) {
+  return (
+    <div className="flex items-start gap-3 py-2.5 border-b border-[#DED9D0]/50 last:border-0">
+      <div className="w-12 h-12 rounded-xl bg-[#E9E4DB] flex-shrink-0 overflow-hidden shadow-inner">
+        <img
+          src={item.productImage}
+          alt={item.productName}
+          className="w-full h-full object-cover"
+          onError={(e) => { e.target.src = "https://placehold.co/80x80?text=MIN"; }}
+        />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-serif text-[#332E29] text-sm truncate">{item.productName}</p>
+        <p className="text-xs text-[#A39B8F] font-mono mt-0.5">
+          {item.quantity} × {formatMoney(item.price)}
+        </p>
+        {item.note && (
+          <p className="text-[11px] text-[#B8AEA4] italic mt-0.5">Ghi chú: {item.note}</p>
+        )}
+      </div>
+      <span className="font-mono font-bold text-[#332E29] text-sm flex-shrink-0">
+        {formatMoney(item.subtotal)}
+      </span>
+    </div>
+  );
+}
+
+function OrderCard({ order, isExpanded, isRefreshing, refreshError, onToggle, onRefresh }) {
+  const cfg = getStatusConfig(order.status);
+  const isVietQR = order.paymentMethod === "VIETQR";
+  const hasQR = isVietQR && order.qrCodeData;
+
+  return (
+    <div
+      className={`rounded-3xl border transition-all duration-200 ${
+        isExpanded
+          ? "border-[#849CA9]/40 bg-[#F3EFEB] shadow-[6px_6px_18px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.85)]"
+          : "border-white/60 bg-[#F3EFEB] shadow-[4px_4px_12px_rgba(135,125,110,0.10),_-3px_-3px_10px_rgba(255,255,255,0.80)] hover:shadow-[6px_6px_18px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.85)]"
+      }`}
+    >
+      {/* ── Card Header (always visible) ── */}
+      <button
+        type="button"
+        onClick={() => onToggle(order.id)}
+        className="w-full text-left p-5 sm:p-6"
+        aria-expanded={isExpanded}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* Left: order ID + date */}
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-serif text-[#332E29] font-bold text-base">
+                Đơn #{order.id}
+              </span>
+              <StatusBadge status={order.status} />
+            </div>
+            <span className="text-xs text-[#A39B8F]">{formatDate(order.createdAt)}</span>
+          </div>
+
+          {/* Right: total + chevron */}
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <span className="font-mono font-bold text-[#849CA9] text-base">
+              {formatMoney(order.totalAmount)}
+            </span>
+            <span
+              className={`text-[#A39B8F] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            >
+              ▾
+            </span>
+          </div>
+        </div>
+
+        {/* Summary row: recipient + payment + shipping type */}
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-[#7A7369]">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#C8C0B5]">👤</span>
+            <span>{order.customerName} — {order.customerPhone}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#C8C0B5]">💳</span>
+            <span>{isVietQR ? "Chuyển khoản VietQR" : "COD"}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#C8C0B5]">🚚</span>
+            <span>{order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}</span>
+          </div>
+        </div>
+      </button>
+
+      {/* ── Expanded Detail ── */}
+      {isExpanded && (
+        <div className="px-5 sm:px-6 pb-6 space-y-5 border-t border-[#DED9D0]/60">
+
+          {/* Refresh status */}
+          <div className="pt-4 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-xs text-[#A39B8F] italic">
+              Trạng thái hiện tại: <strong className={`not-italic ${cfg.colorClass.split(" ")[1]}`}>{cfg.label}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => onRefresh(order.id)}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold
+                bg-[#EBE7E0] text-[#849CA9] border border-[#DED9D0]
+                hover:bg-[#E2DACF] disabled:opacity-50 disabled:cursor-not-allowed transition-all
+                shadow-[2px_2px_5px_rgba(135,125,110,0.10),_-2px_-2px_5px_rgba(255,255,255,0.80)]"
+            >
+              {isRefreshing ? (
+                <><span className="animate-spin inline-block">⏳</span> Đang cập nhật...</>
+              ) : (
+                <><span>🔄</span> Cập nhật trạng thái</>
+              )}
+            </button>
+          </div>
+
+          {refreshError && (
+            <p className="text-xs text-[#D48A7A] bg-[#D48A7A]/10 px-3 py-2 rounded-xl">
+              {refreshError.message}
+            </p>
+          )}
+
+          {/* Shipping address */}
+          <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-1 text-xs
+            shadow-[inset_2px_2px_5px_rgba(125,115,100,0.15),_inset_-1px_-1px_4px_rgba(255,255,255,0.80)]">
+            <p className="text-[#A39B8F] uppercase tracking-wider font-bold text-[10px]">Địa chỉ nhận hàng</p>
+            <p className="text-[#332E29]">{order.shippingAddress}</p>
+          </div>
+
+          {/* Order items */}
+          <div className="space-y-0">
+            <p className="text-[10px] uppercase tracking-wider text-[#A39B8F] font-bold mb-2">
+              Sản phẩm ({(order.items || []).length})
+            </p>
+            <div className="p-3 rounded-2xl bg-[#ECE8E1]
+              shadow-[inset_2px_2px_5px_rgba(125,115,100,0.15),_inset_-1px_-1px_4px_rgba(255,255,255,0.80)]">
+              {(order.items || []).length === 0 ? (
+                <p className="text-xs text-[#A39B8F] italic py-2 text-center">Không có sản phẩm</p>
+              ) : (
+                (order.items || []).map((item) => (
+                  <OrderItemRow key={item.productId} item={item} />
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Fee breakdown */}
+          <div className="space-y-2 text-xs text-[#7A7369]">
+            <div className="flex justify-between">
+              <span>Phí vận chuyển ({order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}):</span>
+              <span className="font-mono">{formatMoney(order.shippingFee)}</span>
+            </div>
+            <div className="flex justify-between items-end border-t border-[#DED9D0] pt-2">
+              <span className="font-bold text-sm text-[#332E29]">Tổng thanh toán:</span>
+              <span className="font-mono font-bold text-[#849CA9] text-base">{formatMoney(order.totalAmount)}</span>
+            </div>
+          </div>
+
+          {/* VietQR section */}
+          {isVietQR && (
+            <div className="p-5 rounded-2xl bg-[#EBE7E0] text-center space-y-3
+              shadow-[inset_3px_3px_8px_rgba(125,115,100,0.2),_inset_-2px_-2px_6px_rgba(255,255,255,0.7)]">
+              <p className="text-[10px] uppercase tracking-wider text-[#A39B8F] font-bold">
+                Thanh toán VietQR
+              </p>
+              {hasQR ? (
+                <>
+                  <div className="inline-block p-3 bg-white rounded-2xl shadow-inner mx-auto">
+                    <img
+                      src={order.qrCodeData}
+                      alt={`VietQR đơn hàng #${order.id}`}
+                      className="w-48 h-48 sm:w-56 sm:h-56 object-contain mx-auto"
+                    />
+                  </div>
+                  <p className="text-xs text-[#7A7369]">
+                    Số tiền: <strong className="font-mono text-[#332E29]">{formatMoney(order.totalAmount)}</strong>
+                  </p>
+                  <p className="text-[10px] text-[#A39B8F] italic">
+                    Trạng thái thanh toán chưa được đối soát tự động.
+                    Vui lòng liên hệ nếu cần xác nhận.
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-[#A39B8F] italic">Không có dữ liệu mã QR cho đơn này.</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main Page ─────────────────────────────────────────────────────────────────
+
+export default function MyOrders() {
+  const navigate = useNavigate();
+  const sessionRef = useRef(null);
+
+  const [state, setState] = useState({
+    orders: [],
+    loading: true,
+    error: null,
+    expandedId: null,
+    refreshingId: null,
+    refreshError: null,
+  });
+
+  // Initialize session once
+  useEffect(() => {
+    const session = createMyOrdersSession({
+      orderService: orderApi,
+      normalizeError: apiError,
+    });
+    sessionRef.current = session;
+
+    const unsub = session.subscribe(() => setState(session.getSnapshot()));
+    session.loadOrders();
+
+    return unsub;
+  }, []);
+
+  const handleToggle = useCallback((id) => {
+    sessionRef.current?.toggleExpand(id);
+  }, []);
+
+  const handleRefresh = useCallback((id) => {
+    sessionRef.current?.refreshOrderStatus(id);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    sessionRef.current?.loadOrders();
+  }, []);
+
+  const { orders, loading, error, expandedId, refreshingId, refreshError } = state;
+
+  // ── Loading state ──
+  if (loading) {
+    return (
+      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
+        <div className="flex-1 min-h-[50vh] rounded-[3rem] p-[14px] sm:p-[22px]
+          bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
+          shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85)] flex">
+          <div className="w-full h-full bg-[#ECE8E1] rounded-[2.5rem] flex flex-col items-center justify-center gap-4
+            shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+            <span className="text-3xl animate-spin">⏳</span>
+            <p className="text-sm text-[#A39B8F] italic">Đang tải đơn hàng...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
+      <div className="flex-1 rounded-[3rem] sm:rounded-[4rem] relative p-[14px] sm:p-[22px]
+        bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
+        shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col">
+        <div className="w-full flex-1 bg-[#ECE8E1] rounded-[2.5rem] sm:rounded-[3rem] relative flex flex-col p-6 sm:p-10 gap-6
+          shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+
+          {/* ── Page Header ── */}
+          <div className="border-b border-[#DED9D0]/80 pb-4 flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-serif text-[#332E29] tracking-wide">
+                Đơn hàng của tôi
+              </h1>
+              {!error && (
+                <p className="text-xs text-[#A39B8F] mt-1">
+                  {orders.length === 0
+                    ? "Bạn chưa có đơn hàng nào."
+                    : `${orders.length} đơn hàng — mới nhất trước`}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/products")}
+              className="px-4 py-2 rounded-2xl text-xs font-semibold text-[#849CA9] bg-[#F3EFEB]
+                border border-[#DED9D0] hover:bg-[#EBE7E0] transition-all
+                shadow-[3px_3px_8px_rgba(135,125,110,0.10),_-2px_-2px_6px_rgba(255,255,255,0.80)]"
+            >
+              Tiếp tục mua sắm →
+            </button>
+          </div>
+
+          {/* ── Error state ── */}
+          {error && (
+            <div className="flex flex-col items-center gap-4 py-10 text-center">
+              <span className="text-4xl">😕</span>
+              <p className="text-sm text-[#D48A7A]">{error}</p>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="px-6 py-2.5 rounded-2xl bg-[#849CA9] text-white text-sm font-bold
+                  shadow-[4px_6px_15px_rgba(132,156,169,0.4)] hover:bg-[#708A96] transition-all"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {/* ── Empty state ── */}
+          {!error && orders.length === 0 && (
+            <div className="flex flex-col items-center gap-5 py-16 text-center">
+              <div className="w-20 h-24 rounded-t-[3rem] rounded-b-[1rem] bg-[#E2DACF]
+                shadow-[inset_5px_5px_12px_rgba(125,115,100,0.3),_inset_-2px_-2px_6px_rgba(255,255,255,0.8)]
+                flex items-center justify-center text-3xl">
+                📦
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-xl font-serif text-[#332E29]">Chưa có đơn hàng nào</h2>
+                <p className="text-sm text-[#A39B8F] italic">
+                  Hãy khám phá các sản phẩm thêu tay của Min Embroidery.
+                </p>
+              </div>
+              <button
+                onClick={() => navigate("/products")}
+                className="px-8 py-3 rounded-2xl text-sm font-bold text-white bg-[#849CA9]
+                  shadow-[4px_6px_15px_rgba(132,156,169,0.4)] hover:bg-[#708A96] transition-all uppercase tracking-wider"
+              >
+                Xem sản phẩm
+              </button>
+            </div>
+          )}
+
+          {/* ── Orders list ── */}
+          {!error && orders.length > 0 && (
+            <div className="space-y-4">
+              {orders.map((order) => (
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  isExpanded={expandedId === Number(order.id)}
+                  isRefreshing={refreshingId === Number(order.id)}
+                  refreshError={
+                    refreshError && refreshError.id === Number(order.id) ? refreshError : null
+                  }
+                  onToggle={handleToggle}
+                  onRefresh={handleRefresh}
+                />
+              ))}
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}

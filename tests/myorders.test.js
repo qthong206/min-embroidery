@@ -1,0 +1,441 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createOrderService } from "../src/services/createOrderService.js";
+import { createMyOrdersSession } from "../src/services/createMyOrdersSession.js";
+import { getStatusConfig, ORDER_STATUS_MAP, FALLBACK_STATUS } from "../src/services/orderStatusConfig.js";
+import { apiError } from "../src/services/apiError.js";
+
+// ── Mock helpers ──────────────────────────────────────────────────────────────
+
+function createMockApi() {
+  const calls = [];
+  return {
+    calls,
+    get: async (url) => {
+      calls.push({ method: "GET", url });
+      return { data: [] };
+    },
+    post: async (url, body) => {
+      calls.push({ method: "POST", url, body });
+      return { data: { id: 100, ...body } };
+    },
+  };
+}
+
+function makeOrder(overrides = {}) {
+  return {
+    id: 1,
+    status: "PENDING",
+    customerName: "Nguyễn Văn A",
+    customerPhone: "0901234567",
+    shippingAddress: "123 Cầu Giấy, Hà Nội",
+    paymentMethod: "COD",
+    qrCodeData: null,
+    shippingFee: 30000,
+    isExpressShipping: false,
+    totalAmount: 330000,
+    createdAt: "2026-09-18T10:00:00",
+    items: [
+      {
+        productId: 5,
+        productName: "Áo thêu hoa",
+        productImage: "ao.jpg",
+        price: 300000,
+        quantity: 1,
+        note: "",
+        subtotal: 300000,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+// ── 1. getMyOrders gọi đúng endpoint ─────────────────────────────────────────
+test("1. getMyOrders calls GET /orders/my", async () => {
+  const mockApi = createMockApi();
+  let capturedUrl;
+  mockApi.get = async (url) => {
+    capturedUrl = url;
+    return { data: [] };
+  };
+
+  const service = createOrderService(mockApi);
+  const result = await service.getMyOrders();
+
+  assert.equal(capturedUrl, "/orders/my");
+  assert.deepEqual(result, []);
+});
+
+// ── 2. getMyOrders trả mảng rỗng khi response không phải array ───────────────
+test("2. getMyOrders returns empty array when response is not an array", async () => {
+  const mockApi = createMockApi();
+  mockApi.get = async () => ({ data: null });
+
+  const service = createOrderService(mockApi);
+  const result = await service.getMyOrders();
+
+  assert.deepEqual(result, []);
+});
+
+// ── 3. getOrderStatus gọi đúng endpoint ──────────────────────────────────────
+test("3. getOrderStatus calls GET /orders/{id}/status", async () => {
+  const mockApi = createMockApi();
+  let capturedUrl;
+  const mockOrder = makeOrder({ id: 42, status: "SHIPPING" });
+  mockApi.get = async (url) => {
+    capturedUrl = url;
+    return { data: mockOrder };
+  };
+
+  const service = createOrderService(mockApi);
+  const result = await service.getOrderStatus(42);
+
+  assert.equal(capturedUrl, "/orders/42/status");
+  assert.equal(result.id, 42);
+  assert.equal(result.status, "SHIPPING");
+});
+
+// ── 4. Session: empty orders state ───────────────────────────────────────────
+test("4. session starts with empty orders and sets loading during fetch", async () => {
+  let resolveOrders;
+  const p = new Promise((res) => { resolveOrders = res; });
+  const orderService = { getMyOrders: async () => p, getOrderStatus: async () => ({}) };
+
+  const session = createMyOrdersSession({ orderService });
+
+  // Before load: not loading yet
+  assert.deepEqual(session.getSnapshot().orders, []);
+  assert.equal(session.getSnapshot().loading, false);
+
+  // Start loading
+  const pending = session.loadOrders();
+  assert.equal(session.getSnapshot().loading, true);
+
+  // Resolve
+  resolveOrders([]);
+  await pending;
+
+  assert.equal(session.getSnapshot().loading, false);
+  assert.deepEqual(session.getSnapshot().orders, []);
+  assert.equal(session.getSnapshot().error, null);
+});
+
+// ── 5. Session: render danh sách order từ backend ─────────────────────────────
+test("5. session stores orders returned by backend", async () => {
+  const order1 = makeOrder({ id: 1, status: "PENDING" });
+  const order2 = makeOrder({ id: 2, status: "COMPLETED", totalAmount: 500000 });
+  const orderService = {
+    getMyOrders: async () => [order1, order2],
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const state = session.getSnapshot();
+  assert.equal(state.orders.length, 2);
+  assert.equal(state.orders[0].id, 1);
+  assert.equal(state.orders[1].id, 2);
+  assert.equal(state.error, null);
+});
+
+// ── 6. Status mapping — only real backend statuses ────────────────────────────
+test("6. getStatusConfig returns correct label for all real backend statuses", () => {
+  const expected = {
+    PENDING: "Chờ xác nhận",
+    PAID: "Đã thanh toán",
+    PROCESSING: "Đang xử lý",
+    SHIPPING: "Đang giao hàng",
+    COMPLETED: "Hoàn tất",
+    CANCELLED: "Đã hủy",
+  };
+
+  for (const [status, label] of Object.entries(expected)) {
+    const cfg = getStatusConfig(status);
+    assert.equal(cfg.label, label, `Status ${status} should map to '${label}'`);
+    // Must not be the fallback
+    assert.notEqual(cfg, FALLBACK_STATUS);
+  }
+});
+
+// ── 7. Status mapping — invented status falls back ────────────────────────────
+test("7. getStatusConfig returns fallback for unknown status — does not invent status", () => {
+  const unknownStatuses = ["REFUNDED", "ON_HOLD", "AWAITING_PICKUP", "", null, undefined, "RANDOM"];
+  for (const s of unknownStatuses) {
+    const cfg = getStatusConfig(s);
+    assert.equal(cfg.label, "Không xác định", `Unknown status '${s}' must fall back`);
+  }
+});
+
+// ── 8. ORDER_STATUS_MAP contains exactly the 6 documented statuses ────────────
+test("8. ORDER_STATUS_MAP contains exactly the 6 statuses documented in backend", () => {
+  const keys = Object.keys(ORDER_STATUS_MAP).sort();
+  assert.deepEqual(keys, ["CANCELLED", "COMPLETED", "PAID", "PENDING", "PROCESSING", "SHIPPING"]);
+});
+
+// ── 9. Session: expand/collapse toggle ───────────────────────────────────────
+test("9. toggleExpand opens and closes order detail", async () => {
+  const orderService = {
+    getMyOrders: async () => [makeOrder({ id: 10 })],
+    getOrderStatus: async () => ({}),
+  };
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  assert.equal(session.getSnapshot().expandedId, null);
+
+  session.toggleExpand(10);
+  assert.equal(session.getSnapshot().expandedId, 10);
+
+  session.toggleExpand(10);
+  assert.equal(session.getSnapshot().expandedId, null);
+});
+
+// ── 10. Session: expand different order collapses previous ────────────────────
+test("10. toggleExpand another order collapses the previously expanded one", async () => {
+  const orderService = {
+    getMyOrders: async () => [makeOrder({ id: 10 }), makeOrder({ id: 20 })],
+    getOrderStatus: async () => ({}),
+  };
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  session.toggleExpand(10);
+  assert.equal(session.getSnapshot().expandedId, 10);
+
+  session.toggleExpand(20);
+  assert.equal(session.getSnapshot().expandedId, 20);
+});
+
+// ── 11. Session: refreshOrderStatus only updates that order ───────────────────
+test("11. refreshOrderStatus updates only the refreshed order and does not affect others", async () => {
+  const order1 = makeOrder({ id: 1, status: "PENDING" });
+  const order2 = makeOrder({ id: 2, status: "PENDING", totalAmount: 500000 });
+  const updatedOrder1 = { ...order1, status: "PROCESSING" };
+
+  let refreshCallOrderId;
+  const orderService = {
+    getMyOrders: async () => [order1, order2],
+    getOrderStatus: async (id) => {
+      refreshCallOrderId = id;
+      return updatedOrder1;
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  assert.equal(session.getSnapshot().orders[0].status, "PENDING");
+  assert.equal(session.getSnapshot().orders[1].status, "PENDING");
+
+  await session.refreshOrderStatus(1);
+
+  assert.equal(refreshCallOrderId, 1);
+  const state = session.getSnapshot();
+  assert.equal(state.orders[0].status, "PROCESSING");
+  assert.equal(state.orders[1].status, "PENDING", "Order 2 must not be affected");
+  assert.equal(state.orders[1].totalAmount, 500000, "Order 2 data must not be affected");
+});
+
+// ── 12. Session: refreshOrderStatus shows refreshingId during fetch ───────────
+test("12. refreshOrderStatus sets refreshingId while in flight and clears it after", async () => {
+  const order1 = makeOrder({ id: 5, status: "PENDING" });
+  let resolveRefresh;
+  const p = new Promise((res) => { resolveRefresh = res; });
+
+  const orderService = {
+    getMyOrders: async () => [order1],
+    getOrderStatus: async () => p,
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  assert.equal(session.getSnapshot().refreshingId, null);
+
+  const pending = session.refreshOrderStatus(5);
+  assert.equal(session.getSnapshot().refreshingId, 5);
+
+  resolveRefresh({ ...order1, status: "PROCESSING" });
+  await pending;
+
+  assert.equal(session.getSnapshot().refreshingId, null);
+  assert.equal(session.getSnapshot().orders[0].status, "PROCESSING");
+});
+
+// ── 13. Session: API error on loadOrders ─────────────────────────────────────
+test("13. loadOrders error sets error message and orders stays empty", async () => {
+  const orderService = {
+    getMyOrders: async () => {
+      const err = new Error("Network error");
+      err.response = { status: 503, data: { message: "Service unavailable" } };
+      throw err;
+    },
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService, normalizeError: apiError });
+  await session.loadOrders();
+
+  const state = session.getSnapshot();
+  assert.deepEqual(state.orders, []);
+  assert.ok(state.error, "error must be set");
+  assert.match(state.error, /không khả dụng|unavailable|thử lại/i);
+  assert.equal(state.loading, false);
+});
+
+// ── 14. Session: refreshOrderStatus error captures refreshError ───────────────
+test("14. refreshOrderStatus failure sets refreshError with order id and message", async () => {
+  const order1 = makeOrder({ id: 7, status: "PENDING" });
+  const orderService = {
+    getMyOrders: async () => [order1],
+    getOrderStatus: async () => {
+      const err = new Error("Not found");
+      err.response = { status: 404, data: { message: "Đơn hàng không tồn tại." } };
+      throw err;
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService, normalizeError: apiError });
+  await session.loadOrders();
+  await session.refreshOrderStatus(7);
+
+  const state = session.getSnapshot();
+  assert.equal(state.refreshingId, null);
+  assert.ok(state.refreshError);
+  assert.equal(state.refreshError.id, 7);
+  assert.match(state.refreshError.message, /không tồn tại|thử lại/i);
+  // Orders unchanged
+  assert.equal(state.orders[0].status, "PENDING");
+});
+
+// ── 15. Session: COD order — no qrCodeData ────────────────────────────────────
+test("15. COD order has qrCodeData null and paymentMethod COD", async () => {
+  const codOrder = makeOrder({ id: 20, paymentMethod: "COD", qrCodeData: null });
+  const orderService = {
+    getMyOrders: async () => [codOrder],
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const order = session.getSnapshot().orders[0];
+  assert.equal(order.paymentMethod, "COD");
+  assert.equal(order.qrCodeData, null);
+});
+
+// ── 16. Session: VIETQR order — has qrCodeData ───────────────────────────────
+test("16. VIETQR order preserves qrCodeData from backend for display", async () => {
+  const qrUrl = "https://img.vietqr.io/image/BIDV-123-qr_only.png?amount=330000";
+  const vietQrOrder = makeOrder({
+    id: 30,
+    paymentMethod: "VIETQR",
+    qrCodeData: qrUrl,
+  });
+  const orderService = {
+    getMyOrders: async () => [vietQrOrder],
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const order = session.getSnapshot().orders[0];
+  assert.equal(order.paymentMethod, "VIETQR");
+  assert.equal(order.qrCodeData, qrUrl);
+});
+
+// ── 17. OrderItem snapshot — uses stored price, not invent ───────────────────
+test("17. order items preserve price snapshot (price, quantity, subtotal) from backend", async () => {
+  const order = makeOrder({
+    items: [
+      { productId: 3, productName: "Áo thêu", productImage: "img.jpg", price: 299000, quantity: 2, note: "", subtotal: 598000 },
+    ],
+  });
+  const orderService = {
+    getMyOrders: async () => [order],
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const item = session.getSnapshot().orders[0].items[0];
+  assert.equal(item.price, 299000, "Price must be the snapshot price, not re-fetched");
+  assert.equal(item.quantity, 2);
+  assert.equal(item.subtotal, 598000);
+});
+
+// ── 18. Session: shippingFee and totalAmount from backend ─────────────────────
+test("18. orders expose shippingFee and totalAmount from backend (not recalculated)", async () => {
+  const order = makeOrder({ shippingFee: 45000, totalAmount: 745000 });
+  const orderService = {
+    getMyOrders: async () => [order],
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const o = session.getSnapshot().orders[0];
+  assert.equal(o.shippingFee, 45000);
+  assert.equal(o.totalAmount, 745000);
+});
+
+// ── 19. Session: retry after error resets error and loads ─────────────────────
+test("19. calling loadOrders again after error retries and succeeds", async () => {
+  let attempt = 0;
+  const orderService = {
+    getMyOrders: async () => {
+      attempt++;
+      if (attempt === 1) {
+        const err = new Error("Network down");
+        err.response = { status: 0 };
+        throw err;
+      }
+      return [makeOrder({ id: 99 })];
+    },
+    getOrderStatus: async () => ({}),
+  };
+
+  const session = createMyOrdersSession({ orderService, normalizeError: apiError });
+  await session.loadOrders();
+
+  assert.ok(session.getSnapshot().error);
+  assert.deepEqual(session.getSnapshot().orders, []);
+
+  await session.loadOrders();
+  assert.equal(session.getSnapshot().error, null);
+  assert.equal(session.getSnapshot().orders.length, 1);
+  assert.equal(session.getSnapshot().orders[0].id, 99);
+});
+
+// ── 20. Session: double refresh on same order is debounced ───────────────────
+test("20. refreshOrderStatus ignores concurrent call on same order id", async () => {
+  const order1 = makeOrder({ id: 5, status: "PENDING" });
+  let callCount = 0;
+  let resolveFirst;
+  const firstCall = new Promise((res) => { resolveFirst = res; });
+
+  const orderService = {
+    getMyOrders: async () => [order1],
+    getOrderStatus: async () => {
+      callCount++;
+      return firstCall;
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  // Both refreshes are for the same order id
+  const p1 = session.refreshOrderStatus(5);
+  const p2 = session.refreshOrderStatus(5); // should be ignored
+
+  resolveFirst({ ...order1, status: "PROCESSING" });
+  await Promise.all([p1, p2]);
+
+  assert.equal(callCount, 1, "getOrderStatus must only be called once");
+  assert.equal(session.getSnapshot().orders[0].status, "PROCESSING");
+});

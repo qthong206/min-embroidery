@@ -1,0 +1,58 @@
+/**
+ * orderStatusConfig
+ *
+ * Mapping from backend order status strings to Vietnamese UI labels and colors.
+ *
+ * IMPORTANT: Only statuses documented in the backend codebase are mapped here:
+ *   PENDING, PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED
+ * (Source: OrderStatusUpdateRequest.java comment + Order creation code in OrderService.java)
+ *
+ * Status is a raw String field — no enum enforcement exists in the backend.
+ * Any unrecognized status falls back to "Không xác định" to avoid silent failures.
+ *
+ * Do NOT add statuses that are not in the backend source.
+ */
+
+export const ORDER_STATUS_MAP = {
+  PENDING: {
+    label: "Chờ xác nhận",
+    colorClass: "bg-[#F0E9D2] text-[#8B7355]",
+    dotClass: "bg-[#C5A55A]",
+  },
+  PAID: {
+    label: "Đã thanh toán",
+    colorClass: "bg-[#D9ECD9] text-[#3A6B3A]",
+    dotClass: "bg-[#5A9E5A]",
+  },
+  PROCESSING: {
+    label: "Đang xử lý",
+    colorClass: "bg-[#D6E8F2] text-[#3A6880]",
+    dotClass: "bg-[#5A9ABC]",
+  },
+  SHIPPING: {
+    label: "Đang giao hàng",
+    colorClass: "bg-[#DDE8F5] text-[#2B5590]",
+    dotClass: "bg-[#4A7FD4]",
+  },
+  COMPLETED: {
+    label: "Hoàn tất",
+    colorClass: "bg-[#849CA9]/15 text-[#4A6F7A]",
+    dotClass: "bg-[#849CA9]",
+  },
+  CANCELLED: {
+    label: "Đã hủy",
+    colorClass: "bg-[#F2DADA] text-[#8B3A3A]",
+    dotClass: "bg-[#D48A7A]",
+  },
+};
+
+export const FALLBACK_STATUS = {
+  label: "Không xác định",
+  colorClass: "bg-[#EBE7E0] text-[#A39B8F]",
+  dotClass: "bg-[#C8C0B5]",
+};
+
+export function getStatusConfig(status) {
+  if (!status) return FALLBACK_STATUS;
+  return ORDER_STATUS_MAP[String(status).toUpperCase()] || FALLBACK_STATUS;
+}

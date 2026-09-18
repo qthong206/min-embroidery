@@ -10,5 +10,15 @@ export function createOrderService(apiClient) {
       const response = await apiClient.post("/orders", payload);
       return response.data;
     },
+
+    async getMyOrders() {
+      const response = await apiClient.get("/orders/my");
+      return Array.isArray(response.data) ? response.data : [];
+    },
+
+    async getOrderStatus(orderId) {
+      const response = await apiClient.get(`/orders/${orderId}/status`);
+      return response.data;
+    },
   };
 }
