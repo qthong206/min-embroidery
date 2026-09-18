@@ -17,9 +17,9 @@ import Profile from "./pages/Profile";
 
 function App() {
   return (
-    <>
+    <div className="min-h-screen bg-[#EBE7E0] text-[#332E29] font-sans antialiased flex flex-col selection:bg-[#70A1B7] selection:text-white">
       <Header />
-      <div className="min-h-screen">
+      <div className="flex-grow flex flex-col">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<ProductList />} />
@@ -39,7 +39,7 @@ function App() {
         </Routes>
       </div>
       <Footer />
-    </>
+    </div>
   );
 }
 
