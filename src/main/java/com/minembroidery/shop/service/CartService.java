@@ -2,6 +2,7 @@ package com.minembroidery.shop.service;
 
 import com.minembroidery.shop.dto.*;
 import com.minembroidery.shop.entity.*;
+import com.minembroidery.shop.exception.CartException;
 import com.minembroidery.shop.repository.*;
 import org.springframework.stereotype.Service;
 
@@ -29,16 +30,35 @@ public class CartService {
     }
 
     public CartResponse addItem(Long userId, CartItemRequest request) {
+        if (request.getQuantity() == null || request.getQuantity() < 1) {
+            throw new CartException(400, "INVALID_QUANTITY", "Số lượng phải lớn hơn 0.");
+        }
+
         Cart cart = getOrCreateCart(userId);
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
 
+        if (product.getIsActive() == null || !product.getIsActive()) {
+            throw new CartException(400, "PRODUCT_UNAVAILABLE", "Sản phẩm hiện không khả dụng để đặt hàng.");
+        }
+
+        int availableStock = product.getStock() != null ? product.getStock() : 0;
         CartItem item = cartItemRepository.findByCartIdAndProductId(cart.getId(), product.getId())
                 .orElse(null);
 
+        int currentCartQuantity = (item != null && item.getQuantity() != null) ? item.getQuantity() : 0;
+        int targetQuantity = currentCartQuantity + request.getQuantity();
+
+        if (targetQuantity > availableStock) {
+            throw new CartException(400, "OUT_OF_STOCK", "Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng.");
+        }
+
         if (item != null) {
             // Đã có trong giỏ -> cộng dồn số lượng
-            item.setQuantity(item.getQuantity() + request.getQuantity());
+            item.setQuantity(targetQuantity);
+            if (request.getNote() != null && !request.getNote().isBlank()) {
+                item.setNote(request.getNote());
+            }
         } else {
             item = new CartItem();
             item.setCart(cart);
@@ -53,9 +73,20 @@ public class CartService {
 
     public CartResponse updateItemQuantity(Long userId, Long itemId, Integer quantity) {
         if (quantity == null || quantity < 1) {
-            throw new IllegalArgumentException("Số lượng phải lớn hơn 0");
+            throw new CartException(400, "INVALID_QUANTITY", "Số lượng phải lớn hơn 0.");
         }
         CartItem item = getOwnedCartItem(userId, itemId);
+        Product product = item.getProduct();
+
+        if (product == null || product.getIsActive() == null || !product.getIsActive()) {
+            throw new CartException(400, "PRODUCT_UNAVAILABLE", "Sản phẩm hiện không khả dụng để đặt hàng.");
+        }
+
+        int availableStock = product.getStock() != null ? product.getStock() : 0;
+        if (quantity > availableStock) {
+            throw new CartException(400, "OUT_OF_STOCK", "Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng.");
+        }
+
         item.setQuantity(quantity);
         cartItemRepository.save(item);
         return toResponse(item.getCart());

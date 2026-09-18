@@ -1,6 +1,7 @@
 package com.minembroidery.shop.cart;
 
 import com.google.firebase.FirebaseApp;
+import com.minembroidery.shop.dto.CartItemRequest;
 import com.minembroidery.shop.dto.CartItemUpdateRequest;
 import com.minembroidery.shop.entity.Cart;
 import com.minembroidery.shop.entity.CartItem;
@@ -27,6 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,6 +55,8 @@ class CartIntegrationTests {
     private String tokenB;
     private Product product1;
     private Product product2;
+    private Product limitedStockProduct;
+    private Product inactiveProduct;
     private Cart cartA;
     private CartItem itemA1;
 
@@ -68,8 +72,10 @@ class CartIntegrationTests {
         tokenA = jwt.issue(userA);
         tokenB = jwt.issue(userB);
 
-        product1 = createProduct("Khăn thêu hoa sen", 120000.0, false, 0.0);
-        product2 = createProduct("Áo thêu rồng", 200000.0, true, 10.0);
+        product1 = createProduct("Khăn thêu hoa sen", 120000.0, false, 0.0, 50, true);
+        product2 = createProduct("Áo thêu rồng", 200000.0, true, 10.0, 50, true);
+        limitedStockProduct = createProduct("Tranh thêu tay giới hạn", 500000.0, false, 0.0, 5, true);
+        inactiveProduct = createProduct("Sản phẩm đã ngừng bán", 80000.0, false, 0.0, 20, false);
 
         cartA = new Cart();
         cartA.setUser(userA);
@@ -93,15 +99,119 @@ class CartIntegrationTests {
         return users.saveAndFlush(u);
     }
 
-    private Product createProduct(String name, Double price, boolean enableDiscount, Double discountPercent) {
+    private Product createProduct(String name, Double price, boolean enableDiscount, Double discountPercent, int stock, boolean isActive) {
         Product p = new Product();
         p.setName(name);
         p.setPrice(price);
-        p.setStock(50);
+        p.setStock(stock);
         p.setEnableDiscount(enableDiscount);
         p.setDiscountPercent(discountPercent);
+        p.setIsActive(isActive);
         return products.saveAndFlush(p);
     }
+
+    /* ── ADD TO CART (POST /api/cart/items) ── */
+
+    @Test
+    void addItemWithinStockSucceeds() throws Exception {
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 3))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cartId").value(cartA.getId()))
+                .andExpect(jsonPath("$.items[1].productId").value(limitedStockProduct.getId()))
+                .andExpect(jsonPath("$.items[1].quantity").value(3))
+                .andExpect(jsonPath("$.items[1].subtotal").value(1500000.0));
+    }
+
+    @Test
+    void addItemExactlyAtStockSucceeds() throws Exception {
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 5))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].productId").value(limitedStockProduct.getId()))
+                .andExpect(jsonPath("$.items[1].quantity").value(5));
+    }
+
+    @Test
+    void addItemAboveStockFails() throws Exception {
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 6))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.message").value("Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng."));
+    }
+
+    @Test
+    void addItemCumulativeQuantityAboveStockFails() throws Exception {
+        // First add 3 items (stock is 5)
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 3))))
+                .andExpect(status().isOk());
+
+        // Now add 3 more: cumulative would be 6 > 5 -> must fail
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 3))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("OUT_OF_STOCK"));
+    }
+
+    @Test
+    void addItemCumulativeQuantityExactlyAtStockSucceeds() throws Exception {
+        // First add 3 items
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 3))))
+                .andExpect(status().isOk());
+
+        // Now add 2 more: cumulative is 5 == 5 -> must succeed
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(limitedStockProduct.getId(), 2))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].quantity").value(5));
+    }
+
+    @Test
+    void addItemInactiveProductFails() throws Exception {
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(inactiveProduct.getId(), 1))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PRODUCT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value("Sản phẩm hiện không khả dụng để đặt hàng."));
+    }
+
+    @Test
+    void addItemZeroOrNegativeQuantityFailsValidation() throws Exception {
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(product1.getId(), 0))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mvc.perform(post("/api/cart/items")
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemRequest(product1.getId(), -2))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    /* ── UPDATE CART ITEM (PUT /api/cart/items/{itemId}) ── */
 
     @Test
     void updateQuantityWithValidBodyUpdatesQuantityAndRecalculatesTotals() throws Exception {
@@ -115,6 +225,57 @@ class CartIntegrationTests {
                 .andExpect(jsonPath("$.items[0].quantity").value(3))
                 .andExpect(jsonPath("$.items[0].subtotal").value(360000.0))
                 .andExpect(jsonPath("$.totalAmount").value(360000.0));
+    }
+
+    @Test
+    void updateQuantityExactlyAtStockSucceeds() throws Exception {
+        CartItem limitedItem = new CartItem();
+        limitedItem.setCart(cartA);
+        limitedItem.setProduct(limitedStockProduct);
+        limitedItem.setQuantity(1);
+        limitedItem = cartItems.saveAndFlush(limitedItem);
+
+        mvc.perform(put("/api/cart/items/" + limitedItem.getId())
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemUpdateRequest(5))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].quantity").value(5))
+                .andExpect(jsonPath("$.items[1].subtotal").value(2500000.0));
+    }
+
+    @Test
+    void updateQuantityAboveStockFails() throws Exception {
+        CartItem limitedItem = new CartItem();
+        limitedItem.setCart(cartA);
+        limitedItem.setProduct(limitedStockProduct);
+        limitedItem.setQuantity(1);
+        limitedItem = cartItems.saveAndFlush(limitedItem);
+
+        mvc.perform(put("/api/cart/items/" + limitedItem.getId())
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemUpdateRequest(6))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("OUT_OF_STOCK"))
+                .andExpect(jsonPath("$.message").value("Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng."));
+    }
+
+    @Test
+    void updateQuantityInactiveProductFails() throws Exception {
+        CartItem inactiveItem = new CartItem();
+        inactiveItem.setCart(cartA);
+        inactiveItem.setProduct(inactiveProduct);
+        inactiveItem.setQuantity(1);
+        inactiveItem = cartItems.saveAndFlush(inactiveItem);
+
+        mvc.perform(put("/api/cart/items/" + inactiveItem.getId())
+                .header("Authorization", "Bearer " + tokenA)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(new CartItemUpdateRequest(2))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PRODUCT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value("Sản phẩm hiện không khả dụng để đặt hàng."));
     }
 
     @Test
