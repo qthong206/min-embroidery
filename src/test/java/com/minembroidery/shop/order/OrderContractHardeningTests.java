@@ -259,21 +259,43 @@ class OrderContractHardeningTests {
 
     @Test
     void test6_status_allSixRealStatusesAccepted() throws Exception {
-        Long orderId = createTestOrder(userA, addressA);
+        // PENDING -> default upon creation
+        Long o1 = createTestOrder(userA, addressA);
+        assertThat(orderRepository.findById(o1).orElseThrow().getStatus()).isEqualTo("PENDING");
 
-        List<String> validStatuses = List.of("PENDING", "PAID", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED");
+        // PENDING -> PAID
+        Long o2 = createTestOrder(userA, addressA);
+        updateOrderStatus(o2, "PAID");
 
-        for (String st : validStatuses) {
-            OrderStatusUpdateRequest req = new OrderStatusUpdateRequest();
-            req.setStatus(st);
+        // PENDING -> PROCESSING
+        Long o3 = createTestOrder(userA, addressA);
+        updateOrderStatus(o3, "PROCESSING");
 
-            mvc.perform(put("/api/orders/" + orderId + "/status")
-                    .header("Authorization", "Bearer " + tokenAdmin)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(json.writeValueAsString(req)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.status").value(st));
-        }
+        // PENDING -> PROCESSING -> SHIPPING
+        Long o4 = createTestOrder(userA, addressA);
+        updateOrderStatus(o4, "PROCESSING");
+        updateOrderStatus(o4, "SHIPPING");
+
+        // PENDING -> PROCESSING -> SHIPPING -> COMPLETED
+        Long o5 = createTestOrder(userA, addressA);
+        updateOrderStatus(o5, "PROCESSING");
+        updateOrderStatus(o5, "SHIPPING");
+        updateOrderStatus(o5, "COMPLETED");
+
+        // PENDING -> CANCELLED
+        Long o6 = createTestOrder(userA, addressA);
+        updateOrderStatus(o6, "CANCELLED");
+    }
+
+    private void updateOrderStatus(Long orderId, String status) throws Exception {
+        OrderStatusUpdateRequest req = new OrderStatusUpdateRequest();
+        req.setStatus(status);
+        mvc.perform(put("/api/orders/" + orderId + "/status")
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(status));
     }
 
     @Test

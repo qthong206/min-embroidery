@@ -3,6 +3,7 @@ package com.minembroidery.shop.service;
 import com.minembroidery.shop.dto.*;
 import com.minembroidery.shop.entity.*;
 import com.minembroidery.shop.exception.CartException;
+import com.minembroidery.shop.exception.OrderException;
 import com.minembroidery.shop.exception.ShippingException;
 import com.minembroidery.shop.repository.*;
 import jakarta.persistence.EntityManager;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -200,11 +202,74 @@ public class OrderService {
         return toResponse(order);
     }
 
+    private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
+            "PENDING", Set.of("PAID", "PROCESSING", "CANCELLED"),
+            "PAID", Set.of("PROCESSING", "CANCELLED"),
+            "PROCESSING", Set.of("SHIPPING", "CANCELLED"),
+            "SHIPPING", Set.of("COMPLETED"),
+            "COMPLETED", Set.of(),
+            "CANCELLED", Set.of()
+    );
+
+    @Transactional
     public OrderResponse updateStatus(Long orderId, String newStatus) {
-        Order order = orderRepository.findById(orderId)
+        String targetStatus = newStatus.toUpperCase();
+
+        Order order = orderRepository.findByIdWithLock(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        order.setStatus(newStatus.toUpperCase());
+
+        String currentStatus = order.getStatus();
+
+        Set<String> allowedNext = ALLOWED_TRANSITIONS.getOrDefault(currentStatus, Set.of());
+        if (!allowedNext.contains(targetStatus)) {
+            if (currentStatus != null && currentStatus.equalsIgnoreCase(targetStatus)) {
+                throw new OrderException(400, "INVALID_ORDER_STATUS_TRANSITION",
+                        "Đơn hàng đã ở trạng thái " + currentStatus + ".");
+            }
+            throw new OrderException(400, "INVALID_ORDER_STATUS_TRANSITION",
+                    "Không thể chuyển trạng thái đơn hàng từ " + currentStatus + " sang " + targetStatus + ".");
+        }
+
+        // Restock inventory atomically if transitioning to CANCELLED
+        if ("CANCELLED".equals(targetStatus)) {
+            restockOrderItems(order);
+        }
+
+        order.setStatus(targetStatus);
         return toResponse(orderRepository.save(order));
+    }
+
+    private void restockOrderItems(Order order) {
+        List<OrderItem> items = order.getItems();
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+
+        // Deadlock prevention: sort distinct product IDs ascending before locking
+        List<Long> productIds = items.stream()
+                .map(item -> item.getProduct().getId())
+                .distinct()
+                .sorted()
+                .toList();
+
+        Map<Long, Product> lockedProducts = new LinkedHashMap<>();
+        for (Long productId : productIds) {
+            Product product = productRepository.findByIdWithLock(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
+            entityManager.refresh(product);
+            lockedProducts.put(productId, product);
+        }
+
+        Map<Long, Integer> restockQuantities = items.stream()
+                .collect(Collectors.groupingBy(item -> item.getProduct().getId(), Collectors.summingInt(OrderItem::getQuantity)));
+
+        for (Long productId : productIds) {
+            Product product = lockedProducts.get(productId);
+            int addQty = restockQuantities.getOrDefault(productId, 0);
+            int currentStock = product.getStock() != null ? product.getStock() : 0;
+            product.setStock(currentStock + addQty);
+            productRepository.save(product);
+        }
     }
 
     private Order getOwnedOrder(Long userId, Long orderId) {
