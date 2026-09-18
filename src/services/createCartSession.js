@@ -26,7 +26,7 @@ export function createCartSession({ api, normalizeError, enabled = true }) {
     dispose() { active = false; generation++; request++; state = empty(); },
     refreshCart,
     addToCart: (productId, quantity = 1) => mutate(() => api.post("/cart/items", { productId, quantity })),
-    // Preserve the existing Cart PUT contract; fixing it is outside Step 8B.
+    // Canonical contract: PUT /cart/items/:id with JSON body { quantity }.
     updateCartItem: (itemId, quantity) => mutate(() => api.put(`/cart/items/${itemId}`, { quantity })),
     removeCartItem: itemId => mutate(() => api.delete(`/cart/items/${itemId}`)),
     clearCart: () => mutate(() => api.delete("/cart")),
