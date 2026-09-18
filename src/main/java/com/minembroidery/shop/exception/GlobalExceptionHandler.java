@@ -61,7 +61,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> validation(MethodArgumentNotValidException ex) {
         var fields = new LinkedHashMap<String, String>();
         ex.getBindingResult().getFieldErrors().forEach(e ->
-                fields.putIfAbsent(e.getField(), "Giá trị không hợp lệ."));
+                fields.putIfAbsent(e.getField(), e.getDefaultMessage() != null && !e.getDefaultMessage().isBlank()
+                        ? e.getDefaultMessage() : "Giá trị không hợp lệ."));
         return ResponseEntity.badRequest().body(new ApiErrorResponse(
                 "VALIDATION_ERROR", "Dữ liệu không hợp lệ.", fields));
     }
