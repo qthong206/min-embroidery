@@ -97,6 +97,14 @@ export default function Header() {
                     >
                       <span className="text-base">📦</span> Đơn hàng của tôi
                     </button>
+                    {user.role === "ADMIN" && (
+                      <button
+                        onClick={() => { navigate("/admin"); setDropdownOpen(false); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-[#849CA9] font-bold hover:bg-[#EBE7E0] hover:text-[#708A96] transition-colors flex items-center gap-2.5"
+                      >
+                        <span className="text-base">⚙️</span> Quản trị
+                      </button>
+                    )}
                   </div>
 
                   <div className="border-t border-[#DED9D0]/60 py-2">

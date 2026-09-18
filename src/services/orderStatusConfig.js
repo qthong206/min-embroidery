@@ -66,3 +66,35 @@ export function canCustomerCancelOrder(order) {
   if (!order || typeof order.status !== "string") return false;
   return order.status.toUpperCase() === "PENDING";
 }
+
+export const ADMIN_ALLOWED_TRANSITIONS = {
+  PENDING: ["PAID", "PROCESSING", "CANCELLED"],
+  PAID: ["PROCESSING", "CANCELLED"],
+  PROCESSING: ["SHIPPING", "CANCELLED"],
+  SHIPPING: ["COMPLETED"],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+/**
+ * Get valid next states that an ADMIN can transition an order to.
+ * Exactly maps backend state machine rules.
+ */
+export function getAllowedAdminTransitions(status) {
+  if (!status || typeof status !== "string") return [];
+  return ADMIN_ALLOWED_TRANSITIONS[status.toUpperCase()] || [];
+}
+
+/**
+ * Standard filter options for Admin Orders UI.
+ * Contains empty string for "Tất cả" plus the 6 exact backend statuses.
+ */
+export const ADMIN_STATUS_FILTER_OPTIONS = [
+  { value: "", label: "Tất cả" },
+  { value: "PENDING", label: "Chờ xác nhận" },
+  { value: "PAID", label: "Đã thanh toán" },
+  { value: "PROCESSING", label: "Đang xử lý" },
+  { value: "SHIPPING", label: "Đang giao" },
+  { value: "COMPLETED", label: "Hoàn tất" },
+  { value: "CANCELLED", label: "Đã hủy" },
+];
