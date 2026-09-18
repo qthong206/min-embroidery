@@ -21,6 +21,7 @@ import AdminOrders from "./pages/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
 import AdminCustomers from "./pages/admin/AdminCustomers";
+import AdminExpenses from "./pages/admin/AdminExpenses";
 
 function App() {
   return (
@@ -63,16 +64,7 @@ function App() {
             }
           />
           <Route path="customers" element={<AdminCustomers />} />
-          <Route
-            path="expenses"
-            element={
-              <AdminPlaceholder
-                title="Chi phí & Chi tiêu"
-                description="Theo dõi chi phí vận hành, nguyên vật liệu và doanh số."
-                icon="💰"
-              />
-            }
-          />
+          <Route path="expenses" element={<AdminExpenses />} />
           <Route
             path="dashboard"
             element={

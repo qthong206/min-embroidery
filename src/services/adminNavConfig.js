@@ -48,7 +48,7 @@ export const ADMIN_NAV_ITEMS = [
     label: "Chi phí",
     icon: "💰",
     description: "Theo dõi chi phí và dòng tiền",
-    implemented: false,
+    implemented: true,
   },
   {
     path: "/admin/dashboard",
