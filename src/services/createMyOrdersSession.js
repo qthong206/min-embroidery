@@ -31,6 +31,10 @@ export function createMyOrdersSession({
     expandedId: null,
     refreshingId: null,
     refreshError: null,
+    cancelConfirmId: null,
+    cancellingId: null,
+    cancelError: null,
+    cancelSuccess: null,
   };
 
   const listeners = new Set();
@@ -67,6 +71,8 @@ export function createMyOrdersSession({
     publish({
       expandedId: state.expandedId === numId ? null : numId,
       refreshError: null,
+      cancelConfirmId: null,
+      cancelError: null,
     });
   }
 
@@ -98,11 +104,66 @@ export function createMyOrdersSession({
     }
   }
 
+  function promptCancelOrder(orderId) {
+    const numId = orderId != null ? Number(orderId) : null;
+    publish({
+      cancelConfirmId: numId,
+      cancelError: null,
+      cancelSuccess: null,
+    });
+  }
+
+  function dismissCancelPrompt() {
+    publish({
+      cancelConfirmId: null,
+      cancelError: null,
+    });
+  }
+
+  async function cancelOrder(orderId) {
+    const numId = Number(orderId);
+    if (state.cancellingId === numId) return; // Already cancelling this order
+
+    publish({
+      cancellingId: numId,
+      cancelError: null,
+      cancelSuccess: null,
+    });
+    try {
+      const updated = await orderService.cancelOrder(numId);
+      const updatedOrders = state.orders.map((o) =>
+        Number(o.id) === numId ? updated : o
+      );
+      publish({
+        orders: updatedOrders,
+        cancellingId: null,
+        cancelConfirmId: null,
+        cancelError: null,
+        cancelSuccess: {
+          id: numId,
+          message: "Đơn hàng đã được hủy.",
+        },
+      });
+    } catch (err) {
+      const parsed = normalizeError(err);
+      publish({
+        cancellingId: null,
+        cancelError: {
+          id: numId,
+          message: parsed.message || "Không thể hủy đơn hàng.",
+        },
+      });
+    }
+  }
+
   return {
     getSnapshot,
     subscribe,
     loadOrders,
     toggleExpand,
     refreshOrderStatus,
+    promptCancelOrder,
+    dismissCancelPrompt,
+    cancelOrder,
   };
 }

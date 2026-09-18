@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { orderApi } from "../services/orderApi";
 import { apiError } from "../services/apiError";
 import { createMyOrdersSession } from "../services/createMyOrdersSession";
-import { getStatusConfig } from "../services/orderStatusConfig";
+import { getStatusConfig, canCustomerCancelOrder } from "../services/orderStatusConfig";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -67,10 +67,25 @@ function OrderItemRow({ item }) {
   );
 }
 
-function OrderCard({ order, isExpanded, isRefreshing, refreshError, onToggle, onRefresh }) {
+function OrderCard({
+  order,
+  isExpanded,
+  isRefreshing,
+  refreshError,
+  isCancelling,
+  isConfirmingCancel,
+  cancelError,
+  cancelSuccess,
+  onToggle,
+  onRefresh,
+  onPromptCancel,
+  onDismissCancel,
+  onConfirmCancel,
+}) {
   const cfg = getStatusConfig(order.status);
   const isVietQR = order.paymentMethod === "VIETQR";
   const hasQR = isVietQR && order.qrCodeData;
+  const canCancel = canCustomerCancelOrder(order);
 
   return (
     <div
@@ -134,27 +149,85 @@ function OrderCard({ order, isExpanded, isRefreshing, refreshError, onToggle, on
       {isExpanded && (
         <div className="px-5 sm:px-6 pb-6 space-y-5 border-t border-[#DED9D0]/60">
 
-          {/* Refresh status */}
+          {/* Refresh & Cancel Actions */}
           <div className="pt-4 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs text-[#A39B8F] italic">
               Trạng thái hiện tại: <strong className={`not-italic ${cfg.colorClass.split(" ")[1]}`}>{cfg.label}</strong>
             </span>
-            <button
-              type="button"
-              onClick={() => onRefresh(order.id)}
-              disabled={isRefreshing}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold
-                bg-[#EBE7E0] text-[#849CA9] border border-[#DED9D0]
-                hover:bg-[#E2DACF] disabled:opacity-50 disabled:cursor-not-allowed transition-all
-                shadow-[2px_2px_5px_rgba(135,125,110,0.10),_-2px_-2px_5px_rgba(255,255,255,0.80)]"
-            >
-              {isRefreshing ? (
-                <><span className="animate-spin inline-block">⏳</span> Đang cập nhật...</>
-              ) : (
-                <><span>🔄</span> Cập nhật trạng thái</>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => onRefresh(order.id)}
+                disabled={isRefreshing || isCancelling}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold
+                  bg-[#EBE7E0] text-[#849CA9] border border-[#DED9D0]
+                  hover:bg-[#E2DACF] disabled:opacity-50 disabled:cursor-not-allowed transition-all
+                  shadow-[2px_2px_5px_rgba(135,125,110,0.10),_-2px_-2px_5px_rgba(255,255,255,0.80)]"
+              >
+                {isRefreshing ? (
+                  <><span className="animate-spin inline-block">⏳</span> Đang cập nhật...</>
+                ) : (
+                  <><span>🔄</span> Cập nhật trạng thái</>
+                )}
+              </button>
+
+              {canCancel && !isConfirmingCancel && (
+                <button
+                  type="button"
+                  onClick={() => onPromptCancel(order.id)}
+                  disabled={isCancelling}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold
+                    bg-[#F2DADA]/40 text-[#8B3A3A] border border-[#D48A7A]/30
+                    hover:bg-[#F2DADA] disabled:opacity-50 disabled:cursor-not-allowed transition-all
+                    shadow-[2px_2px_5px_rgba(212,138,122,0.15),_-2px_-2px_5px_rgba(255,255,255,0.80)]"
+                >
+                  <span>✕</span> Hủy đơn
+                </button>
               )}
-            </button>
+            </div>
           </div>
+
+          {/* Inline cancel confirmation */}
+          {canCancel && isConfirmingCancel && (
+            <div className="p-3.5 rounded-2xl bg-[#F2DADA]/30 border border-[#D48A7A]/30 space-y-2 text-xs">
+              <p className="font-semibold text-[#8B3A3A]">Bạn có chắc muốn hủy đơn hàng này?</p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isCancelling}
+                  onClick={onDismissCancel}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#EBE7E0] text-[#7A7369] border border-[#DED9D0] hover:bg-[#E2DACF] disabled:opacity-50 transition-all"
+                >
+                  Không
+                </button>
+                <button
+                  type="button"
+                  disabled={isCancelling}
+                  onClick={() => onConfirmCancel(order.id)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#D48A7A] text-white hover:bg-[#C27969] disabled:opacity-50 transition-all shadow-[2px_2px_5px_rgba(212,138,122,0.3)]"
+                >
+                  {isCancelling ? (
+                    <><span className="animate-spin inline-block mr-1">⏳</span> Đang hủy...</>
+                  ) : (
+                    "Xác nhận hủy"
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Feedback messages */}
+          {cancelSuccess && (
+            <p className="text-xs text-[#3A6B3A] bg-[#D9ECD9]/40 px-3 py-2 rounded-xl border border-[#5A9E5A]/20">
+              ✓ {cancelSuccess.message}
+            </p>
+          )}
+
+          {cancelError && (
+            <p className="text-xs text-[#D48A7A] bg-[#D48A7A]/10 px-3 py-2 rounded-xl">
+              {cancelError.message}
+            </p>
+          )}
 
           {refreshError && (
             <p className="text-xs text-[#D48A7A] bg-[#D48A7A]/10 px-3 py-2 rounded-xl">
@@ -246,6 +319,10 @@ export default function MyOrders() {
     expandedId: null,
     refreshingId: null,
     refreshError: null,
+    cancelConfirmId: null,
+    cancellingId: null,
+    cancelError: null,
+    cancelSuccess: null,
   });
 
   // Initialize session once
@@ -270,11 +347,34 @@ export default function MyOrders() {
     sessionRef.current?.refreshOrderStatus(id);
   }, []);
 
+  const handlePromptCancel = useCallback((id) => {
+    sessionRef.current?.promptCancelOrder(id);
+  }, []);
+
+  const handleDismissCancel = useCallback(() => {
+    sessionRef.current?.dismissCancelPrompt();
+  }, []);
+
+  const handleConfirmCancel = useCallback((id) => {
+    sessionRef.current?.cancelOrder(id);
+  }, []);
+
   const handleRetry = useCallback(() => {
     sessionRef.current?.loadOrders();
   }, []);
 
-  const { orders, loading, error, expandedId, refreshingId, refreshError } = state;
+  const {
+    orders,
+    loading,
+    error,
+    expandedId,
+    refreshingId,
+    refreshError,
+    cancelConfirmId,
+    cancellingId,
+    cancelError,
+    cancelSuccess,
+  } = state;
 
   // ── Loading state ──
   if (loading) {
@@ -378,8 +478,19 @@ export default function MyOrders() {
                   refreshError={
                     refreshError && refreshError.id === Number(order.id) ? refreshError : null
                   }
+                  isCancelling={cancellingId === Number(order.id)}
+                  isConfirmingCancel={cancelConfirmId === Number(order.id)}
+                  cancelError={
+                    cancelError && cancelError.id === Number(order.id) ? cancelError : null
+                  }
+                  cancelSuccess={
+                    cancelSuccess && cancelSuccess.id === Number(order.id) ? cancelSuccess : null
+                  }
                   onToggle={handleToggle}
                   onRefresh={handleRefresh}
+                  onPromptCancel={handlePromptCancel}
+                  onDismissCancel={handleDismissCancel}
+                  onConfirmCancel={handleConfirmCancel}
                 />
               ))}
             </div>

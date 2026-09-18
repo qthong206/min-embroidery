@@ -20,5 +20,10 @@ export function createOrderService(apiClient) {
       const response = await apiClient.get(`/orders/${orderId}/status`);
       return response.data;
     },
+
+    async cancelOrder(orderId) {
+      const response = await apiClient.post(`/orders/${orderId}/cancel`);
+      return response.data;
+    },
   };
 }

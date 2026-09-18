@@ -56,3 +56,13 @@ export function getStatusConfig(status) {
   if (!status) return FALLBACK_STATUS;
   return ORDER_STATUS_MAP[String(status).toUpperCase()] || FALLBACK_STATUS;
 }
+
+/**
+ * Check if an order is eligible for customer self-cancellation.
+ * Rule: Only orders strictly in PENDING status can be cancelled by customers.
+ * All other states (PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED, null, undefined) return false.
+ */
+export function canCustomerCancelOrder(order) {
+  if (!order || typeof order.status !== "string") return false;
+  return order.status.toUpperCase() === "PENDING";
+}

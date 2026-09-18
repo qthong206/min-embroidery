@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createOrderService } from "../src/services/createOrderService.js";
 import { createMyOrdersSession } from "../src/services/createMyOrdersSession.js";
-import { getStatusConfig, ORDER_STATUS_MAP, FALLBACK_STATUS } from "../src/services/orderStatusConfig.js";
+import { getStatusConfig, ORDER_STATUS_MAP, FALLBACK_STATUS, canCustomerCancelOrder } from "../src/services/orderStatusConfig.js";
 import { apiError } from "../src/services/apiError.js";
 
 // ── Mock helpers ──────────────────────────────────────────────────────────────
@@ -438,4 +438,182 @@ test("20. refreshOrderStatus ignores concurrent call on same order id", async ()
 
   assert.equal(callCount, 1, "getOrderStatus must only be called once");
   assert.equal(session.getSnapshot().orders[0].status, "PROCESSING");
+});
+
+// ── 21. cancelOrder calls POST /orders/{id}/cancel with no body ───────────────
+test("21. cancelOrder calls POST /orders/{id}/cancel with no body", async () => {
+  const mockApi = createMockApi();
+  let capturedUrl;
+  let capturedBody;
+  mockApi.post = async (url, body) => {
+    capturedUrl = url;
+    capturedBody = body;
+    return { data: makeOrder({ id: 42, status: "CANCELLED" }) };
+  };
+
+  const service = createOrderService(mockApi);
+  const result = await service.cancelOrder(42);
+
+  assert.equal(capturedUrl, "/orders/42/cancel");
+  assert.equal(capturedBody, undefined);
+  assert.equal(result.id, 42);
+  assert.equal(result.status, "CANCELLED");
+});
+
+// ── 22. canCustomerCancelOrder eligibility helper ────────────────────────────
+test("22. canCustomerCancelOrder: PENDING => true", () => {
+  assert.equal(canCustomerCancelOrder({ status: "PENDING" }), true);
+  assert.equal(canCustomerCancelOrder({ status: "pending" }), true);
+});
+
+test("23. canCustomerCancelOrder: PAID => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "PAID" }), false);
+});
+
+test("24. canCustomerCancelOrder: PROCESSING => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "PROCESSING" }), false);
+});
+
+test("25. canCustomerCancelOrder: SHIPPING => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "SHIPPING" }), false);
+});
+
+test("26. canCustomerCancelOrder: COMPLETED => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "COMPLETED" }), false);
+});
+
+test("27. canCustomerCancelOrder: CANCELLED => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "CANCELLED" }), false);
+});
+
+test("28. canCustomerCancelOrder: unknown / null / undefined => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "FOOBAR" }), false);
+  assert.equal(canCustomerCancelOrder({ status: null }), false);
+  assert.equal(canCustomerCancelOrder({ status: undefined }), false);
+  assert.equal(canCustomerCancelOrder(null), false);
+  assert.equal(canCustomerCancelOrder(undefined), false);
+  assert.equal(canCustomerCancelOrder({}), false);
+});
+
+// ── 29. Session: promptCancelOrder and dismissCancelPrompt ───────────────────
+test("29. promptCancelOrder sets cancelConfirmId and dismiss clears it", () => {
+  const session = createMyOrdersSession({ orderService: {} });
+  assert.equal(session.getSnapshot().cancelConfirmId, null);
+
+  session.promptCancelOrder(10);
+  assert.equal(session.getSnapshot().cancelConfirmId, 10);
+
+  session.dismissCancelPrompt();
+  assert.equal(session.getSnapshot().cancelConfirmId, null);
+});
+
+// ── 30. Session: cancelOrder replaces exact order and preserves others ────────
+test("30. cancelOrder replaces exact order and preserves other orders", async () => {
+  const o1 = makeOrder({ id: 1, status: "PENDING" });
+  const o2 = makeOrder({ id: 2, status: "PROCESSING" });
+
+  const orderService = {
+    getMyOrders: async () => [o1, o2],
+    cancelOrder: async (id) => {
+      assert.equal(id, 1);
+      return { ...o1, status: "CANCELLED" };
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+  session.toggleExpand(1);
+
+  assert.equal(session.getSnapshot().expandedId, 1);
+
+  await session.cancelOrder(1);
+
+  const snapshot = session.getSnapshot();
+  assert.equal(snapshot.orders[0].id, 1);
+  assert.equal(snapshot.orders[0].status, "CANCELLED");
+  assert.equal(snapshot.orders[1].id, 2);
+  assert.equal(snapshot.orders[1].status, "PROCESSING");
+  assert.equal(snapshot.expandedId, 1, "expandedId must be preserved");
+  assert.equal(snapshot.cancellingId, null);
+  assert.equal(snapshot.cancelConfirmId, null);
+  assert.equal(snapshot.cancelError, null);
+  assert.ok(snapshot.cancelSuccess);
+  assert.equal(snapshot.cancelSuccess.id, 1);
+});
+
+// ── 31. Session: duplicate concurrent cancel click is debounced ──────────────
+test("31. cancelOrder ignores concurrent call on same order id", async () => {
+  const o1 = makeOrder({ id: 7, status: "PENDING" });
+  let callCount = 0;
+  let resolveFirst;
+  const firstCall = new Promise((res) => { resolveFirst = res; });
+
+  const orderService = {
+    getMyOrders: async () => [o1],
+    cancelOrder: async () => {
+      callCount++;
+      return firstCall;
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+
+  const p1 = session.cancelOrder(7);
+  const p2 = session.cancelOrder(7); // should be ignored
+
+  resolveFirst({ ...o1, status: "CANCELLED" });
+  await Promise.all([p1, p2]);
+
+  assert.equal(callCount, 1, "cancelOrder must only be called once");
+  assert.equal(session.getSnapshot().orders[0].status, "CANCELLED");
+});
+
+// ── 32. Session: failed cancel does not change local order status ────────────
+test("32. failed cancel leaves order status intact and records cancelError", async () => {
+  const o1 = makeOrder({ id: 15, status: "PENDING" });
+
+  const orderService = {
+    getMyOrders: async () => [o1],
+    cancelOrder: async () => {
+      const err = new Error("Đơn hàng không thể hủy ở trạng thái hiện tại.");
+      err.response = { data: { code: "ORDER_CANNOT_BE_CANCELLED", message: "Đơn hàng không thể hủy ở trạng thái hiện tại." } };
+      throw err;
+    },
+  };
+
+  const session = createMyOrdersSession({ orderService, normalizeError: apiError });
+  await session.loadOrders();
+  session.toggleExpand(15);
+
+  await session.cancelOrder(15);
+
+  const snapshot = session.getSnapshot();
+  // Local order status MUST remain PENDING — not CANCELLED!
+  assert.equal(snapshot.orders[0].status, "PENDING");
+  assert.equal(snapshot.expandedId, 15);
+  assert.equal(snapshot.cancellingId, null);
+  assert.ok(snapshot.cancelError);
+  assert.equal(snapshot.cancelError.id, 15);
+  assert.equal(snapshot.cancelError.message, "Đơn hàng không thể hủy ở trạng thái hiện tại.");
+  assert.equal(snapshot.cancelSuccess, null);
+});
+
+// ── 33. canCustomerCancelOrder is false on cancelled order response ──────────
+test("33. canCustomerCancelOrder becomes false after order is CANCELLED", async () => {
+  const o1 = makeOrder({ id: 20, status: "PENDING" });
+  assert.equal(canCustomerCancelOrder(o1), true);
+
+  const orderService = {
+    getMyOrders: async () => [o1],
+    cancelOrder: async () => ({ ...o1, status: "CANCELLED" }),
+  };
+
+  const session = createMyOrdersSession({ orderService });
+  await session.loadOrders();
+  await session.cancelOrder(20);
+
+  const cancelledOrder = session.getSnapshot().orders[0];
+  assert.equal(cancelledOrder.status, "CANCELLED");
+  assert.equal(canCustomerCancelOrder(cancelledOrder), false);
 });
