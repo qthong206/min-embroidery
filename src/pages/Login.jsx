@@ -3,12 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { safeReturnTo } from "../services/safeReturnTo";
 export default function Login() {
-  const { status, error: sessionError, login, retryHydration, logout } = useAuth();
+  const { status, error: sessionError, login, loginGoogle, retryHydration, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState(() => typeof location.state?.email === "string" ? location.state.email : "");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
   const error = (location.state?.emailVerified || location.state?.passwordReset) && !submitted ? null : sessionError;
   const [waitUntil, setWaitUntil] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -26,6 +27,11 @@ export default function Login() {
     setSubmitted(true);
     await login({ email, password });
     setPassword("");
+  };
+  const googleSubmit = async () => {
+    if (status === "initializing" || status === "error" || googlePending || wait > 0) return;
+    setSubmitted(true); setGooglePending(true);
+    try { await loginGoogle(); } finally { setGooglePending(false); }
   };
   useEffect(() => {
     if (error?.retryAfter) {
@@ -45,8 +51,8 @@ export default function Login() {
       <h2 className="text-center text-lg mb-6">Đăng nhập</h2>
       {location.state?.passwordReset && !submitted && <p role="status" className="text-green-800 mb-4">Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.</p>}
       {location.state?.emailVerified && !submitted && <p role="status" className="text-green-800 mb-4">Xác minh email thành công. Bạn có thể đăng nhập.</p>}
-      {error?.code === "EMAIL_NOT_VERIFIED" && <Link className="underline block mb-4" to="/verify-email" state={{ email: email.trim() }}>Xác minh email</Link>}
-      {error && <p role="alert" className="text-red-700 text-sm mb-4">{messages[error.code] || error.message}</p>}
+      {error?.code === "EMAIL_NOT_VERIFIED" && error.source !== "google" && <Link className="underline block mb-4" to="/verify-email" state={{ email: email.trim() }}>Xác minh email</Link>}
+      {error && <p role={error.cancelled ? "status" : "alert"} className={`${error.cancelled ? "text-[#7A7369]" : "text-red-700"} text-sm mb-4`}>{error.source === "google" ? error.message : messages[error.code] || error.message}</p>}
       {status === "error" ? <div><button onClick={retryHydration} className="underline mr-4">Thử lại kết nối</button><button onClick={logout} className="underline">Đăng xuất</button></div>
       : <form onSubmit={submit} className="space-y-4">
         <div><label htmlFor="email" className="block mb-1">Email</label>
@@ -61,7 +67,7 @@ export default function Login() {
           {status === "initializing" ? "Đang kiểm tra phiên..." : wait > 0 ? `Thử lại sau ${wait}s` : "Đăng nhập"}
         </button>
       </form>}
-      <button type="button" disabled className="w-full mt-5 p-3 rounded-xl border opacity-50">Google (tạm chưa khả dụng)</button>
+      <button type="button" onClick={googleSubmit} disabled={status === "initializing" || status === "error" || googlePending || wait > 0} className="w-full mt-5 p-3 rounded-xl border disabled:opacity-50">{googlePending ? "Đang đăng nhập Google..." : "Đăng nhập bằng Google"}</button>
       <Link to="/forgot-password" state={{ email: email.trim() }} className="underline block text-center mt-4">Quên mật khẩu?</Link>
       <Link to="/register" className="underline block text-center mt-4">Chưa có tài khoản? Đăng ký</Link>
     </div>

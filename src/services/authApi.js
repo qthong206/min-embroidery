@@ -1,7 +1,9 @@
 import api from "./api";
 import { createRegistrationApi } from "./registration";
 import { createPasswordRecoveryApi } from "./passwordRecovery";
+import { createGoogleApi } from "./googleAuth";
 export const authApi = {
+  ...createGoogleApi(api),
   ...createPasswordRecoveryApi(api),
   ...createRegistrationApi(api),
   async login({ email, password }) {

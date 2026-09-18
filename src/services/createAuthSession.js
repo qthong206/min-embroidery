@@ -1,6 +1,8 @@
 // Small framework-independent session lifecycle. Generation rejects responses from older operations.
-export function createAuthSession({ storage, authApi, userApi, normalizeError }) {
+export function createAuthSession({ storage, authApi, userApi, normalizeError, googleIdentity, normalizeGoogleError = normalizeError }) {
   let generation = 0;
+  let googleBusy = false;
+  let firebaseCleanups = 0;
   let snapshot = { status: "initializing", user: null, error: null, sessionId: 0 };
   const listeners = new Set();
   const publish = next => { snapshot = { ...snapshot, ...next }; listeners.forEach(fn => fn()); };
@@ -24,6 +26,33 @@ export function createAuthSession({ storage, authApi, userApi, normalizeError })
       return false;
     }
   }
+  async function cleanupFirebase() {
+    firebaseCleanups++;
+    try { await googleIdentity?.signOut(); } catch { /* Firebase never restores Backend identity. */ }
+    finally { firebaseCleanups--; }
+  }
+  async function establish(exchange, normalize, google = false) {
+    const current = ++generation;
+    // A failed replacement login must never leave the previous token in storage.
+    storage.removeToken();
+    publish({ status: "initializing", user: null, error: null, sessionId: current });
+    try {
+      const result = await exchange(current);
+      if (current !== generation) { if (google) await cleanupFirebase(); return false; }
+      if (typeof result?.accessToken !== "string" || !result.accessToken.trim()) throw new Error("Invalid auth envelope");
+      storage.setToken(result.accessToken);
+      const authenticated = await hydrate(current);
+      if (!authenticated && google) await cleanupFirebase();
+      return authenticated;
+    } catch (error) {
+      if (google) await cleanupFirebase();
+      if (current === generation) {
+        storage.removeToken();
+        publish({ status: "anonymous", user: null, error: normalize(error) });
+      }
+      return false;
+    }
+  }
   return {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     getSnapshot() { return snapshot; },
@@ -34,18 +63,18 @@ export function createAuthSession({ storage, authApi, userApi, normalizeError })
       if (!storage.getToken()) { publish({ status: "anonymous" }); return false; }
       return hydrate(current);
     },
-    async login(credentials) {
-      const current = ++generation;
-      publish({ status: "initializing", user: null, error: null, sessionId: current });
+    login(credentials) { return establish(() => authApi.login(credentials), normalizeError); },
+    async loginGoogle() {
+      // Hold this lock through popup, exchange and cleanup; a late failure cannot sign out a newer Google attempt.
+      if (googleBusy || firebaseCleanups) return false;
+      googleBusy = true;
       try {
-        const result = await authApi.login(credentials);
-        if (current !== generation) return false;
-        storage.setToken(result.accessToken);
-        return hydrate(current);
-      } catch (error) {
-        if (current === generation) publish({ status: "anonymous", user: null, error: normalizeError(error) });
-        return false;
-      }
+        return await establish(async current => {
+          const idToken = await googleIdentity.signIn();
+          if (current !== generation) return null;
+          return authApi.firebaseLogin({ idToken });
+        }, normalizeGoogleError, true);
+      } finally { googleBusy = false; }
     },
     async logout() {
       const current = ++generation;
@@ -56,7 +85,12 @@ export function createAuthSession({ storage, authApi, userApi, normalizeError })
       catch (error) {
         const safe = normalizeError(error);
         if (safe.status !== 401) warning = { ...safe, code: "LOGOUT_UNCONFIRMED", message: "Đã đăng xuất trên trình duyệt; chưa xác nhận thu hồi phiên trên máy chủ." };
-      } finally { if (current === generation) clear(warning); }
+      } finally {
+        if (current === generation) {
+          clear(warning);
+          await cleanupFirebase();
+        }
+      }
     },
     clearLocalSession() { clear(null); },
     unauthorized() {
