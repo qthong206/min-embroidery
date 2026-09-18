@@ -86,6 +86,12 @@ export default function Header() {
 
                   <div className="py-2">
                     <button
+                      onClick={() => { navigate("/profile"); setDropdownOpen(false); }}
+                      className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
+                    >
+                      <span className="text-base">👤</span> Tài khoản của tôi
+                    </button>
+                    <button
                       onClick={() => { navigate("/orders"); setDropdownOpen(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
                     >

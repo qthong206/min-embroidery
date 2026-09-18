@@ -93,6 +93,14 @@ export function createAuthSession({ storage, authApi, userApi, normalizeError, g
       }
     },
     clearLocalSession() { clear(null); },
+    async updateUser(fields) {
+      // PATCH /users/me and refresh the published user from the response.
+      // Does not touch the token, generation, or cart identity.
+      const updated = await userApi.updateMe(fields);
+      if (!updated?.id) throw new Error("Invalid profile response");
+      publish({ user: updated });
+      return updated;
+    },
     unauthorized() {
       if (snapshot.status === "authenticated") clear({ code: "SESSION_EXPIRED", message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", fieldErrors: {} });
     },
