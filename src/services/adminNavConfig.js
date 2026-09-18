@@ -27,7 +27,7 @@ export const ADMIN_NAV_ITEMS = [
     label: "Danh mục",
     icon: "🏷️",
     description: "Phân loại sản phẩm và kích cỡ",
-    implemented: false,
+    implemented: true,
   },
   {
     path: "/admin/sizes",

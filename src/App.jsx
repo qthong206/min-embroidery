@@ -18,6 +18,7 @@ import MyOrders from "./pages/MyOrders";
 import Profile from "./pages/Profile";
 import Addresses from "./pages/Addresses";
 import AdminOrders from "./pages/AdminOrders";
+import AdminCategories from "./pages/admin/AdminCategories";
 
 function App() {
   return (
@@ -57,16 +58,7 @@ function App() {
               />
             }
           />
-          <Route
-            path="categories"
-            element={
-              <AdminPlaceholder
-                title="Quản lý Danh mục"
-                description="Tổ chức phân cấp danh mục sản phẩm và kích thước phù hợp."
-                icon="🏷️"
-              />
-            }
-          />
+          <Route path="categories" element={<AdminCategories />} />
           <Route
             path="sizes"
             element={
