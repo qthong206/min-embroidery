@@ -7,4 +7,5 @@ import java.util.List;
 public interface CategoryRepository extends JpaRepository<Category, Long> {
     List<Category> findByParentIsNull();       // danh mục gốc (cha)
     List<Category> findByParentId(Long parentId); // danh mục con
+    boolean existsByParentId(Long parentId);
 }
