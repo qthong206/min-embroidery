@@ -119,6 +119,32 @@ export default function Profile() {
               </div>
             </div>
 
+            {/* Address Management Navigation */}
+            <div className="mb-6">
+              <button
+                type="button"
+                onClick={() => navigate("/addresses")}
+                className="w-full p-4 bg-[#EBE7E0] hover:bg-[#E5DFD5] rounded-2xl shadow-[inset_2px_2px_6px_rgba(135,125,110,0.12),inset_-2px_-2px_6px_rgba(255,255,255,0.7)] transition-all flex items-center justify-between group text-left border border-transparent hover:border-[#849CA9]/30"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#849CA9]/15 text-[#849CA9] flex items-center justify-center text-lg flex-shrink-0 shadow-sm">
+                    📍
+                  </div>
+                  <div>
+                    <p className="font-serif font-bold text-[#332E29] text-sm group-hover:text-[#849CA9] transition-colors">
+                      Sổ địa chỉ giao hàng
+                    </p>
+                    <p className="text-[11px] text-[#7A7369] mt-0.5">
+                      Quản lý danh sách địa chỉ nhận hàng và địa chỉ mặc định
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[#A39B8F] group-hover:text-[#849CA9] group-hover:translate-x-1 transition-all text-sm font-bold pl-2">
+                  ›
+                </span>
+              </button>
+            </div>
+
             {/* Profile Form */}
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div className="space-y-1.5 text-left">
