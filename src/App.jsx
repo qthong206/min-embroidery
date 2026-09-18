@@ -20,6 +20,7 @@ import Addresses from "./pages/Addresses";
 import AdminOrders from "./pages/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
+import AdminCustomers from "./pages/admin/AdminCustomers";
 
 function App() {
   return (
@@ -61,16 +62,7 @@ function App() {
               />
             }
           />
-          <Route
-            path="customers"
-            element={
-              <AdminPlaceholder
-                title="Khách hàng"
-                description="Tra cứu lịch sử mua hàng và danh sách khách hàng thân thiết."
-                icon="👥"
-              />
-            }
-          />
+          <Route path="customers" element={<AdminCustomers />} />
           <Route
             path="expenses"
             element={

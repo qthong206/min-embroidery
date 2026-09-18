@@ -41,7 +41,7 @@ export const ADMIN_NAV_ITEMS = [
     label: "Khách hàng",
     icon: "👥",
     description: "Tra cứu thông tin và khách hàng thân thiết",
-    implemented: false,
+    implemented: true,
   },
   {
     path: "/admin/expenses",
