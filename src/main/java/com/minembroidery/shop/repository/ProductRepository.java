@@ -11,6 +11,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByIsActiveTrue();
     List<Product> findByIsNewTrueAndIsActiveTrue();
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Product p WHERE p.id = :id")
+    java.util.Optional<Product> findByIdWithLock(@Param("id") Long id);
+
     // Tìm kiếm theo tên/mô tả — dùng cho thanh search
     @Query("SELECT p FROM Product p WHERE p.isActive = true AND " +
             "(LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +

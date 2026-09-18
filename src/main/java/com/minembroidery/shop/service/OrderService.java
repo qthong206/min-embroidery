@@ -2,13 +2,18 @@ package com.minembroidery.shop.service;
 
 import com.minembroidery.shop.dto.*;
 import com.minembroidery.shop.entity.*;
+import com.minembroidery.shop.exception.CartException;
 import com.minembroidery.shop.repository.*;
+import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
@@ -18,19 +23,25 @@ public class OrderService {
     private final CartItemRepository cartItemRepository;
     private final AddressRepository addressRepository;
     private final UserRepository userRepository;
+    private final ProductRepository productRepository;
     private final GhtkService ghtkService;
     private final VietQrService vietQrService;
+    private final EntityManager entityManager;
 
     public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
                         CartItemRepository cartItemRepository, AddressRepository addressRepository,
-                        UserRepository userRepository, GhtkService ghtkService, VietQrService vietQrService) {
+                        UserRepository userRepository, ProductRepository productRepository,
+                        GhtkService ghtkService, VietQrService vietQrService,
+                        EntityManager entityManager) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.addressRepository = addressRepository;
         this.userRepository = userRepository;
+        this.productRepository = productRepository;
         this.ghtkService = ghtkService;
         this.vietQrService = vietQrService;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -67,6 +78,41 @@ public class OrderService {
 
         double shippingFee = ghtkService.calculateFee(address.getProvince(), address.getWard(), totalWeight, isExpress);
 
+        // Deadlock prevention: sort distinct product IDs ascending before locking
+        List<Long> productIds = cartItems.stream()
+                .map(item -> item.getProduct().getId())
+                .distinct()
+                .sorted()
+                .toList();
+
+        Map<Long, Product> lockedProducts = new LinkedHashMap<>();
+        for (Long productId : productIds) {
+            Product product = productRepository.findByIdWithLock(productId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
+            entityManager.refresh(product);
+            lockedProducts.put(productId, product);
+        }
+
+        // Validate active status and stock availability, then deduct stock
+        Map<Long, Integer> requestedQuantities = cartItems.stream()
+                .collect(Collectors.groupingBy(item -> item.getProduct().getId(), Collectors.summingInt(CartItem::getQuantity)));
+
+        for (Long productId : productIds) {
+            Product product = lockedProducts.get(productId);
+            if (product.getIsActive() == null || !product.getIsActive()) {
+                throw new CartException(400, "PRODUCT_UNAVAILABLE", "Sản phẩm hiện không khả dụng để đặt hàng.");
+            }
+
+            int requestedQuantity = requestedQuantities.getOrDefault(productId, 0);
+            int availableStock = product.getStock() != null ? product.getStock() : 0;
+            if (requestedQuantity > availableStock) {
+                throw new CartException(400, "OUT_OF_STOCK", "Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng.");
+            }
+
+            product.setStock(availableStock - requestedQuantity);
+            productRepository.save(product);
+        }
+
         // Tạo Order, snapshot thông tin địa chỉ tại thời điểm đặt hàng
         Order order = new Order();
         order.setUser(user);
@@ -85,7 +131,10 @@ public class OrderService {
         order.setCreatedAt(LocalDateTime.now());
 
         double itemsTotal = cartItems.stream()
-                .mapToDouble(item -> getEffectivePrice(item.getProduct()) * item.getQuantity())
+                .mapToDouble(item -> {
+                    Product p = lockedProducts.getOrDefault(item.getProduct().getId(), item.getProduct());
+                    return getEffectivePrice(p) * item.getQuantity();
+                })
                 .sum();
         order.setTotalAmount(itemsTotal + shippingFee);
 
@@ -93,11 +142,12 @@ public class OrderService {
 
         // Tạo OrderItem từ CartItem
         List<OrderItem> orderItems = new ArrayList<>(cartItems.stream().map(cartItem -> {
+            Product product = lockedProducts.getOrDefault(cartItem.getProduct().getId(), cartItem.getProduct());
             OrderItem oi = new OrderItem();
             oi.setOrder(savedOrder);
-            oi.setProduct(cartItem.getProduct());
+            oi.setProduct(product);
             oi.setQuantity(cartItem.getQuantity());
-            oi.setPrice(getEffectivePrice(cartItem.getProduct()));
+            oi.setPrice(getEffectivePrice(product));
             oi.setNote(cartItem.getNote());
             return oi;
         }).toList());
