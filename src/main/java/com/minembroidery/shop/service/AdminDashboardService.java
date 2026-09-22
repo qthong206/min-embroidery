@@ -57,10 +57,9 @@ public class AdminDashboardService {
 
         Double estimatedNet = completedRevenue - expenseTotal;
 
-        // 2. Order Status Breakdown
+        // 2. Order Status Breakdown (5 fulfillment statuses — PAID removed)
         Map<String, Long> statusMap = new LinkedHashMap<>();
         statusMap.put("PENDING", 0L);
-        statusMap.put("PAID", 0L);
         statusMap.put("PROCESSING", 0L);
         statusMap.put("SHIPPING", 0L);
         statusMap.put("COMPLETED", 0L);

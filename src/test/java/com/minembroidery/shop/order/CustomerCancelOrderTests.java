@@ -1,6 +1,7 @@
 package com.minembroidery.shop.order;
 
 import com.google.firebase.FirebaseApp;
+import com.minembroidery.shop.dto.OrderPaymentStatusUpdateRequest;
 import com.minembroidery.shop.dto.OrderRequest;
 import com.minembroidery.shop.dto.OrderStatusUpdateRequest;
 import com.minembroidery.shop.entity.*;
@@ -204,16 +205,26 @@ class CustomerCancelOrderTests {
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
-    // 4. Customer cancel PAID → 400 ORDER_CANNOT_BE_CANCELLED
+    // 4. Customer cancel PENDING with paymentStatus PAID → 400 PAID_ORDER_CANNOT_CANCEL
     @Test
     void test4_customerCancelPaid_rejected() throws Exception {
         Product p = createProduct("SP 4", 10);
         Long orderId = createOrder(tokenA, addressA, p, 1);
-        adminSetStatus(orderId, "PAID");
+        // Confirm payment via admin endpoint (order stays PENDING, paymentStatus becomes PAID)
+        OrderPaymentStatusUpdateRequest payReq = new OrderPaymentStatusUpdateRequest();
+        payReq.setPaymentStatus("PAID");
+        mvc.perform(put("/api/admin/orders/" + orderId + "/payment-status")
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(payReq)))
+                .andExpect(status().isOk());
 
         MvcResult r = customerCancel(tokenA, orderId);
         assertThat(r.getResponse().getStatus()).isEqualTo(400);
-        assertThat(r.getResponse().getContentAsString()).contains("ORDER_CANNOT_BE_CANCELLED");
+        assertThat(r.getResponse().getContentAsString()).contains("PAID_ORDER_CANNOT_CANCEL");
+
+        // Verify stock unchanged
+        assertThat(productRepository.findById(p.getId()).orElseThrow().getStock()).isEqualTo(9);
     }
 
     // 5. Customer cancel PROCESSING → 400 ORDER_CANNOT_BE_CANCELLED

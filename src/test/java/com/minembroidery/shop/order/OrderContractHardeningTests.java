@@ -258,14 +258,21 @@ class OrderContractHardeningTests {
     }
 
     @Test
-    void test6_status_allSixRealStatusesAccepted() throws Exception {
+    void test6_status_allFiveRealStatusesAccepted_paidRejected() throws Exception {
         // PENDING -> default upon creation
         Long o1 = createTestOrder(userA, addressA);
         assertThat(orderRepository.findById(o1).orElseThrow().getStatus()).isEqualTo("PENDING");
 
-        // PENDING -> PAID
+        // PENDING -> PAID is now REJECTED as a fulfillment status
         Long o2 = createTestOrder(userA, addressA);
-        updateOrderStatus(o2, "PAID");
+        OrderStatusUpdateRequest reqPaid = new OrderStatusUpdateRequest();
+        reqPaid.setStatus("PAID");
+        mvc.perform(put("/api/orders/" + o2 + "/status")
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(reqPaid)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         // PENDING -> PROCESSING
         Long o3 = createTestOrder(userA, addressA);

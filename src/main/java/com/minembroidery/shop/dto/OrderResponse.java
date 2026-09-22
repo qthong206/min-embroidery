@@ -13,6 +13,7 @@ import java.util.List;
 public class OrderResponse {
     private Long id;
     private String status;
+    private String paymentStatus;
     private String customerName;
     private String customerPhone;
     private String shippingAddress;

@@ -204,7 +204,7 @@ class AdminOrderManagementTests {
     @Test
     void test4_totalElementsCorrect() throws Exception {
         for (int i = 1; i <= 7; i++) {
-            buildOrder(customerA, "User " + i, "090000000" + i, "PAID", LocalDateTime.now().minusMinutes(i));
+            buildOrder(customerA, "User " + i, "090000000" + i, "PROCESSING", LocalDateTime.now().minusMinutes(i));
         }
 
         JsonNode root = fetchOrders("page=0&size=5");
@@ -348,7 +348,7 @@ class AdminOrderManagementTests {
     @Test
     void test17_blankQ_sameAsNoQ() throws Exception {
         buildOrder(customerA, "User A", "0901", "PENDING", LocalDateTime.now().minusMinutes(2));
-        buildOrder(customerB, "User B", "0902", "PAID", LocalDateTime.now().minusMinutes(1));
+        buildOrder(customerB, "User B", "0902", "PROCESSING", LocalDateTime.now().minusMinutes(1));
 
         JsonNode root = fetchOrders("q=   ");
         assertThat(root.get("totalElements").asLong()).isEqualTo(2);

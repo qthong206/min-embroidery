@@ -197,7 +197,6 @@ class AdminDashboardIntegrationTests {
 
         createOrder("COMPLETED", 500000.0, dt);
         createOrder("PENDING", 200000.0, dt);
-        createOrder("PAID", 300000.0, dt);
         createOrder("PROCESSING", 400000.0, dt);
         createOrder("SHIPPING", 150000.0, dt);
         createOrder("CANCELLED", 250000.0, dt);
@@ -207,16 +206,16 @@ class AdminDashboardIntegrationTests {
                 .andExpect(status().isOk())
                 // Only COMPLETED counts toward revenue
                 .andExpect(jsonPath("$.completedRevenue", is(500000.0)))
-                .andExpect(jsonPath("$.totalOrders", is(6)))
+                .andExpect(jsonPath("$.totalOrders", is(5)))
                 .andExpect(jsonPath("$.completedOrders", is(1)))
                 .andExpect(jsonPath("$.cancelledOrders", is(1)))
-                // Order status breakdown contains all 6 statuses
+                // Order status breakdown contains exactly 5 fulfillment statuses (PAID removed)
                 .andExpect(jsonPath("$.orderStatusBreakdown.PENDING", is(1)))
-                .andExpect(jsonPath("$.orderStatusBreakdown.PAID", is(1)))
                 .andExpect(jsonPath("$.orderStatusBreakdown.PROCESSING", is(1)))
                 .andExpect(jsonPath("$.orderStatusBreakdown.SHIPPING", is(1)))
                 .andExpect(jsonPath("$.orderStatusBreakdown.COMPLETED", is(1)))
-                .andExpect(jsonPath("$.orderStatusBreakdown.CANCELLED", is(1)));
+                .andExpect(jsonPath("$.orderStatusBreakdown.CANCELLED", is(1)))
+                .andExpect(jsonPath("$.orderStatusBreakdown.PAID").doesNotExist());
     }
 
     // ==================================================

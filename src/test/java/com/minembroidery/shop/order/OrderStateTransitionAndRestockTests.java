@@ -304,17 +304,19 @@ class OrderStateTransitionAndRestockTests {
     }
 
     @Test
-    void test_paidTransitions_accepted() throws Exception {
+    void test_paidFulfillmentStatus_rejected() throws Exception {
         Product p = createProduct("SP Paid", 100000.0, 10);
         Long orderId = createOrderWithSingleProduct(p, 1);
 
-        // PENDING -> PAID
-        updateStatus(orderId, "PAID");
-        assertThat(orderRepository.findById(orderId).orElseThrow().getStatus()).isEqualTo("PAID");
-
-        // PAID -> PROCESSING
-        updateStatus(orderId, "PROCESSING");
-        assertThat(orderRepository.findById(orderId).orElseThrow().getStatus()).isEqualTo("PROCESSING");
+        // PENDING -> PAID is rejected (PAID removed from fulfillment status)
+        OrderStatusUpdateRequest req = new OrderStatusUpdateRequest();
+        req.setStatus("PAID");
+        mvc.perform(put("/api/orders/" + orderId + "/status")
+                .header("Authorization", "Bearer " + tokenAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(req)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     // ── 2. Restock safety tests ──────────────────────────────────────────────

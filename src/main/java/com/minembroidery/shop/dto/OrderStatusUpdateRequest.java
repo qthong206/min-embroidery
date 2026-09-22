@@ -10,7 +10,7 @@ import lombok.Setter;
 public class OrderStatusUpdateRequest {
 
     @NotBlank(message = "Trạng thái đơn hàng không được để trống")
-    @Pattern(regexp = "(?i)^(PENDING|PAID|PROCESSING|SHIPPING|COMPLETED|CANCELLED)$",
-             message = "Trạng thái đơn hàng không hợp lệ. Chỉ chấp nhận: PENDING, PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED")
-    private String status; // PENDING, PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED
+    @Pattern(regexp = "(?i)^(PENDING|PROCESSING|SHIPPING|COMPLETED|CANCELLED)$",
+             message = "Trạng thái đơn hàng không hợp lệ. Chỉ chấp nhận: PENDING, PROCESSING, SHIPPING, COMPLETED, CANCELLED")
+    private String status; // PENDING, PROCESSING, SHIPPING, COMPLETED, CANCELLED — PAID đã tách sang paymentStatus
 }

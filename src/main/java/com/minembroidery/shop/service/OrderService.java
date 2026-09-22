@@ -152,6 +152,7 @@ public class OrderService {
         order.setShippingFee(shippingFee);
         order.setIsExpressShipping(isExpress);
         order.setStatus("PENDING");
+        order.setPaymentStatus(Order.PaymentStatus.UNCONFIRMED); // All new orders start UNCONFIRMED
         order.setCreatedAt(LocalDateTime.now());
 
         double itemsTotal = cartItems.stream()
@@ -200,8 +201,11 @@ public class OrderService {
         return toResponse(order);
     }
 
+    // ────────────────────────────────────────────────────────────────────────────
+    // Valid fulfillment statuses (PAID removed — payment is now in paymentStatus)
+    // ────────────────────────────────────────────────────────────────────────────
     private static final Set<String> VALID_ORDER_STATUSES = Set.of(
-            "PENDING", "PAID", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED"
+            "PENDING", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED"
     );
 
     public PageResponse<OrderResponse> getOrdersForAdmin(int page, int size, String status, String q) {
@@ -309,9 +313,16 @@ public class OrderService {
         return toResponse(order);
     }
 
+    // ────────────────────────────────────────────────────────────────────────────
+    // Fulfillment transition matrix — PAID removed from fulfillment lifecycle.
+    // PENDING -> PROCESSING / CANCELLED
+    // PROCESSING -> SHIPPING / CANCELLED
+    // SHIPPING -> COMPLETED
+    // COMPLETED terminal
+    // CANCELLED terminal
+    // ────────────────────────────────────────────────────────────────────────────
     private static final Map<String, Set<String>> ALLOWED_TRANSITIONS = Map.of(
-            "PENDING", Set.of("PAID", "PROCESSING", "CANCELLED"),
-            "PAID", Set.of("PROCESSING", "CANCELLED"),
+            "PENDING", Set.of("PROCESSING", "CANCELLED"),
             "PROCESSING", Set.of("SHIPPING", "CANCELLED"),
             "SHIPPING", Set.of("COMPLETED"),
             "COMPLETED", Set.of(),
@@ -337,6 +348,15 @@ public class OrderService {
                     "Không thể chuyển trạng thái đơn hàng từ " + currentStatus + " sang " + targetStatus + ".");
         }
 
+        // VIETQR Gate Rule: PENDING -> PROCESSING requires paymentStatus == PAID
+        if ("PROCESSING".equals(targetStatus)
+                && "PENDING".equals(currentStatus)
+                && "VIETQR".equalsIgnoreCase(order.getPaymentMethod())
+                && order.getPaymentStatus() != Order.PaymentStatus.PAID) {
+            throw new OrderException(400, "PAYMENT_REQUIRED",
+                    "Đơn hàng VietQR chưa được xác nhận thanh toán. Vui lòng xác nhận thanh toán trước khi chuyển sang Đang xử lý.");
+        }
+
         // Restock inventory atomically if transitioning to CANCELLED
         if ("CANCELLED".equals(targetStatus)) {
             restockOrderItems(order);
@@ -347,9 +367,40 @@ public class OrderService {
     }
 
     /**
+     * Admin confirms payment for an order.
+     *
+     * Allowed transitions:
+     *   UNCONFIRMED -> PAID
+     *   UNKNOWN     -> PAID  (reconcile legacy ambiguous rows)
+     *   PAID        -> PAID  (idempotent)
+     *
+     * Does NOT change order.status. Does NOT affect stock.
+     * Works even if order.status == CANCELLED (financial truth is independent).
+     */
+    @Transactional
+    public OrderResponse confirmPayment(Long orderId) {
+        Order order = orderRepository.findByIdWithLock(orderId)
+                .orElseThrow(() -> new OrderException(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+
+        // PAID -> PAID is idempotent — no mutation
+        if (order.getPaymentStatus() == Order.PaymentStatus.PAID) {
+            return toResponse(order);
+        }
+
+        // UNCONFIRMED or UNKNOWN -> PAID
+        order.setPaymentStatus(Order.PaymentStatus.PAID);
+        return toResponse(orderRepository.save(order));
+    }
+
+    /**
      * Customer self-cancel: only allowed from PENDING status.
      * Ownership check is performed AFTER acquiring the pessimistic lock
      * to eliminate TOCTOU races with concurrent admin operations.
+     *
+     * Payment guard (Payment 3):
+     *   PENDING + UNCONFIRMED -> allowed
+     *   PENDING + PAID        -> blocked (money received, must contact shop)
+     *   PENDING + UNKNOWN     -> blocked (may have been paid, must contact shop)
      */
     @Transactional
     public OrderResponse cancelOwnedOrder(Long userId, Long orderId) {
@@ -366,9 +417,16 @@ public class OrderService {
                     "Đơn hàng không thể hủy ở trạng thái hiện tại.");
         }
 
+        // Payment guard: only allow self-cancel if payment is definitively unconfirmed
+        if (order.getPaymentStatus() != Order.PaymentStatus.UNCONFIRMED) {
+            throw new OrderException(400, "PAID_ORDER_CANNOT_CANCEL",
+                    "Đơn hàng có thể đã được thanh toán. Vui lòng liên hệ cửa hàng để được hỗ trợ hủy và hoàn tiền.");
+        }
+
         // Reuse shared restock core — no duplicate logic
         restockOrderItems(order);
         order.setStatus("CANCELLED");
+        // paymentStatus stays UNCONFIRMED — do not mutate payment truth on cancel
         return toResponse(orderRepository.save(order));
     }
 
@@ -438,8 +496,13 @@ public class OrderService {
         )).toList()
                 : List.of();
 
+        String paymentStatusStr = order.getPaymentStatus() != null
+                ? order.getPaymentStatus().name()
+                : Order.PaymentStatus.UNKNOWN.name();
+
         return new OrderResponse(
-                order.getId(), order.getStatus(), order.getCustomerName(), order.getCustomerPhone(),
+                order.getId(), order.getStatus(), paymentStatusStr,
+                order.getCustomerName(), order.getCustomerPhone(),
                 order.getShippingAddress(), order.getPaymentMethod(), order.getQrCodeData(),
                 order.getShippingFee(), order.getIsExpressShipping(), order.getTotalAmount(),
                 order.getCreatedAt(), items

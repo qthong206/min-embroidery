@@ -53,6 +53,27 @@ public class Order {
 
     private String status;
 
+    /**
+     * Payment lifecycle status — independent from fulfillment order.status.
+     *
+     * UNCONFIRMED : No payment confirmation recorded in the system yet.
+     *               All new orders start here. Used for both COD and VIETQR.
+     * PAID        : Admin has manually confirmed payment received
+     *               (bank transfer verified for VIETQR, or COD cash collected).
+     * UNKNOWN     : Legacy rows whose payment history was lost during migration
+     *               (fulfillment advanced past PENDING without going through PAID).
+     *               Admin can reconcile these to PAID later.
+     */
+    public enum PaymentStatus {
+        UNKNOWN,
+        UNCONFIRMED,
+        PAID
+    }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 32)
+    private PaymentStatus paymentStatus = PaymentStatus.UNCONFIRMED;
+
     @Column(name = "shipping_fee")
     private Double shippingFee;
 
