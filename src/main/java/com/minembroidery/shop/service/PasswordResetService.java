@@ -48,7 +48,10 @@ public class PasswordResetService {
         // Commit before SMTP. Failure leaves a recoverable challenge and returns generic 202.
         if (code != null) {
             try { emails.send(email, code, RESET_PASSWORD); }
-            catch (MailException ex) { log.warn("Password reset email delivery unavailable"); }
+            catch (MailException ex) {
+                // Log only the safe exception type, never provider diagnostics or the OTP.
+                log.warn("Password reset email delivery unavailable ({})",ex.getClass().getSimpleName());
+            }
         }
     }
     public void reset(ResetPasswordRequest request, String ip) {

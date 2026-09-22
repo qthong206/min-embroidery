@@ -8,6 +8,7 @@ import com.minembroidery.shop.security.*;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -97,7 +98,28 @@ public class RegistrationService {
     }
     private boolean deliver(Delivery delivery) {
         try { emails.send(delivery.email,delivery.code);return true; }
-        catch(MailException ex) { log.warn("Verification email delivery unavailable");return false; }
+        catch(MailException ex) {
+            // Keep provider messages out of logs because they can contain addresses or SMTP details.
+            log.warn("Verification email delivery unavailable ({})",failureTypes(ex));
+            return false;
+        }
+    }
+    private String failureTypes(Throwable failure) {
+        StringBuilder types=new StringBuilder();
+        appendFailureTypes(types,failure);
+        if(failure instanceof MailSendException send) {
+            for(Exception nested:send.getMessageExceptions()) {
+                if(types.length()>=160) break;
+                types.append(" | ");appendFailureTypes(types,nested);
+            }
+        }
+        return types.toString();
+    }
+    private void appendFailureTypes(StringBuilder types,Throwable failure) {
+        for(Throwable current=failure;current!=null && types.length()<160;current=current.getCause()) {
+            if(!types.isEmpty() && types.charAt(types.length()-1)!=' ') types.append(" <- ");
+            types.append(current.getClass().getSimpleName());
+        }
     }
     private LocalDateTime now(){return LocalDateTime.ofInstant(clock.instant(),ZoneOffset.UTC);}
     private boolean eligible(User user){return user.getAuthProvider()==User.AuthProvider.LOCAL && user.getStatus()==User.UserStatus.PENDING_VERIFICATION;}

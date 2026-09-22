@@ -5,10 +5,10 @@ CREATE PROCEDURE verify_auth_mvp_001()
 BEGIN
     DECLARE n BIGINT DEFAULT 0;
     SELECT COUNT(*) INTO n FROM auth_mvp_before_users b LEFT JOIN users u ON u.id=b.id
-      WHERE u.id IS NULL OR NOT (BINARY u.role <=> BINARY b.role)
-      OR NOT (BINARY u.firebase_uid <=> BINARY b.firebase_uid)
+      WHERE u.id IS NULL OR NOT (CAST(u.role AS BINARY) <=> CAST(b.role AS BINARY))
+      OR NOT (CAST(u.firebase_uid AS BINARY) <=> CAST(b.firebase_uid AS BINARY))
       OR NOT (u.created_at <=> b.created_at) OR NOT (u.auth_provider <=> b.auth_provider)
-      OR NOT (BINARY u.email <=> BINARY NULLIF(LOWER(TRIM(b.email)),''));
+      OR NOT (CAST(u.email AS BINARY) <=> CAST(NULLIF(LOWER(TRIM(b.email)),'') AS BINARY));
     IF n <> 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='User identity/role/UID/history mismatch'; END IF;
     SELECT COUNT(*) INTO n FROM users u LEFT JOIN auth_mvp_before_users b ON b.id=u.id WHERE b.id IS NULL;
     IF n <> 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Unexpected new user'; END IF;
@@ -55,9 +55,47 @@ SELECT 'user_behavior_logs' AS table_name, id AS row_id, user_id FROM user_behav
       ('password_hash','status','email_verified_at','token_version','updated_at');
     IF n <> 5 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='New user schema incomplete'; END IF;
     SELECT COUNT(*) INTO n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='users';
+    IF n <> 14 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Unexpected canonical users column count'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='users' AND
+      ((COLUMN_NAME='password_hash' AND COLUMN_TYPE='varchar(255)' AND IS_NULLABLE='YES') OR
+       (COLUMN_NAME='status' AND COLUMN_TYPE="enum('PENDING_VERIFICATION','ACTIVE','DISABLED')" AND IS_NULLABLE='NO' AND COLUMN_DEFAULT='PENDING_VERIFICATION') OR
+       (COLUMN_NAME='email_verified_at' AND COLUMN_TYPE='datetime(6)' AND IS_NULLABLE='YES') OR
+       (COLUMN_NAME='token_version' AND COLUMN_TYPE='bigint' AND IS_NULLABLE='NO' AND COLUMN_DEFAULT='0') OR
+       (COLUMN_NAME='updated_at' AND COLUMN_TYPE='datetime(6)' AND IS_NULLABLE='NO') OR
+       (COLUMN_NAME='auth_provider' AND COLUMN_TYPE="enum('PHONE','GOOGLE','LOCAL')" AND IS_NULLABLE='NO'));
+    IF n <> 6 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Canonical users type/null/default mismatch'; END IF;
+    SELECT COUNT(*) INTO n FROM (
+      SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='users' AND NON_UNIQUE=0 AND INDEX_NAME<>'PRIMARY'
+      GROUP BY INDEX_NAME HAVING COUNT(*)=1 AND MAX(COLUMN_NAME) IN ('email','firebase_uid')
+    ) unique_identity_indexes;
+    IF n <> 2 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Canonical user identity unique indexes mismatch'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
       AND TABLE_NAME='otp_tokens' AND COLUMN_NAME IN
       ('id','email','purpose','code_hash','attempt_count','created_at','expires_at','consumed_at');
     IF n <> 8 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='New OTP schema incomplete'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='otp_tokens';
+    IF n <> 8 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Unexpected canonical OTP column count'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='otp_tokens' AND
+      ((COLUMN_NAME='purpose' AND COLUMN_TYPE="enum('VERIFY_EMAIL','RESET_PASSWORD')" AND IS_NULLABLE='NO') OR
+       (COLUMN_NAME='code_hash' AND COLUMN_TYPE='varchar(64)' AND IS_NULLABLE='NO' AND CHARACTER_SET_NAME='ascii' AND COLLATION_NAME='ascii_bin') OR
+       (COLUMN_NAME='attempt_count' AND COLUMN_TYPE='int' AND IS_NULLABLE='NO' AND COLUMN_DEFAULT='0') OR
+       (COLUMN_NAME='created_at' AND COLUMN_TYPE='datetime(6)' AND IS_NULLABLE='NO') OR
+       (COLUMN_NAME='expires_at' AND COLUMN_TYPE='datetime(6)' AND IS_NULLABLE='NO') OR
+       (COLUMN_NAME='consumed_at' AND COLUMN_TYPE='datetime(6)' AND IS_NULLABLE='YES'));
+    IF n <> 6 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Canonical OTP type/null/default mismatch'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='otp_tokens' AND INDEX_NAME='idx_otp_email_purpose_created'
+      AND ((SEQ_IN_INDEX=1 AND COLUMN_NAME='email') OR (SEQ_IN_INDEX=2 AND COLUMN_NAME='purpose')
+        OR (SEQ_IN_INDEX=3 AND COLUMN_NAME='created_at') OR (SEQ_IN_INDEX=4 AND COLUMN_NAME='id'));
+    IF n <> 4 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Canonical OTP index mismatch'; END IF;
+    SELECT COUNT(*) INTO n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+      AND TABLE_NAME='otp_tokens' AND INDEX_NAME='idx_otp_tokens_email';
+    IF n <> 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Legacy OTP index still present'; END IF;
     SELECT COUNT(*) INTO n FROM otp_tokens;
     IF n <> 0 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Unexpected OTP rows'; END IF;
     SELECT 'PASS: IDs, roles, UIDs, creation dates, all seven user references and FK rules preserved' AS verification;
