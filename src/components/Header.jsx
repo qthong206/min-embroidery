@@ -1,10 +1,32 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
+import { buildProductSearchUrl } from "../services/createProductSearchService";
+
+function HeaderSearch({ initialKeyword, onSearch }) {
+  const [value, setValue] = useState(initialKeyword);
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); onSearch(value); }} className="flex-1 max-w-md min-w-0 flex items-center bg-[#F3EFEB] rounded-full border border-white/60 shadow-inner">
+      <input
+        type="search"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        maxLength={100}
+        aria-label="Tìm kiếm sản phẩm"
+        placeholder="Tìm sản phẩm..."
+        className="min-w-0 flex-1 bg-transparent py-2.5 pl-4 pr-2 text-xs sm:text-sm text-[#332E29] placeholder-[#A39B8F] focus:outline-none"
+      />
+      <button type="submit" aria-label="Tìm kiếm" className="px-3 sm:px-4 py-2.5 text-[#849CA9] hover:text-[#332E29] transition-colors">
+        🔍
+      </button>
+    </form>
+  );
+}
 
 export default function Header() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { totalQuantity } = useCart();
   const { user, status, error, logout, retryHydration } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -20,6 +42,10 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const handleSearch = (keyword) => {
+    navigate(buildProductSearchUrl(keyword, location.search, location.pathname === "/products"));
+  };
+
   const handleLogout = async () => {
     await logout();
     setDropdownOpen(false);
@@ -32,13 +58,19 @@ export default function Header() {
 
   return (
     <nav className="fixed w-full top-0 z-50 bg-[#EBE7E0]/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 flex items-center gap-3 sm:gap-5">
 
-        <div onClick={() => navigate("/")} className="text-xl font-serif font-bold tracking-[0.2em] text-[#332E29] cursor-pointer">
+        <div onClick={() => navigate("/")} className="hidden md:block text-xl font-serif font-bold tracking-[0.2em] text-[#332E29] cursor-pointer whitespace-nowrap">
           MIN EMBROIDERY
         </div>
 
-        <div className="flex items-center space-x-4 text-sm font-medium text-[#7A7369]">
+        <HeaderSearch
+          key={`${location.pathname}:${location.search}`}
+          initialKeyword={location.pathname === "/products" ? new URLSearchParams(location.search).get("keyword") || "" : ""}
+          onSearch={handleSearch}
+        />
+
+        <div className="flex items-center gap-1 sm:gap-4 text-sm font-medium text-[#7A7369] flex-shrink-0">
 
           {status === "initializing" && <span role="status">Đang kiểm tra phiên...</span>}
           {status === "error" && <button onClick={retryHydration}>Thử lại kết nối</button>}

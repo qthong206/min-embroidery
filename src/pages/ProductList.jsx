@@ -6,7 +6,7 @@ const ProductList = () => {
         categories,
         selectedCategory, setSelectedCategory,
         keyword, setKeyword,
-        loading, filteredProducts,
+        loading, error, retry, filteredProducts,
     } = useProductFilter();
 
     return (
@@ -30,13 +30,19 @@ const ProductList = () => {
                             {/* Search */}
                             <div className="flex flex-col gap-3">
                                 <span className="text-xs font-bold text-[#A39B8F] uppercase tracking-[0.2em]">Tìm kiếm</span>
-                                <input
-                                    type="text"
-                                    value={keyword}
-                                    onChange={(e) => setKeyword(e.target.value)}
-                                    placeholder="Tìm sản phẩm..."
-                                    className="w-full py-3 px-4 text-sm rounded-2xl bg-[#F3EFEB] text-[#332E29] placeholder-[#A39B8F] shadow-[inset_4px_4px_10px_rgba(0,0,0,0.06),inset_-4px_-4px_10px_rgba(255,255,255,0.8)] focus:outline-none transition-shadow focus:shadow-[inset_5px_5px_12px_rgba(0,0,0,0.08),inset_-4px_-4px_10px_rgba(255,255,255,0.8)]"
-                                />
+                                <div className="relative">
+                                    <input
+                                        type="search"
+                                        value={keyword}
+                                        onChange={(e) => setKeyword(e.target.value)}
+                                        maxLength={100}
+                                        placeholder="Tìm sản phẩm..."
+                                        className="w-full py-3 pl-4 pr-10 text-sm rounded-2xl bg-[#F3EFEB] text-[#332E29] placeholder-[#A39B8F] shadow-[inset_4px_4px_10px_rgba(0,0,0,0.06),inset_-4px_-4px_10px_rgba(255,255,255,0.8)] focus:outline-none transition-shadow focus:shadow-[inset_5px_5px_12px_rgba(0,0,0,0.08),inset_-4px_-4px_10px_rgba(255,255,255,0.8)]"
+                                    />
+                                    {keyword && (
+                                        <button type="button" onClick={() => setKeyword("")} aria-label="Xóa từ khóa" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A39B8F] hover:text-[#332E29]">×</button>
+                                    )}
+                                </div>
                             </div>
 
                             {/* Category list */}
@@ -88,6 +94,11 @@ const ProductList = () => {
                                     <div className="h-64 flex flex-col items-center justify-center text-[#7A7369] gap-2 font-serif italic">
                                         <div className="w-8 h-8 border-2 border-[#849CA9] border-t-transparent rounded-full animate-spin" />
                                         <p>Đang tải sản phẩm...</p>
+                                    </div>
+                                ) : error ? (
+                                    <div className="h-64 flex flex-col items-center justify-center gap-3 text-center">
+                                        <p className="text-[#D48A7A] text-sm">{error}</p>
+                                        <button type="button" onClick={retry} className="px-4 py-2 rounded-xl bg-[#849CA9] text-white text-xs font-semibold">Thử lại</button>
                                     </div>
                                 ) : filteredProducts.length === 0 ? (
                                     <div className="h-64 flex items-center justify-center text-[#A39B8F] font-serif italic">
