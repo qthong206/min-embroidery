@@ -28,8 +28,7 @@ function createMockApi() {
           newCustomers: 3,
           orderStatusBreakdown: {
             PENDING: 1,
-            PAID: 1,
-            PROCESSING: 1,
+            PROCESSING: 2,
             SHIPPING: 0,
             COMPLETED: 5,
             CANCELLED: 2,
@@ -246,11 +245,10 @@ test("12. zero metrics default gracefully without NaN or crashing", () => {
   assert.equal(data.totalOrders, 0);
 });
 
-test("13. order status labels map all exact 6 active backend statuses", () => {
-  const expectedStatuses = ["PENDING", "PAID", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED"];
+test("13. order status breakdown uses exactly the 5 fulfillment statuses", () => {
+  const expectedStatuses = ["PENDING", "PROCESSING", "SHIPPING", "COMPLETED", "CANCELLED"];
   const breakdown = {
     PENDING: 1,
-    PAID: 2,
     PROCESSING: 3,
     SHIPPING: 4,
     COMPLETED: 5,
@@ -259,6 +257,7 @@ test("13. order status labels map all exact 6 active backend statuses", () => {
   for (const st of expectedStatuses) {
     assert.ok(st in breakdown, `Status ${st} must exist in breakdown`);
   }
+  assert.equal("PAID" in breakdown, false);
 });
 
 test("14. daily series represents each day properly with revenue and expense", () => {

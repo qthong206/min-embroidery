@@ -23,6 +23,10 @@ export function createAdminOrdersSession({
     updatingOrderId: null,
     updateError: null,
     updateSuccess: null,
+    confirmingPaymentId: null,
+    paymentError: null,
+    paymentSuccess: null,
+    listSyncWarning: null,
   };
 
   const listeners = new Set();
@@ -52,7 +56,7 @@ export function createAdminOrdersSession({
       });
 
       if (currentRequestId !== listRequestId) {
-        return; // Stale request, discard
+        return false; // Stale request, discard
       }
 
       publish({
@@ -65,16 +69,19 @@ export function createAdminOrdersSession({
         last: Boolean(data?.last),
         loading: false,
         error: null,
+        listSyncWarning: null,
       });
+      return true;
     } catch (err) {
       if (currentRequestId !== listRequestId) {
-        return; // Stale error, discard
+        return false; // Stale error, discard
       }
       const parsed = normalizeError(err);
       publish({
         loading: false,
         error: parsed.message || "Không thể tải danh sách đơn hàng.",
       });
+      return false;
     }
   }
 
@@ -122,6 +129,8 @@ export function createAdminOrdersSession({
       detailError: null,
       updateError: null,
       updateSuccess: null,
+      paymentError: null,
+      paymentSuccess: null,
     });
     try {
       const data = await adminOrderService.getOrderById(numId);
@@ -153,6 +162,8 @@ export function createAdminOrdersSession({
       detailError: null,
       updateError: null,
       updateSuccess: null,
+      paymentError: null,
+      paymentSuccess: null,
     });
   }
 
@@ -168,16 +179,29 @@ export function createAdminOrdersSession({
 
     try {
       const updated = await adminOrderService.updateOrderStatus(numId, newStatus);
-      const updatedOrders = state.orders.map((o) =>
-        Number(o.id) === numId ? updated : o
-      );
+      const leavesActiveFilter = state.statusFilter
+        && String(updated?.status || "").toUpperCase() !== state.statusFilter.toUpperCase();
+      const updatedOrders = leavesActiveFilter
+        ? state.orders.filter((o) => Number(o.id) !== numId)
+        : state.orders.map((o) => Number(o.id) === numId ? updated : o);
       publish({
         orders: updatedOrders,
+        totalElements: leavesActiveFilter ? Math.max(0, state.totalElements - 1) : state.totalElements,
         selectedOrder: state.selectedOrder && Number(state.selectedOrder.id) === numId ? updated : state.selectedOrder,
         updatingOrderId: null,
         updateSuccess: { id: numId, message: "Cập nhật trạng thái thành công." },
         updateError: null,
       });
+
+      if (leavesActiveFilter) {
+        const synced = await loadOrders();
+        if (!synced) {
+          publish({
+            error: null,
+            listSyncWarning: "Trạng thái đã cập nhật nhưng chưa thể đồng bộ lại danh sách. Hãy tải lại trang.",
+          });
+        }
+      }
     } catch (err) {
       const parsed = normalizeError(err);
       const isTransitionRace = parsed?.code === "INVALID_ORDER_STATUS_TRANSITION";
@@ -216,6 +240,40 @@ export function createAdminOrdersSession({
     }
   }
 
+  async function confirmPayment(orderId) {
+    const numId = Number(orderId);
+    if (state.confirmingPaymentId === numId) return;
+
+    publish({
+      confirmingPaymentId: numId,
+      paymentError: null,
+      paymentSuccess: null,
+    });
+
+    try {
+      const updated = await adminOrderService.confirmPayment(numId);
+      publish({
+        orders: state.orders.map((o) => Number(o.id) === numId ? updated : o),
+        selectedOrder: state.selectedOrder && Number(state.selectedOrder.id) === numId
+          ? updated
+          : state.selectedOrder,
+        confirmingPaymentId: null,
+        paymentError: null,
+        paymentSuccess: { id: numId, message: "Đã xác nhận thanh toán." },
+      });
+    } catch (err) {
+      const parsed = normalizeError(err);
+      publish({
+        confirmingPaymentId: null,
+        paymentError: {
+          id: numId,
+          message: parsed.message || "Không thể xác nhận thanh toán.",
+          code: parsed.code,
+        },
+      });
+    }
+  }
+
   return {
     getSnapshot,
     subscribe,
@@ -228,5 +286,6 @@ export function createAdminOrdersSession({
     selectOrder,
     closeDetail,
     updateOrderStatus,
+    confirmPayment,
   };
 }

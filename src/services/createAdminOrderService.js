@@ -24,5 +24,12 @@ export function createAdminOrderService(apiClient) {
       const response = await apiClient.put(`/orders/${orderId}/status`, { status });
       return response.data;
     },
+
+    async confirmPayment(orderId) {
+      const response = await apiClient.put(`/admin/orders/${orderId}/payment-status`, {
+        paymentStatus: "PAID",
+      });
+      return response.data;
+    },
   };
 }

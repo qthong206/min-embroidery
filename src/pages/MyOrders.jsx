@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { orderApi } from "../services/orderApi";
 import { apiError } from "../services/apiError";
 import { createMyOrdersSession } from "../services/createMyOrdersSession";
-import { getStatusConfig, canCustomerCancelOrder } from "../services/orderStatusConfig";
+import {
+  getStatusConfig,
+  getPaymentStatusConfig,
+  canCustomerCancelOrder,
+} from "../services/orderStatusConfig";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -32,6 +36,16 @@ function formatMoney(amount) {
 
 function StatusBadge({ status }) {
   const cfg = getStatusConfig(status);
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
+function PaymentBadge({ status }) {
+  const cfg = getPaymentStatusConfig(status);
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
@@ -84,7 +98,10 @@ function OrderCard({
 }) {
   const cfg = getStatusConfig(order.status);
   const isVietQR = order.paymentMethod === "VIETQR";
-  const hasQR = isVietQR && order.qrCodeData;
+  const hasQR = isVietQR
+    && order.status === "PENDING"
+    && order.paymentStatus === "UNCONFIRMED"
+    && order.qrCodeData;
   const canCancel = canCustomerCancelOrder(order);
 
   return (
@@ -110,6 +127,7 @@ function OrderCard({
                 Đơn #{order.id}
               </span>
               <StatusBadge status={order.status} />
+              <PaymentBadge status={order.paymentStatus} />
             </div>
             <span className="text-xs text-[#A39B8F]">{formatDate(order.createdAt)}</span>
           </div>
@@ -151,9 +169,12 @@ function OrderCard({
 
           {/* Refresh & Cancel Actions */}
           <div className="pt-4 flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-xs text-[#A39B8F] italic">
-              Trạng thái hiện tại: <strong className={`not-italic ${cfg.colorClass.split(" ")[1]}`}>{cfg.label}</strong>
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-[#A39B8F] italic">
+                Thực hiện đơn: <strong className={`not-italic ${cfg.colorClass.split(" ")[1]}`}>{cfg.label}</strong>
+              </span>
+              <PaymentBadge status={order.paymentStatus} />
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -272,7 +293,7 @@ function OrderCard({
           </div>
 
           {/* VietQR section */}
-          {isVietQR && (
+          {isVietQR && order.status === "PENDING" && order.paymentStatus === "UNCONFIRMED" && (
             <div className="p-5 rounded-2xl bg-[#EBE7E0] text-center space-y-3
               shadow-[inset_3px_3px_8px_rgba(125,115,100,0.2),_inset_-2px_-2px_6px_rgba(255,255,255,0.7)]">
               <p className="text-[10px] uppercase tracking-wider text-[#A39B8F] font-bold">
@@ -291,8 +312,7 @@ function OrderCard({
                     Số tiền: <strong className="font-mono text-[#332E29]">{formatMoney(order.totalAmount)}</strong>
                   </p>
                   <p className="text-[10px] text-[#A39B8F] italic">
-                    Trạng thái thanh toán chưa được đối soát tự động.
-                    Vui lòng liên hệ nếu cần xác nhận.
+                    Thanh toán đang chờ cửa hàng xác nhận.
                   </p>
                 </>
               ) : (

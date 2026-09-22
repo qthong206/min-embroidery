@@ -6,6 +6,7 @@ import { shippingApi } from "../services/shippingApi";
 import { orderApi } from "../services/orderApi";
 import { apiError } from "../services/apiError";
 import { createCheckoutSession } from "../services/createCheckoutSession";
+import { getPaymentStatusConfig } from "../services/orderStatusConfig";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -63,6 +64,10 @@ export default function Checkout() {
   // ── SUCCESS CONFIRMATION VIEW (Luôn ưu tiên hiển thị khi đã có createdOrder) ──
   if (createdOrder) {
     const isVietQr = createdOrder.paymentMethod === "VIETQR";
+    const paymentCfg = getPaymentStatusConfig(createdOrder.paymentStatus);
+    const showQr = isVietQr
+      && createdOrder.status === "PENDING"
+      && createdOrder.paymentStatus === "UNCONFIRMED";
 
     return (
       <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
@@ -84,6 +89,8 @@ export default function Checkout() {
                 Mã đơn hàng: <span className="font-mono font-bold text-[#332E29]">#{createdOrder.id}</span>
                 {" • "}
                 Trạng thái: <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E2DACF] text-[#7A7369]">{createdOrder.status}</span>
+                {" • "}
+                Thanh toán: <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${paymentCfg.colorClass}`}>{paymentCfg.label}</span>
               </p>
             </div>
 
@@ -102,11 +109,11 @@ export default function Checkout() {
             )}
 
             {/* VIETQR specific instructions */}
-            {isVietQr && (
+            {showQr && (
               <div className="p-6 rounded-3xl bg-[#F3EFEB] border border-white/60 text-center space-y-4
                 shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)]">
                 <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[#E9E4DB] text-[#849CA9]">
-                  Chờ thanh toán (PENDING)
+                  Chờ xác nhận thanh toán
                 </div>
                 <p className="text-sm text-[#7A7369] max-w-md mx-auto">
                   Vui lòng quét mã VietQR bên dưới bằng ứng dụng ngân hàng hoặc ví điện tử để hoàn tất thanh toán cho đơn hàng.
@@ -130,7 +137,7 @@ export default function Checkout() {
                 )}
 
                 <p className="text-xs text-[#A39B8F]">
-                  * Lưu ý: Đơn hàng vẫn ở trạng thái PENDING cho đến khi hệ thống hoặc nhân viên xác nhận thanh toán.
+                  * Đơn hàng vẫn chờ xử lý cho đến khi cửa hàng xác nhận thanh toán.
                 </p>
               </div>
             )}

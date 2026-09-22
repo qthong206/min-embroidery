@@ -4,7 +4,7 @@
  * Mapping from backend order status strings to Vietnamese UI labels and colors.
  *
  * IMPORTANT: Only statuses documented in the backend codebase are mapped here:
- *   PENDING, PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED
+ *   PENDING, PROCESSING, SHIPPING, COMPLETED, CANCELLED
  * (Source: OrderStatusUpdateRequest.java comment + Order creation code in OrderService.java)
  *
  * Status is a raw String field — no enum enforcement exists in the backend.
@@ -18,11 +18,6 @@ export const ORDER_STATUS_MAP = {
     label: "Chờ xác nhận",
     colorClass: "bg-[#F0E9D2] text-[#8B7355]",
     dotClass: "bg-[#C5A55A]",
-  },
-  PAID: {
-    label: "Đã thanh toán",
-    colorClass: "bg-[#D9ECD9] text-[#3A6B3A]",
-    dotClass: "bg-[#5A9E5A]",
   },
   PROCESSING: {
     label: "Đang xử lý",
@@ -57,19 +52,47 @@ export function getStatusConfig(status) {
   return ORDER_STATUS_MAP[String(status).toUpperCase()] || FALLBACK_STATUS;
 }
 
+export const PAYMENT_STATUS_MAP = {
+  UNKNOWN: {
+    label: "Chưa rõ thanh toán",
+    colorClass: "bg-[#EBE7E0] text-[#7A7369]",
+    dotClass: "bg-[#A39B8F]",
+  },
+  UNCONFIRMED: {
+    label: "Chưa xác nhận thanh toán",
+    colorClass: "bg-[#F0E9D2] text-[#8B7355]",
+    dotClass: "bg-[#C5A55A]",
+  },
+  PAID: {
+    label: "Đã thanh toán",
+    colorClass: "bg-[#D9ECD9] text-[#3A6B3A]",
+    dotClass: "bg-[#5A9E5A]",
+  },
+};
+
+export const FALLBACK_PAYMENT_STATUS = {
+  label: "Không xác định",
+  colorClass: "bg-[#EBE7E0] text-[#A39B8F]",
+  dotClass: "bg-[#C8C0B5]",
+};
+
+export function getPaymentStatusConfig(status) {
+  if (!status) return FALLBACK_PAYMENT_STATUS;
+  return PAYMENT_STATUS_MAP[String(status).toUpperCase()] || FALLBACK_PAYMENT_STATUS;
+}
+
 /**
  * Check if an order is eligible for customer self-cancellation.
- * Rule: Only orders strictly in PENDING status can be cancelled by customers.
- * All other states (PAID, PROCESSING, SHIPPING, COMPLETED, CANCELLED, null, undefined) return false.
+ * Rule: only PENDING + UNCONFIRMED orders can be cancelled by customers.
  */
 export function canCustomerCancelOrder(order) {
   if (!order || typeof order.status !== "string") return false;
-  return order.status.toUpperCase() === "PENDING";
+  return order.status.toUpperCase() === "PENDING"
+    && String(order.paymentStatus || "").toUpperCase() === "UNCONFIRMED";
 }
 
 export const ADMIN_ALLOWED_TRANSITIONS = {
-  PENDING: ["PAID", "PROCESSING", "CANCELLED"],
-  PAID: ["PROCESSING", "CANCELLED"],
+  PENDING: ["PROCESSING", "CANCELLED"],
   PROCESSING: ["SHIPPING", "CANCELLED"],
   SHIPPING: ["COMPLETED"],
   COMPLETED: [],
@@ -80,19 +103,26 @@ export const ADMIN_ALLOWED_TRANSITIONS = {
  * Get valid next states that an ADMIN can transition an order to.
  * Exactly maps backend state machine rules.
  */
-export function getAllowedAdminTransitions(status) {
-  if (!status || typeof status !== "string") return [];
-  return ADMIN_ALLOWED_TRANSITIONS[status.toUpperCase()] || [];
+export function getAllowedAdminTransitions(orderOrStatus) {
+  const order = typeof orderOrStatus === "object" && orderOrStatus !== null
+    ? orderOrStatus
+    : { status: orderOrStatus };
+  if (!order.status || typeof order.status !== "string") return [];
+  const transitions = ADMIN_ALLOWED_TRANSITIONS[order.status.toUpperCase()] || [];
+  if (String(order.paymentMethod).toUpperCase() === "VIETQR"
+      && String(order.paymentStatus).toUpperCase() !== "PAID") {
+    return transitions.filter((status) => status !== "PROCESSING");
+  }
+  return transitions;
 }
 
 /**
  * Standard filter options for Admin Orders UI.
- * Contains empty string for "Tất cả" plus the 6 exact backend statuses.
+ * Contains empty string for "Tất cả" plus the 5 fulfillment statuses.
  */
 export const ADMIN_STATUS_FILTER_OPTIONS = [
   { value: "", label: "Tất cả" },
   { value: "PENDING", label: "Chờ xác nhận" },
-  { value: "PAID", label: "Đã thanh toán" },
   { value: "PROCESSING", label: "Đang xử lý" },
   { value: "SHIPPING", label: "Đang giao" },
   { value: "COMPLETED", label: "Hoàn tất" },

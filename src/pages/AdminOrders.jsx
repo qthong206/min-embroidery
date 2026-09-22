@@ -2,7 +2,12 @@ import { useState, useEffect, useRef } from "react";
 import { adminOrderApi } from "../services/adminOrderApi";
 import { apiError } from "../services/apiError";
 import { createAdminOrdersSession } from "../services/createAdminOrdersSession";
-import { getStatusConfig, getAllowedAdminTransitions, ADMIN_STATUS_FILTER_OPTIONS } from "../services/orderStatusConfig";
+import {
+  getStatusConfig,
+  getPaymentStatusConfig,
+  getAllowedAdminTransitions,
+  ADMIN_STATUS_FILTER_OPTIONS,
+} from "../services/orderStatusConfig";
 
 function formatDate(isoString) {
   if (!isoString) return "—";
@@ -35,21 +40,55 @@ function StatusBadge({ status }) {
   );
 }
 
-function OrderDetailModal({ order, loading, error, isUpdating, updateError, updateSuccess, onClose, onUpdateStatus }) {
+function PaymentBadge({ status }) {
+  const cfg = getPaymentStatusConfig(status);
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
+function OrderDetailModal({
+  order,
+  loading,
+  error,
+  isUpdating,
+  updateError,
+  updateSuccess,
+  isConfirmingPayment,
+  paymentError,
+  paymentSuccess,
+  onClose,
+  onUpdateStatus,
+  onConfirmPayment,
+}) {
   const [selectedNextStatus, setSelectedNextStatus] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
 
   if (!order && !loading && !error) return null;
 
-  const allowedTransitions = order ? getAllowedAdminTransitions(order.status) : [];
+  const allowedTransitions = order ? getAllowedAdminTransitions(order) : [];
   const cfg = order ? getStatusConfig(order.status) : null;
   const isVietQR = order?.paymentMethod === "VIETQR";
+  const showQr = isVietQR
+    && order?.status === "PENDING"
+    && order?.paymentStatus === "UNCONFIRMED"
+    && order?.qrCodeData;
   const nextCfg = selectedNextStatus ? getStatusConfig(selectedNextStatus) : null;
 
   const handleConfirmSubmit = () => {
     if (!selectedNextStatus || !order) return;
     onUpdateStatus(order.id, selectedNextStatus);
     setShowConfirm(false);
+  };
+
+  const handlePaymentConfirmSubmit = () => {
+    if (!order) return;
+    onConfirmPayment(order.id);
+    setShowPaymentConfirm(false);
   };
 
   return (
@@ -106,6 +145,18 @@ function OrderDetailModal({ order, loading, error, isUpdating, updateError, upda
                 </div>
               )}
 
+              {paymentSuccess && (
+                <div className="p-3.5 rounded-2xl bg-[#D9ECD9]/50 text-[#3A6B3A] text-xs font-semibold border border-[#5A9E5A]/30">
+                  ✓ {paymentSuccess.message}
+                </div>
+              )}
+
+              {paymentError && (
+                <div className="p-3.5 rounded-2xl bg-[#D48A7A]/10 text-[#D48A7A] text-xs font-semibold border border-[#D48A7A]/30">
+                  ✕ {paymentError.message}
+                </div>
+              )}
+
               {/* Customer & Delivery snapshot */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-1 shadow-inner">
@@ -114,10 +165,11 @@ function OrderDetailModal({ order, loading, error, isUpdating, updateError, upda
                   <p className="text-[#7A7369]">SĐT: {order.customerPhone}</p>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-1 shadow-inner">
-                  <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Phương thức & Vận chuyển</p>
+                  <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Thanh toán & Vận chuyển</p>
                   <p className="text-[#332E29]">
-                    Thanh toán: <strong>{isVietQR ? "VietQR" : "COD"}</strong>
+                    Phương thức: <strong>{isVietQR ? "VietQR" : "COD"}</strong>
                   </p>
+                  <PaymentBadge status={order.paymentStatus} />
                   <p className="text-[#7A7369]">
                     Giao hàng: <strong>{order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}</strong>
                   </p>
@@ -174,17 +226,65 @@ function OrderDetailModal({ order, loading, error, isUpdating, updateError, upda
               </div>
 
               {/* VietQR View if applicable */}
-              {isVietQR && order.qrCodeData && (
+              {showQr && (
                 <div className="p-4 rounded-2xl bg-[#ECE8E1] text-center space-y-2 shadow-inner">
                   <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Mã thanh toán VietQR</p>
                   <div className="inline-block p-2 bg-white rounded-xl shadow-sm">
                     <img src={order.qrCodeData} alt="VietQR" className="w-36 h-36 object-contain" />
                   </div>
                   <p className="text-[10px] text-[#A39B8F] italic">
-                    Dữ liệu QR từ đơn hàng. Trạng thái thanh toán theo dõi qua trạng thái đơn.
+                    QR chỉ hiển thị khi đơn VietQR đang chờ và chưa xác nhận thanh toán.
                   </p>
                 </div>
               )}
+
+              {/* Payment confirmation is independent from fulfillment. */}
+              <div className="p-4 rounded-2xl bg-[#EBE7E0] border border-[#DED9D0] space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">
+                      Trạng thái thanh toán
+                    </p>
+                    <div className="mt-2"><PaymentBadge status={order.paymentStatus} /></div>
+                  </div>
+                  {order.paymentStatus !== "PAID" && (
+                    <button
+                      type="button"
+                      disabled={isConfirmingPayment}
+                      onClick={() => setShowPaymentConfirm(true)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#5A9E5A] text-white hover:bg-[#4B8A4B] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                    >
+                      {isConfirmingPayment ? "Đang xác nhận..." : "Xác nhận đã thanh toán"}
+                    </button>
+                  )}
+                </div>
+
+                {showPaymentConfirm && order.paymentStatus !== "PAID" && (
+                  <div className="p-3.5 rounded-xl bg-[#F0E9D2]/60 border border-[#C5A55A]/40 text-xs space-y-2">
+                    <p className="font-semibold text-[#8B7355]">
+                      Xác nhận đơn hàng #{order.id} đã thanh toán? Thao tác này không thể hạ trạng thái về chưa xác nhận.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isConfirmingPayment}
+                        onClick={() => setShowPaymentConfirm(false)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#7A7369] border border-[#DED9D0] hover:bg-[#EBE7E0]"
+                      >
+                        Hủy bỏ
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isConfirmingPayment}
+                        onClick={handlePaymentConfirmSubmit}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#5A9E5A] text-white hover:bg-[#4B8A4B] shadow-sm"
+                      >
+                        {isConfirmingPayment ? "Đang xử lý..." : "Xác nhận thanh toán"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Status transition section */}
               <div className="p-4 rounded-2xl bg-[#EBE7E0] border border-[#DED9D0] space-y-3">
@@ -292,6 +392,10 @@ export default function AdminOrders() {
     updatingOrderId: null,
     updateError: null,
     updateSuccess: null,
+    confirmingPaymentId: null,
+    paymentError: null,
+    paymentSuccess: null,
+    listSyncWarning: null,
   });
 
   const [searchInput, setSearchInput] = useState("");
@@ -348,6 +452,10 @@ export default function AdminOrders() {
     sessionRef.current?.updateOrderStatus(id, newStatus);
   };
 
+  const handleConfirmPayment = (id) => {
+    sessionRef.current?.confirmPayment(id);
+  };
+
   const handleRetry = () => {
     sessionRef.current?.loadOrders();
   };
@@ -368,6 +476,10 @@ export default function AdminOrders() {
     updatingOrderId,
     updateError,
     updateSuccess,
+    confirmingPaymentId,
+    paymentError,
+    paymentSuccess,
+    listSyncWarning,
   } = state;
 
   return (
@@ -443,6 +555,12 @@ export default function AdminOrders() {
         </div>
       </div>
 
+      {listSyncWarning && (
+        <div className="p-3 rounded-2xl bg-[#F0E9D2]/60 border border-[#C5A55A]/40 text-xs text-[#8B7355]">
+          {listSyncWarning}
+        </div>
+      )}
+
           {/* Loading State */}
           {loading && (
             <div className="py-20 text-center text-[#7A7369] space-y-2">
@@ -486,8 +604,9 @@ export default function AdminOrders() {
                       <th className="p-3.5">Khách hàng</th>
                       <th className="p-3.5">SĐT</th>
                       <th className="p-3.5">Phương thức</th>
+                      <th className="p-3.5">Thanh toán</th>
                       <th className="p-3.5">Vận chuyển</th>
-                      <th className="p-3.5">Trạng thái</th>
+                      <th className="p-3.5">Thực hiện đơn</th>
                       <th className="p-3.5 text-right">Tổng tiền</th>
                       <th className="p-3.5 text-center">Thao tác</th>
                     </tr>
@@ -500,6 +619,7 @@ export default function AdminOrders() {
                         <td className="p-3.5 font-medium">{order.customerName}</td>
                         <td className="p-3.5 font-mono text-[#7A7369]">{order.customerPhone}</td>
                         <td className="p-3.5">{order.paymentMethod === "VIETQR" ? "VietQR" : "COD"}</td>
+                        <td className="p-3.5"><PaymentBadge status={order.paymentStatus} /></td>
                         <td className="p-3.5">{order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}</td>
                         <td className="p-3.5"><StatusBadge status={order.status} /></td>
                         <td className="p-3.5 text-right font-mono font-bold text-[#849CA9]">
@@ -529,7 +649,10 @@ export default function AdminOrders() {
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-serif font-bold text-[#332E29]">#{order.id}</span>
-                      <StatusBadge status={order.status} />
+                      <div className="flex flex-col items-end gap-1">
+                        <StatusBadge status={order.status} />
+                        <PaymentBadge status={order.paymentStatus} />
+                      </div>
                     </div>
                     <div className="text-[11px] text-[#A39B8F] flex justify-between">
                       <span>{formatDate(order.createdAt)}</span>
@@ -593,8 +716,12 @@ export default function AdminOrders() {
           isUpdating={updatingOrderId != null}
           updateError={updateError}
           updateSuccess={updateSuccess}
+          isConfirmingPayment={confirmingPaymentId != null}
+          paymentError={paymentError}
+          paymentSuccess={paymentSuccess}
           onClose={handleCloseDetail}
           onUpdateStatus={handleUpdateStatus}
+          onConfirmPayment={handleConfirmPayment}
         />
       )}
     </div>

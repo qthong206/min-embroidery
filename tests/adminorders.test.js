@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAdminOrderService } from "../src/services/createAdminOrderService.js";
 import { createAdminOrdersSession } from "../src/services/createAdminOrdersSession.js";
-import { getAllowedAdminTransitions, getStatusConfig, ADMIN_STATUS_FILTER_OPTIONS } from "../src/services/orderStatusConfig.js";
+import {
+  getAllowedAdminTransitions,
+  getPaymentStatusConfig,
+  getStatusConfig,
+  ADMIN_STATUS_FILTER_OPTIONS,
+} from "../src/services/orderStatusConfig.js";
 import { isUserAdmin } from "../src/services/adminAccess.js";
 import { ADMIN_DEFAULT_PATH, ADMIN_NAV_ITEMS } from "../src/services/adminNavConfig.js";
 
@@ -27,6 +32,7 @@ function makeOrder(overrides = {}) {
   return {
     id: 1,
     status: "PENDING",
+    paymentStatus: "UNCONFIRMED",
     customerName: "Nguyễn Văn A",
     customerPhone: "0901234567",
     shippingAddress: "123 Cầu Giấy, Hà Nội",
@@ -104,6 +110,18 @@ test("5. updateOrderStatus calls PUT /orders/{id}/status with status body", asyn
   assert.equal(mockApi.calls[0].method, "PUT");
   assert.equal(mockApi.calls[0].url, "/orders/99/status");
   assert.deepEqual(mockApi.calls[0].body, { status: "SHIPPING" });
+});
+
+test("5a. confirmPayment calls canonical payment-status endpoint with PAID", async () => {
+  const mockApi = createMockApi();
+  const service = createAdminOrderService(mockApi);
+
+  await service.confirmPayment(99);
+
+  assert.equal(mockApi.calls.length, 1);
+  assert.equal(mockApi.calls[0].method, "PUT");
+  assert.equal(mockApi.calls[0].url, "/admin/orders/99/payment-status");
+  assert.deepEqual(mockApi.calls[0].body, { paymentStatus: "PAID" });
 });
 
 // ── 6 - 10. Pagination & Session Tests ────────────────────────────────────────
@@ -227,13 +245,22 @@ test("10. loading and error states are recorded properly", async () => {
 
 // ── 11 - 17. Status Transitions Allowed Tests ─────────────────────────────────
 
-test("11. PENDING allowed = PAID, PROCESSING, CANCELLED", () => {
-  assert.deepEqual(getAllowedAdminTransitions("PENDING"), ["PAID", "PROCESSING", "CANCELLED"]);
-  assert.deepEqual(getAllowedAdminTransitions("pending"), ["PAID", "PROCESSING", "CANCELLED"]);
+test("11. PENDING fulfillment allowed = PROCESSING, CANCELLED", () => {
+  assert.deepEqual(getAllowedAdminTransitions("PENDING"), ["PROCESSING", "CANCELLED"]);
+  assert.deepEqual(getAllowedAdminTransitions("pending"), ["PROCESSING", "CANCELLED"]);
 });
 
-test("12. PAID allowed = PROCESSING, CANCELLED", () => {
-  assert.deepEqual(getAllowedAdminTransitions("PAID"), ["PROCESSING", "CANCELLED"]);
+test("12. VIETQR can PROCESSING only after payment is PAID", () => {
+  assert.deepEqual(getAllowedAdminTransitions(makeOrder({ paymentMethod: "VIETQR" })), ["CANCELLED"]);
+  assert.deepEqual(
+    getAllowedAdminTransitions(makeOrder({ paymentMethod: "VIETQR", paymentStatus: "UNKNOWN" })),
+    ["CANCELLED"],
+  );
+  assert.deepEqual(
+    getAllowedAdminTransitions(makeOrder({ paymentMethod: "VIETQR", paymentStatus: "PAID" })),
+    ["PROCESSING", "CANCELLED"],
+  );
+  assert.deepEqual(getAllowedAdminTransitions("PAID"), []);
 });
 
 test("13. PROCESSING allowed = SHIPPING, CANCELLED", () => {
@@ -314,9 +341,9 @@ test("19. updateOrderStatus success updates selected detail", async () => {
 
   assert.equal(session.getSnapshot().selectedOrder.status, "PENDING");
 
-  await session.updateOrderStatus(5, "PAID");
+  await session.updateOrderStatus(5, "PROCESSING");
 
-  assert.equal(session.getSnapshot().selectedOrder.status, "PAID");
+  assert.equal(session.getSnapshot().selectedOrder.status, "PROCESSING");
   assert.ok(session.getSnapshot().updateSuccess);
 });
 
@@ -340,7 +367,7 @@ test("20. updateOrderStatus keeps other list rows unchanged", async () => {
   const session = createAdminOrdersSession({ adminOrderService });
   await session.loadOrders();
 
-  await session.updateOrderStatus(1, "PAID");
+  await session.updateOrderStatus(1, "PROCESSING");
 
   const snap = session.getSnapshot();
   assert.equal(snap.orders[1].id, 2);
@@ -407,10 +434,10 @@ test("22. duplicate concurrent update on same order is debounced", async () => {
   const session = createAdminOrdersSession({ adminOrderService });
   await session.loadOrders();
 
-  const p1 = session.updateOrderStatus(12, "PAID");
-  const p2 = session.updateOrderStatus(12, "PAID"); // Duplicate call
+  const p1 = session.updateOrderStatus(12, "PROCESSING");
+  const p2 = session.updateOrderStatus(12, "PROCESSING"); // Duplicate call
 
-  resolveCall({ ...o1, status: "PAID" });
+  resolveCall({ ...o1, status: "PROCESSING" });
   await Promise.all([p1, p2]);
 
   assert.equal(callCount, 1, "updateOrderStatus must only be called once");
@@ -693,6 +720,149 @@ test("31. close detail when request pending -> old response does not reopen deta
   // Must not reopen detail modal or set selectedOrder
   assert.equal(session.getSnapshot().selectedOrder, null);
   assert.equal(session.getSnapshot().detailLoading, false);
+});
+
+test("31a. confirmPayment applies the canonical response to list and detail", async () => {
+  const order = makeOrder({ id: 21 });
+  const paidOrder = { ...order, paymentStatus: "PAID" };
+  const adminOrderService = {
+    getOrders: async () => ({
+      content: [order], page: 0, size: 20, totalElements: 1,
+      totalPages: 1, first: true, last: true,
+    }),
+    getOrderById: async () => order,
+    confirmPayment: async (id) => {
+      assert.equal(id, 21);
+      return paidOrder;
+    },
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.loadOrders();
+  await session.selectOrder(21);
+
+  await session.confirmPayment(21);
+
+  const snap = session.getSnapshot();
+  assert.equal(snap.orders[0].paymentStatus, "PAID");
+  assert.equal(snap.selectedOrder.paymentStatus, "PAID");
+  assert.equal(snap.paymentError, null);
+  assert.equal(snap.paymentSuccess.id, 21);
+});
+
+test("31b. duplicate concurrent payment confirmation is guarded", async () => {
+  const order = makeOrder({ id: 22 });
+  let callCount = 0;
+  let resolveConfirm;
+  const confirmation = new Promise((resolve) => { resolveConfirm = resolve; });
+  const adminOrderService = {
+    getOrders: async () => ({
+      content: [order], page: 0, size: 20, totalElements: 1,
+      totalPages: 1, first: true, last: true,
+    }),
+    confirmPayment: async () => {
+      callCount++;
+      return confirmation;
+    },
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.loadOrders();
+
+  const first = session.confirmPayment(22);
+  const duplicate = session.confirmPayment(22);
+  resolveConfirm({ ...order, paymentStatus: "PAID" });
+  await Promise.all([first, duplicate]);
+
+  assert.equal(callCount, 1);
+  assert.equal(session.getSnapshot().orders[0].paymentStatus, "PAID");
+});
+
+test("31c. failed payment confirmation preserves canonical state", async () => {
+  const order = makeOrder({ id: 23 });
+  const adminOrderService = {
+    getOrders: async () => ({
+      content: [order], page: 0, size: 20, totalElements: 1,
+      totalPages: 1, first: true, last: true,
+    }),
+    confirmPayment: async () => {
+      const err = new Error("Rejected");
+      err.response = { data: { code: "INVALID_PAYMENT_STATUS_TRANSITION", message: "Không thể cập nhật thanh toán." } };
+      throw err;
+    },
+  };
+  const session = createAdminOrdersSession({
+    adminOrderService,
+    normalizeError: (err) => ({
+      code: err.response?.data?.code,
+      message: err.response?.data?.message || err.message,
+    }),
+  });
+  await session.loadOrders();
+
+  await session.confirmPayment(23);
+
+  const snap = session.getSnapshot();
+  assert.equal(snap.orders[0].paymentStatus, "UNCONFIRMED");
+  assert.equal(snap.paymentSuccess, null);
+  assert.equal(snap.paymentError.code, "INVALID_PAYMENT_STATUS_TRANSITION");
+});
+
+test("31d. filtered list refetches after a successful fulfillment mutation", async () => {
+  const order = makeOrder({ id: 24 });
+  let listCalls = 0;
+  const adminOrderService = {
+    getOrders: async () => {
+      listCalls++;
+      return {
+        content: listCalls === 1 ? [order] : [], page: 0, size: 20,
+        totalElements: listCalls === 1 ? 1 : 0, totalPages: listCalls === 1 ? 1 : 0,
+        first: true, last: true,
+      };
+    },
+    updateOrderStatus: async () => ({ ...order, status: "PROCESSING" }),
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.setStatusFilter("PENDING");
+
+  await session.updateOrderStatus(24, "PROCESSING");
+
+  const snap = session.getSnapshot();
+  assert.equal(listCalls, 2);
+  assert.deepEqual(snap.orders, []);
+  assert.equal(snap.totalElements, 0);
+  assert.equal(snap.updateSuccess.id, 24);
+  assert.equal(snap.listSyncWarning, null);
+});
+
+test("31e. refetch failure does not turn a successful mutation into failure", async () => {
+  const order = makeOrder({ id: 25 });
+  let listCalls = 0;
+  const adminOrderService = {
+    getOrders: async () => {
+      listCalls++;
+      if (listCalls > 1) throw new Error("Refresh failed");
+      return {
+        content: [order], page: 0, size: 20, totalElements: 1,
+        totalPages: 1, first: true, last: true,
+      };
+    },
+    updateOrderStatus: async () => ({ ...order, status: "PROCESSING" }),
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.setStatusFilter("PENDING");
+
+  await session.updateOrderStatus(25, "PROCESSING");
+
+  const snap = session.getSnapshot();
+  assert.deepEqual(snap.orders, []);
+  assert.equal(snap.updateSuccess.id, 25);
+  assert.equal(snap.updateError, null);
+  assert.equal(snap.error, null);
+  assert.match(snap.listSyncWarning, /đã cập nhật/i);
+});
+
+test("31f. payment status config is independent from fulfillment status", () => {
+  assert.equal(getPaymentStatusConfig("PAID").label, "Đã thanh toán");
+  assert.equal(getStatusConfig("PAID").label, "Không xác định");
 });
 
 // ── 32 - 48. Admin Portal Layout, Navigation & Status Config Tests ────────────

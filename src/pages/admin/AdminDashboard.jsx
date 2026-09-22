@@ -23,16 +23,10 @@ function formatDateDisplay(dateStr) {
 
 const STATUS_CONFIG = {
   PENDING: {
-    label: "Chờ thanh toán",
+    label: "Chờ xử lý",
     color: "bg-amber-500",
     textColor: "text-amber-700",
     bgLight: "bg-amber-50",
-  },
-  PAID: {
-    label: "Đã thanh toán",
-    color: "bg-blue-500",
-    textColor: "text-blue-700",
-    bgLight: "bg-blue-50",
   },
   PROCESSING: {
     label: "Đang xử lý",

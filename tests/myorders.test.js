@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createOrderService } from "../src/services/createOrderService.js";
 import { createMyOrdersSession } from "../src/services/createMyOrdersSession.js";
-import { getStatusConfig, ORDER_STATUS_MAP, FALLBACK_STATUS, canCustomerCancelOrder } from "../src/services/orderStatusConfig.js";
+import {
+  getStatusConfig,
+  getPaymentStatusConfig,
+  ORDER_STATUS_MAP,
+  PAYMENT_STATUS_MAP,
+  FALLBACK_STATUS,
+  canCustomerCancelOrder,
+} from "../src/services/orderStatusConfig.js";
 import { apiError } from "../src/services/apiError.js";
 
 // ── Mock helpers ──────────────────────────────────────────────────────────────
@@ -26,6 +33,7 @@ function makeOrder(overrides = {}) {
   return {
     id: 1,
     status: "PENDING",
+    paymentStatus: "UNCONFIRMED",
     customerName: "Nguyễn Văn A",
     customerPhone: "0901234567",
     shippingAddress: "123 Cầu Giấy, Hà Nội",
@@ -143,7 +151,6 @@ test("5. session stores orders returned by backend", async () => {
 test("6. getStatusConfig returns correct label for all real backend statuses", () => {
   const expected = {
     PENDING: "Chờ xác nhận",
-    PAID: "Đã thanh toán",
     PROCESSING: "Đang xử lý",
     SHIPPING: "Đang giao hàng",
     COMPLETED: "Hoàn tất",
@@ -167,10 +174,13 @@ test("7. getStatusConfig returns fallback for unknown status — does not invent
   }
 });
 
-// ── 8. ORDER_STATUS_MAP contains exactly the 6 documented statuses ────────────
-test("8. ORDER_STATUS_MAP contains exactly the 6 statuses documented in backend", () => {
+// ── 8. Fulfillment and payment maps remain separate ──────────────────────────
+test("8. status maps separate the 5 fulfillment states from payment", () => {
   const keys = Object.keys(ORDER_STATUS_MAP).sort();
-  assert.deepEqual(keys, ["CANCELLED", "COMPLETED", "PAID", "PENDING", "PROCESSING", "SHIPPING"]);
+  assert.deepEqual(keys, ["CANCELLED", "COMPLETED", "PENDING", "PROCESSING", "SHIPPING"]);
+  assert.deepEqual(Object.keys(PAYMENT_STATUS_MAP).sort(), ["PAID", "UNCONFIRMED", "UNKNOWN"]);
+  assert.equal(getPaymentStatusConfig("PAID").label, "Đã thanh toán");
+  assert.equal(getStatusConfig("PAID"), FALLBACK_STATUS);
 });
 
 // ── 9. Session: expand/collapse toggle ───────────────────────────────────────
@@ -461,13 +471,14 @@ test("21. cancelOrder calls POST /orders/{id}/cancel with no body", async () => 
 });
 
 // ── 22. canCustomerCancelOrder eligibility helper ────────────────────────────
-test("22. canCustomerCancelOrder: PENDING => true", () => {
-  assert.equal(canCustomerCancelOrder({ status: "PENDING" }), true);
-  assert.equal(canCustomerCancelOrder({ status: "pending" }), true);
+test("22. canCustomerCancelOrder: PENDING + UNCONFIRMED => true", () => {
+  assert.equal(canCustomerCancelOrder({ status: "PENDING", paymentStatus: "UNCONFIRMED" }), true);
+  assert.equal(canCustomerCancelOrder({ status: "pending", paymentStatus: "unconfirmed" }), true);
 });
 
-test("23. canCustomerCancelOrder: PAID => false", () => {
-  assert.equal(canCustomerCancelOrder({ status: "PAID" }), false);
+test("23. canCustomerCancelOrder: PENDING + PAID/UNKNOWN => false", () => {
+  assert.equal(canCustomerCancelOrder({ status: "PENDING", paymentStatus: "PAID" }), false);
+  assert.equal(canCustomerCancelOrder({ status: "PENDING", paymentStatus: "UNKNOWN" }), false);
 });
 
 test("24. canCustomerCancelOrder: PROCESSING => false", () => {
