@@ -39,13 +39,14 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final GhtkService ghtkService;
     private final VietQrService vietQrService;
+    private final OrderEmailService orderEmailService;
     private final EntityManager entityManager;
 
     public OrderService(OrderRepository orderRepository, CartRepository cartRepository,
                         CartItemRepository cartItemRepository, AddressRepository addressRepository,
                         UserRepository userRepository, ProductRepository productRepository,
                         GhtkService ghtkService, VietQrService vietQrService,
-                        EntityManager entityManager) {
+                        OrderEmailService orderEmailService, EntityManager entityManager) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
@@ -54,6 +55,7 @@ public class OrderService {
         this.productRepository = productRepository;
         this.ghtkService = ghtkService;
         this.vietQrService = vietQrService;
+        this.orderEmailService = orderEmailService;
         this.entityManager = entityManager;
     }
 
@@ -187,6 +189,8 @@ public class OrderService {
 
         // Xóa giỏ hàng sau khi đặt thành công
         cartItemRepository.deleteAll(cartItems);
+
+        orderEmailService.sendOrderCreated(savedOrder);
 
         return toResponse(savedOrder);
     }
@@ -371,7 +375,9 @@ public class OrderService {
         }
 
         order.setStatus(targetStatus);
-        return toResponse(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+        notifyStatusChange(savedOrder, targetStatus);
+        return toResponse(savedOrder);
     }
 
     /**
@@ -448,12 +454,17 @@ public class OrderService {
         order.setShippingLastSyncedAt(LocalDateTime.now());
 
         // Shipment state never changes payment truth and never revives/cancels commerce orders.
+        String previousStatus = order.getStatus();
         if (normalized == Order.ShippingStatus.IN_TRANSIT && "PROCESSING".equals(order.getStatus())) {
             order.setStatus("SHIPPING");
         } else if (normalized == Order.ShippingStatus.DELIVERED && "SHIPPING".equals(order.getStatus())) {
             order.setStatus("COMPLETED");
         }
-        return toResponse(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+        if (!Objects.equals(previousStatus, savedOrder.getStatus())) {
+            notifyStatusChange(savedOrder, savedOrder.getStatus());
+        }
+        return toResponse(savedOrder);
     }
 
     /**
@@ -491,7 +502,19 @@ public class OrderService {
         restockOrderItems(order);
         order.setStatus("CANCELLED");
         // paymentStatus stays UNCONFIRMED — do not mutate payment truth on cancel
-        return toResponse(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+        orderEmailService.sendOrderCancelled(savedOrder);
+        return toResponse(savedOrder);
+    }
+
+    private void notifyStatusChange(Order order, String status) {
+        switch (status) {
+            case "PROCESSING" -> orderEmailService.sendOrderProcessing(order);
+            case "SHIPPING" -> orderEmailService.sendOrderShipping(order);
+            case "COMPLETED" -> orderEmailService.sendOrderCompleted(order);
+            case "CANCELLED" -> orderEmailService.sendOrderCancelled(order);
+            default -> { }
+        }
     }
 
     private void restockOrderItems(Order order) {
