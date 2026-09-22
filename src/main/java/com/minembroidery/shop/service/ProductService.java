@@ -72,7 +72,18 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public List<ProductResponse> search(String keyword) {
-        return productRepository.searchByKeyword(keyword).stream()
+        return searchVisible(null, keyword);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductResponse> searchVisible(Long categoryId, String keyword) {
+        String normalized = keyword == null ? null : keyword.trim();
+        if (normalized != null && normalized.length() > 100) {
+            throw new ProductException(400, "SEARCH_KEYWORD_TOO_LONG",
+                    "Từ khóa tìm kiếm không được vượt quá 100 ký tự.");
+        }
+        if (normalized != null && normalized.isEmpty()) normalized = null;
+        return productRepository.searchVisible(categoryId, normalized).stream()
                 .map(this::toResponse)
                 .toList();
     }

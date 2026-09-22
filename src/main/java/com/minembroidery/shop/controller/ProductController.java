@@ -23,14 +23,7 @@ public class ProductController {
     public ResponseEntity<List<ProductResponse>> getAll(
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String keyword) {
-
-        if (keyword != null && !keyword.isBlank()) {
-            return ResponseEntity.ok(productService.search(keyword));
-        }
-        if (categoryId != null) {
-            return ResponseEntity.ok(productService.getByCategory(categoryId));
-        }
-        return ResponseEntity.ok(productService.getAll());
+        return ResponseEntity.ok(productService.searchVisible(categoryId, keyword));
     }
 
     @GetMapping("/{id}")

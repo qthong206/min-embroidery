@@ -16,9 +16,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     java.util.Optional<Product> findByIdWithLock(@Param("id") Long id);
 
-    // Tìm kiếm theo tên/mô tả — dùng cho thanh search
-    @Query("SELECT p FROM Product p WHERE p.isActive = true AND " +
-            "(LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-            "OR LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-    List<Product> searchByKeyword(@Param("keyword") String keyword);
+    // Customer search: always active-only and combines keyword with category.
+    @Query("SELECT p FROM Product p LEFT JOIN p.category c " +
+            "WHERE p.isActive = true " +
+            "AND (:categoryId IS NULL OR c.id = :categoryId) " +
+            "AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
+            "OR LOWER(c.name) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "ORDER BY p.id DESC")
+    List<Product> searchVisible(@Param("categoryId") Long categoryId, @Param("keyword") String keyword);
 }
