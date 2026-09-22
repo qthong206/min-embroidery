@@ -1,5 +1,7 @@
 package com.minembroidery.shop.shipping;
 
+import com.minembroidery.shop.dto.GhtkShipmentRequest;
+import com.minembroidery.shop.entity.Order;
 import com.minembroidery.shop.exception.ShippingException;
 import com.minembroidery.shop.service.GhtkService;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,6 +43,10 @@ class GhtkServiceTests {
         ReflectionTestUtils.setField(ghtkService, "pickProvince", "Hà Nội");
         ReflectionTestUtils.setField(ghtkService, "pickDistrict", "Quận Hai Bà Trưng");
         ReflectionTestUtils.setField(ghtkService, "pickWard", "Phường Bách Khoa");
+        ReflectionTestUtils.setField(ghtkService, "pickName", "Min Embroidery");
+        ReflectionTestUtils.setField(ghtkService, "pickAddress", "Số 1 Đại Cồ Việt");
+        ReflectionTestUtils.setField(ghtkService, "pickTel", "0900000000");
+        ReflectionTestUtils.setField(ghtkService, "clientSource", "");
     }
 
     @Test
@@ -187,5 +194,101 @@ class GhtkServiceTests {
                     assertThat(se.getStatus()).isEqualTo(503);
                     assertThat(se.getCode()).isEqualTo("SHIPPING_UNAVAILABLE");
                 });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createShipment_postsAuthoritativePayloadAndParsesTrackingCode() {
+        Map<String, Object> body = Map.of("success", true,
+                "order", Map.of("label", "S123.TEST", "status_id", 2));
+        ArgumentCaptor<HttpEntity> entityCaptor = ArgumentCaptor.forClass(HttpEntity.class);
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.POST), entityCaptor.capture(), eq(Map.class)))
+                .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
+
+        var request = new GhtkShipmentRequest(
+                List.of(new GhtkShipmentRequest.Product("Áo thêu", 0.25, 2, 125000)),
+                new GhtkShipmentRequest.ShipmentOrder("MIN-ORDER-42", "Nguyễn An", "0912345678",
+                        "12 Nguyễn Trãi", "Hồ Chí Minh", "Quận 1", "Bến Nghé",
+                        280000, 250000, false));
+
+        var result = ghtkService.createShipment(request);
+
+        assertThat(result.trackingCode()).isEqualTo("S123.TEST");
+        assertThat(result.providerStatus()).isEqualTo("2");
+        assertThat(result.normalizedStatus()).isEqualTo(Order.ShippingStatus.CREATED);
+        HttpEntity<Map<String, Object>> entity = entityCaptor.getValue();
+        Map<String, Object> payload = entity.getBody();
+        Map<String, Object> order = (Map<String, Object>) payload.get("order");
+        assertThat(order).containsEntry("id", "MIN-ORDER-42")
+                .containsEntry("name", "Nguyễn An")
+                .containsEntry("tel", "0912345678")
+                .containsEntry("address", "12 Nguyễn Trãi")
+                .containsEntry("province", "Hồ Chí Minh")
+                .containsEntry("district", "Quận 1")
+                .containsEntry("ward", "Bến Nghé")
+                .containsEntry("pick_money", 280000L)
+                .containsEntry("value", 250000L);
+        assertThat(entity.getHeaders().getFirst("Token")).isEqualTo("test-token");
+    }
+
+    @Test
+    void createShipment_providerFailureUsesStable503() {
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.POST), any(HttpEntity.class), eq(Map.class)))
+                .thenThrow(new ResourceAccessException("timeout with sensitive provider detail"));
+        var request = new GhtkShipmentRequest(
+                List.of(new GhtkShipmentRequest.Product("Áo", 0.2, 1, 100000)),
+                new GhtkShipmentRequest.ShipmentOrder("MIN-ORDER-1", "An", "0901", "1 A",
+                        "Hà Nội", "Ba Đình", "Điện Biên", 100000, 100000, false));
+
+        assertThatThrownBy(() -> ghtkService.createShipment(request))
+                .isInstanceOf(ShippingException.class)
+                .satisfies(ex -> {
+                    ShippingException shipping = (ShippingException) ex;
+                    assertThat(shipping.getStatus()).isEqualTo(503);
+                    assertThat(shipping.getCode()).isEqualTo("SHIPPING_UNAVAILABLE");
+                    assertThat(shipping.getMessage()).doesNotContain("sensitive");
+                });
+    }
+
+    @Test
+    void createShipment_recoversProviderOrderCreatedBeforeLostResponse() {
+        Map<String, Object> body = Map.of(
+                "success", false,
+                "error", Map.of("code", "ORDER_ID_EXIST", "ghtk_label", "S123.EXISTING", "status", 2));
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.POST), any(HttpEntity.class), eq(Map.class)))
+                .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
+        var request = new GhtkShipmentRequest(
+                List.of(new GhtkShipmentRequest.Product("Áo", 0.2, 1, 100000)),
+                new GhtkShipmentRequest.ShipmentOrder("MIN-ORDER-1", "An", "0901", "1 A",
+                        "Hà Nội", "Ba Đình", "Điện Biên", 100000, 100000, false));
+
+        var result = ghtkService.createShipment(request);
+
+        assertThat(result.trackingCode()).isEqualTo("S123.EXISTING");
+        assertThat(result.normalizedStatus()).isEqualTo(Order.ShippingStatus.CREATED);
+    }
+
+    @Test
+    void trackShipment_parsesDocumentedStatus() {
+        Map<String, Object> body = Map.of("success", true,
+                "order", Map.of("label_id", "S123.TEST", "status", 4, "status_text", "Đang giao hàng"));
+        when(restTemplate.exchange(any(URI.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
+                .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
+
+        var result = ghtkService.trackShipment("S123.TEST");
+
+        assertThat(result.trackingCode()).isEqualTo("S123.TEST");
+        assertThat(result.normalizedStatus()).isEqualTo(Order.ShippingStatus.IN_TRANSIT);
+        assertThat(result.description()).isEqualTo("Đang giao hàng");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "-1,CANCELLED", "1,CREATED", "2,CREATED", "8,PICKING", "12,PICKING",
+            "3,IN_TRANSIT", "4,IN_TRANSIT", "10,IN_TRANSIT", "5,DELIVERED", "6,DELIVERED",
+            "7,FAILED", "9,FAILED", "20,FAILED", "21,FAILED", "123,UNKNOWN", "999,UNKNOWN"
+    })
+    void normalizeStatus_isConservativeForDocumentedAndUnknownCodes(String code, Order.ShippingStatus expected) {
+        assertThat(GhtkService.normalizeStatus(code)).isEqualTo(expected);
     }
 }

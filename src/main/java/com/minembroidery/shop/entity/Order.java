@@ -39,6 +39,9 @@ public class Order {
     @Column(name = "snap_province")
     private String snapProvince;
 
+    @Column(name = "snap_district")
+    private String snapDistrict;
+
     @Column(name = "snap_ward")
     private String snapWard;
 
@@ -73,6 +76,38 @@ public class Order {
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 32)
     private PaymentStatus paymentStatus = PaymentStatus.UNCONFIRMED;
+
+    public enum ShippingStatus {
+        CREATED,
+        PICKING,
+        IN_TRANSIT,
+        DELIVERED,
+        FAILED,
+        CANCELLED,
+        UNKNOWN
+    }
+
+    @Column(name = "shipping_provider", length = 32)
+    private String shippingProvider;
+
+    @Column(name = "tracking_code", length = 100)
+    private String trackingCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "shipping_status", length = 32)
+    private ShippingStatus shippingStatus;
+
+    @Column(name = "shipping_provider_status", length = 64)
+    private String shippingProviderStatus;
+
+    @Column(name = "shipping_status_description", length = 500)
+    private String shippingStatusDescription;
+
+    @Column(name = "shipment_created_at")
+    private LocalDateTime shipmentCreatedAt;
+
+    @Column(name = "shipping_last_synced_at")
+    private LocalDateTime shippingLastSyncedAt;
 
     @Column(name = "shipping_fee")
     private Double shippingFee;

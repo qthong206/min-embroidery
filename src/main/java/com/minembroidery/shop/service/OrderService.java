@@ -145,6 +145,7 @@ public class OrderService {
         order.setCustomerPhone(address.getPhone());
         order.setCustomerNote(request.getCustomerNote());
         order.setSnapProvince(address.getProvince());
+        order.setSnapDistrict(address.getDistrict());
         order.setSnapWard(address.getWard());
         order.setSnapDetailAddress(address.getDetailAddress());
         order.setShippingAddress(buildFullAddress(address));
@@ -198,6 +199,13 @@ public class OrderService {
 
     public OrderResponse getOrderStatus(Long userId, Long orderId) {
         Order order = getOwnedOrder(userId, orderId);
+        return toResponse(order);
+    }
+
+    public OrderResponse getOwnedShipment(Long userId, Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .filter(candidate -> candidate.getUser().getId().equals(userId))
+                .orElseThrow(() -> new OrderException(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
         return toResponse(order);
     }
 
@@ -392,6 +400,62 @@ public class OrderService {
         return toResponse(orderRepository.save(order));
     }
 
+    @Transactional
+    public OrderResponse createShipment(Long orderId) {
+        Order order = orderRepository.findByIdWithLock(orderId)
+                .orElseThrow(() -> new OrderException(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+        if (order.getTrackingCode() != null && !order.getTrackingCode().isBlank()) {
+            throw new ShippingException(409, "SHIPMENT_ALREADY_EXISTS", "Đơn hàng đã có vận đơn.");
+        }
+        if (!"PROCESSING".equals(order.getStatus())) {
+            throw new ShippingException(409, "SHIPMENT_NOT_ALLOWED",
+                    "Chỉ có thể tạo vận đơn khi đơn hàng đang được xử lý.");
+        }
+
+        GhtkShipmentRequest request = buildShipmentRequest(order);
+        GhtkShipmentResult result = ghtkService.createShipment(request);
+        if (result == null || result.trackingCode() == null || result.trackingCode().isBlank()) {
+            throw new ShippingException(503, "SHIPPING_UNAVAILABLE",
+                    "Dịch vụ vận chuyển tạm thời không khả dụng. Vui lòng thử lại sau.");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        order.setShippingProvider("GHTK");
+        order.setTrackingCode(result.trackingCode().trim());
+        order.setShippingProviderStatus(trimTo(result.providerStatus(), 64));
+        order.setShippingStatus(result.normalizedStatus() != null ? result.normalizedStatus() : Order.ShippingStatus.UNKNOWN);
+        order.setShippingStatusDescription(trimTo(result.description(), 500));
+        order.setShipmentCreatedAt(now);
+        order.setShippingLastSyncedAt(now);
+        // Creating a provider order is not proof that GHTK has physically received it.
+        return toResponse(orderRepository.save(order));
+    }
+
+    @Transactional
+    public OrderResponse refreshShipment(Long orderId) {
+        Order order = orderRepository.findByIdWithLock(orderId)
+                .orElseThrow(() -> new OrderException(404, "ORDER_NOT_FOUND", "Không tìm thấy đơn hàng."));
+        if (order.getTrackingCode() == null || order.getTrackingCode().isBlank()) {
+            throw new ShippingException(404, "SHIPMENT_NOT_FOUND", "Đơn hàng chưa có vận đơn để tra cứu.");
+        }
+
+        GhtkTrackingResult result = ghtkService.trackShipment(order.getTrackingCode());
+        Order.ShippingStatus normalized = result != null && result.normalizedStatus() != null
+                ? result.normalizedStatus() : Order.ShippingStatus.UNKNOWN;
+        order.setShippingProviderStatus(trimTo(result != null ? result.providerStatus() : null, 64));
+        order.setShippingStatus(normalized);
+        order.setShippingStatusDescription(trimTo(result != null ? result.description() : null, 500));
+        order.setShippingLastSyncedAt(LocalDateTime.now());
+
+        // Shipment state never changes payment truth and never revives/cancels commerce orders.
+        if (normalized == Order.ShippingStatus.IN_TRANSIT && "PROCESSING".equals(order.getStatus())) {
+            order.setStatus("SHIPPING");
+        } else if (normalized == Order.ShippingStatus.DELIVERED && "SHIPPING".equals(order.getStatus())) {
+            order.setStatus("COMPLETED");
+        }
+        return toResponse(orderRepository.save(order));
+    }
+
     /**
      * Customer self-cancel: only allowed from PENDING status.
      * Ownership check is performed AFTER acquiring the pessimistic lock
@@ -479,6 +543,58 @@ public class OrderService {
         return p.getPrice();
     }
 
+    private GhtkShipmentRequest buildShipmentRequest(Order order) {
+        if (isBlank(order.getCustomerName()) || isBlank(order.getCustomerPhone())
+                || isBlank(order.getSnapDetailAddress()) || isBlank(order.getSnapProvince())
+                || isBlank(order.getSnapWard()) || order.getTotalAmount() == null
+                || order.getItems() == null || order.getItems().isEmpty()) {
+            throw new ShippingException(400, "SHIPMENT_DATA_INCOMPLETE",
+                    "Đơn hàng thiếu dữ liệu người nhận, địa chỉ hoặc sản phẩm để tạo vận đơn.");
+        }
+
+        List<GhtkShipmentRequest.Product> products = new ArrayList<>();
+        long declaredValue = 0L;
+        for (OrderItem item : order.getItems()) {
+            if (item.getProduct() == null || isBlank(item.getProduct().getName())
+                    || item.getQuantity() == null || item.getQuantity() <= 0
+                    || item.getPrice() == null || item.getPrice() < 0) {
+                throw new ShippingException(400, "SHIPMENT_DATA_INCOMPLETE",
+                        "Đơn hàng có sản phẩm thiếu dữ liệu bắt buộc để tạo vận đơn.");
+            }
+            Product product = item.getProduct();
+            Integer grams = product.getTrongLuongRieng();
+            if ((grams == null || grams <= 0) && product.getCategory() != null) {
+                grams = product.getCategory().getTrongLuongMacDinh();
+            }
+            if (grams == null || grams <= 0) {
+                throw new ShippingException(400, "SHIPMENT_DATA_INCOMPLETE",
+                        "Sản phẩm chưa có khối lượng để tạo vận đơn.");
+            }
+            long price = Math.round(item.getPrice());
+            declaredValue = Math.addExact(declaredValue, Math.multiplyExact(price, item.getQuantity().longValue()));
+            products.add(new GhtkShipmentRequest.Product(
+                    product.getName(), grams / 1000.0, item.getQuantity(), price));
+        }
+
+        long codAmount = "COD".equalsIgnoreCase(order.getPaymentMethod())
+                && order.getPaymentStatus() != Order.PaymentStatus.PAID
+                ? Math.round(order.getTotalAmount()) : 0L;
+        return new GhtkShipmentRequest(products, new GhtkShipmentRequest.ShipmentOrder(
+                "MIN-ORDER-" + order.getId(), order.getCustomerName(), order.getCustomerPhone(),
+                order.getSnapDetailAddress(), order.getSnapProvince(), order.getSnapDistrict(), order.getSnapWard(),
+                codAmount, declaredValue, Boolean.TRUE.equals(order.getIsExpressShipping())));
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String trimTo(String value, int maxLength) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.length() <= maxLength ? trimmed : trimmed.substring(0, maxLength);
+    }
+
     private String buildFullAddress(Address a) {
         StringBuilder sb = new StringBuilder();
         if (a.getDetailAddress() != null) sb.append(a.getDetailAddress()).append(", ");
@@ -502,6 +618,9 @@ public class OrderService {
 
         return new OrderResponse(
                 order.getId(), order.getStatus(), paymentStatusStr,
+                order.getShippingProvider(), order.getTrackingCode(),
+                order.getShippingStatus() != null ? order.getShippingStatus().name() : null,
+                order.getShippingStatusDescription(), order.getShipmentCreatedAt(), order.getShippingLastSyncedAt(),
                 order.getCustomerName(), order.getCustomerPhone(),
                 order.getShippingAddress(), order.getPaymentMethod(), order.getQrCodeData(),
                 order.getShippingFee(), order.getIsExpressShipping(), order.getTotalAmount(),

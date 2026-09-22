@@ -14,6 +14,12 @@ public class OrderResponse {
     private Long id;
     private String status;
     private String paymentStatus;
+    private String shippingProvider;
+    private String trackingCode;
+    private String shippingStatus;
+    private String shippingStatusDescription;
+    private LocalDateTime shipmentCreatedAt;
+    private LocalDateTime shippingLastSyncedAt;
     private String customerName;
     private String customerPhone;
     private String shippingAddress;
