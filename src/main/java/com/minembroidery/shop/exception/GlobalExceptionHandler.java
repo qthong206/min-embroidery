@@ -57,6 +57,12 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(ReviewException.class)
+    public ResponseEntity<ApiErrorResponse> review(ReviewException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
+
     @ExceptionHandler(CustomerException.class)
     public ResponseEntity<ApiErrorResponse> customer(CustomerException ex) {
         return ResponseEntity.status(ex.getStatus())

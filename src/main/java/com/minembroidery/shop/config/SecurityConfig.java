@@ -61,8 +61,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/products", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/products", "/api/products/**").hasRole("ADMIN")
 
-                        // Review — đọc công khai (viết sẽ mở sau khi có ReviewController)
+                        // Review — danh sách/tổng hợp công khai; thao tác cá nhân chỉ USER.
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/me", "/api/reviews/eligibility/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/**").hasRole("USER")
+                        .requestMatchers(HttpMethod.PUT, "/api/reviews/**").hasRole("USER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").hasRole("USER")
 
                         // Shipping — ai đăng nhập cũng tra được phí ship
                         .requestMatchers(HttpMethod.POST, "/api/shipping/calculate").authenticated()

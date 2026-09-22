@@ -10,4 +10,5 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     // Phục vụ module gợi ý sau này: sản phẩm nào hay được mua cùng nhau
     List<OrderItem> findByProductId(Long productId);
     boolean existsByProductId(Long productId);
+    long countByOrderUserIdAndProductIdAndOrderStatus(Long userId, Long productId, String status);
 }
