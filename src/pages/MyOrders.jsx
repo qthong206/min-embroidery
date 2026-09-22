@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { orderApi } from "../services/orderApi";
 import { apiError } from "../services/apiError";
 import { createMyOrdersSession } from "../services/createMyOrdersSession";
+import { reviewApi } from "../services/reviewApi";
+import ReviewEditor from "../components/ReviewEditor";
 import {
   getStatusConfig,
   getPaymentStatusConfig,
@@ -65,7 +67,10 @@ function ShippingBadge({ status }) {
   );
 }
 
-function OrderItemRow({ item }) {
+function OrderItemRow({ item, orderStatus, reviewEligibility, onOpenReview }) {
+  const canReview = orderStatus === "COMPLETED"
+    && reviewEligibility
+    && (reviewEligibility.eligible || reviewEligibility.review);
   return (
     <div className="flex items-start gap-3 py-2.5 border-b border-[#DED9D0]/50 last:border-0">
       <div className="w-12 h-12 rounded-xl bg-[#E9E4DB] flex-shrink-0 overflow-hidden shadow-inner">
@@ -85,9 +90,20 @@ function OrderItemRow({ item }) {
           <p className="text-[11px] text-[#B8AEA4] italic mt-0.5">Ghi chú: {item.note}</p>
         )}
       </div>
-      <span className="font-mono font-bold text-[#332E29] text-sm flex-shrink-0">
-        {formatMoney(item.subtotal)}
-      </span>
+      <div className="flex flex-col items-end gap-2 flex-shrink-0">
+        <span className="font-mono font-bold text-[#332E29] text-sm">
+          {formatMoney(item.subtotal)}
+        </span>
+        {canReview && (
+          <button
+            type="button"
+            onClick={() => onOpenReview(item, reviewEligibility.review)}
+            className="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-[#849CA9] bg-white/70 border border-[#DED9D0] hover:bg-white transition-colors"
+          >
+            {reviewEligibility.review ? "Sửa đánh giá" : "Đánh giá"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -106,6 +122,8 @@ function OrderCard({
   onPromptCancel,
   onDismissCancel,
   onConfirmCancel,
+  reviewEligibility,
+  onOpenReview,
 }) {
   const cfg = getStatusConfig(order.status);
   const isVietQR = order.paymentMethod === "VIETQR";
@@ -301,7 +319,13 @@ function OrderCard({
                 <p className="text-xs text-[#A39B8F] italic py-2 text-center">Không có sản phẩm</p>
               ) : (
                 (order.items || []).map((item) => (
-                  <OrderItemRow key={item.productId} item={item} />
+                  <OrderItemRow
+                    key={item.productId}
+                    item={item}
+                    orderStatus={order.status}
+                    reviewEligibility={reviewEligibility[item.productId]}
+                    onOpenReview={onOpenReview}
+                  />
                 ))
               )}
             </div>
@@ -371,6 +395,8 @@ export default function MyOrders() {
     cancelError: null,
     cancelSuccess: null,
   });
+  const [reviewEligibility, setReviewEligibility] = useState({});
+  const [reviewEditor, setReviewEditor] = useState(null);
 
   // Initialize session once
   useEffect(() => {
@@ -385,6 +411,29 @@ export default function MyOrders() {
 
     return unsub;
   }, []);
+
+  useEffect(() => {
+    const productIds = [...new Set(
+      state.orders
+        .filter((order) => order.status === "COMPLETED")
+        .flatMap((order) => (order.items || []).map((item) => item.productId))
+        .filter(Boolean)
+    )];
+    if (productIds.length === 0) return undefined;
+
+    let active = true;
+    Promise.all(productIds.map(async (productId) => {
+      try {
+        return [productId, await reviewApi.getEligibility(productId)];
+      } catch {
+        return [productId, null];
+      }
+    })).then((entries) => {
+      if (!active) return;
+      setReviewEligibility((current) => ({ ...current, ...Object.fromEntries(entries) }));
+    });
+    return () => { active = false; };
+  }, [state.orders]);
 
   const handleToggle = useCallback((id) => {
     sessionRef.current?.toggleExpand(id);
@@ -408,6 +457,18 @@ export default function MyOrders() {
 
   const handleRetry = useCallback(() => {
     sessionRef.current?.loadOrders();
+  }, []);
+
+  const handleOpenReview = useCallback((item, existingReview) => {
+    setReviewEditor({ item, existingReview });
+  }, []);
+
+  const handleReviewSaved = useCallback((saved) => {
+    setReviewEligibility((current) => ({
+      ...current,
+      [saved.productId]: { eligible: true, review: saved },
+    }));
+    setReviewEditor(null);
   }, []);
 
   const {
@@ -538,6 +599,8 @@ export default function MyOrders() {
                   onPromptCancel={handlePromptCancel}
                   onDismissCancel={handleDismissCancel}
                   onConfirmCancel={handleConfirmCancel}
+                  reviewEligibility={reviewEligibility}
+                  onOpenReview={handleOpenReview}
                 />
               ))}
             </div>
@@ -545,6 +608,19 @@ export default function MyOrders() {
 
         </div>
       </div>
+      {reviewEditor && (
+        <div className="fixed inset-0 z-50 bg-black/35 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Đánh giá sản phẩm">
+          <div className="w-full max-w-lg rounded-3xl bg-[#F3EFEB] border border-white p-6 shadow-2xl">
+            <ReviewEditor
+              productId={reviewEditor.item.productId}
+              productName={reviewEditor.item.productName}
+              existingReview={reviewEditor.existingReview}
+              onSaved={handleReviewSaved}
+              onClose={() => setReviewEditor(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

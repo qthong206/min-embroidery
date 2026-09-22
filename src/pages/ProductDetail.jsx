@@ -4,12 +4,24 @@ import { apiError } from "../services/apiError";
 import api from "../services/api";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
+import ReviewEditor from "../components/ReviewEditor";
+import { reviewApi } from "../services/reviewApi";
+import { createReviewSession } from "../services/createReviewSession";
+
+function formatReviewDate(value) {
+    if (!value) return "";
+    return new Date(value).toLocaleDateString("vi-VN");
+}
+
+function Stars({ rating }) {
+    return <span className="text-[#D59A45]" aria-label={`${rating} trên 5 sao`}>{"★".repeat(rating)}<span className="text-[#C8C0B5]">{"★".repeat(5 - rating)}</span></span>;
+}
 
 const ProductDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { addToCart } = useCart();
-    const { status } = useAuth();
+    const { status, user } = useAuth();
     const location = useLocation();
 
     const [product, setProduct] = useState(null);
@@ -18,6 +30,8 @@ const ProductDetail = () => {
     const [activeImage, setActiveImage] = useState(null);
     const [adding, setAdding] = useState(false);
     const [message, setMessage] = useState(null);
+    const [reviewSession] = useState(() => createReviewSession({ reviewService: reviewApi, normalizeError: apiError }));
+    const [reviewState, setReviewState] = useState(reviewSession.getSnapshot());
 
     useEffect(() => {
         setLoading(true);
@@ -29,6 +43,13 @@ const ProductDetail = () => {
             .catch((err) => console.error("Lỗi tải sản phẩm:", apiError(err).code))
             .finally(() => setLoading(false));
     }, [id]);
+
+    useEffect(() => {
+        const unsubscribe = reviewSession.subscribe(() => setReviewState(reviewSession.getSnapshot()));
+        const canReview = status === "authenticated" && user?.role === "USER";
+        reviewSession.load(id, canReview);
+        return unsubscribe;
+    }, [id, status, user?.role, reviewSession]);
 
     const handleAddToCart = async () => {
         if (status === "initializing" || status === "error") return;
@@ -263,13 +284,55 @@ const ProductDetail = () => {
                 </div>
             </div>
 
-            {/* ── REVIEWS PLACEHOLDER ── */}
-            <div className="flex flex-col gap-4 border-t border-[#DED9D0]/50 pt-10 max-w-3xl mx-auto w-full">
-                <h2 className="text-xl font-serif text-[#332E29] text-center">Đánh giá sản phẩm</h2>
-                <div className="h-28 flex items-center justify-center text-[#A39B8F] italic text-sm bg-[#F3EFEB]/60 rounded-3xl
-                    shadow-[inset_4px_4px_10px_rgba(0,0,0,0.04),inset_-4px_-4px_10px_rgba(255,255,255,0.8)]">
-                    Tính năng đánh giá đang được phát triển.
+            {/* ── REVIEWS ── */}
+            <div className="flex flex-col gap-5 border-t border-[#DED9D0]/50 pt-10 max-w-3xl mx-auto w-full" data-reviews-section>
+                <div className="text-center">
+                    <h2 className="text-xl font-serif text-[#332E29]">Đánh giá sản phẩm</h2>
+                    {!reviewState.loading && !reviewState.loadError && (
+                        <p className="mt-2 text-sm text-[#7A7369]">
+                            <span className="text-[#D59A45] text-lg">★</span>{" "}
+                            <strong>{Number(reviewState.summary.averageRating || 0).toFixed(1)}</strong>
+                            {` · ${reviewState.summary.reviewCount || 0} đánh giá`}
+                        </p>
+                    )}
                 </div>
+
+                {reviewState.loading && <p className="text-center text-sm text-[#A39B8F] italic">Đang tải đánh giá...</p>}
+                {reviewState.loadError && <p className="text-center text-sm text-[#D48A7A]">{reviewState.loadError}</p>}
+
+                {!reviewState.loading && !reviewState.loadError && reviewState.eligibility?.eligible && (
+                    <div className="rounded-3xl bg-[#F3EFEB] border border-white/70 p-5 shadow-sm">
+                        <ReviewEditor
+                            key={reviewState.eligibility.review?.id || "new-review"}
+                            productId={product.id}
+                            productName={product.name}
+                            existingReview={reviewState.eligibility.review}
+                            onSaved={() => reviewSession.load(product.id, true)}
+                        />
+                    </div>
+                )}
+
+                {!reviewState.loading && !reviewState.loadError && reviewState.reviews.length === 0 ? (
+                    <div className="h-28 flex items-center justify-center text-[#A39B8F] italic text-sm bg-[#F3EFEB]/60 rounded-3xl
+                        shadow-[inset_4px_4px_10px_rgba(0,0,0,0.04),inset_-4px_-4px_10px_rgba(255,255,255,0.8)]">
+                        Chưa có đánh giá nào cho sản phẩm này.
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {reviewState.reviews.map((review) => (
+                            <article key={review.id} className="rounded-2xl bg-[#F3EFEB]/70 border border-white/70 p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p className="font-semibold text-sm text-[#332E29]">{review.reviewerName}</p>
+                                        <Stars rating={review.rating} />
+                                    </div>
+                                    <time className="text-[11px] text-[#A39B8F]">{formatReviewDate(review.createdAt)}</time>
+                                </div>
+                                {review.comment && <p className="mt-2 text-sm text-[#7A7369] whitespace-pre-wrap">{review.comment}</p>}
+                            </article>
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     );
