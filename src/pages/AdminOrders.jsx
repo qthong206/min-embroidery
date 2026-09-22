@@ -5,6 +5,7 @@ import { createAdminOrdersSession } from "../services/createAdminOrdersSession";
 import {
   getStatusConfig,
   getPaymentStatusConfig,
+  getShippingStatusConfig,
   getAllowedAdminTransitions,
   ADMIN_STATUS_FILTER_OPTIONS,
 } from "../services/orderStatusConfig";
@@ -50,6 +51,16 @@ function PaymentBadge({ status }) {
   );
 }
 
+function ShippingBadge({ status }) {
+  const cfg = getShippingStatusConfig(status);
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
 function OrderDetailModal({
   order,
   loading,
@@ -60,13 +71,20 @@ function OrderDetailModal({
   isConfirmingPayment,
   paymentError,
   paymentSuccess,
+  isCreatingShipment,
+  isRefreshingShipment,
+  shipmentError,
+  shipmentSuccess,
   onClose,
   onUpdateStatus,
   onConfirmPayment,
+  onCreateShipment,
+  onRefreshShipment,
 }) {
   const [selectedNextStatus, setSelectedNextStatus] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
+  const [showShipmentConfirm, setShowShipmentConfirm] = useState(false);
 
   if (!order && !loading && !error) return null;
 
@@ -89,6 +107,12 @@ function OrderDetailModal({
     if (!order) return;
     onConfirmPayment(order.id);
     setShowPaymentConfirm(false);
+  };
+
+  const handleShipmentConfirmSubmit = () => {
+    if (!order) return;
+    onCreateShipment(order.id);
+    setShowShipmentConfirm(false);
   };
 
   return (
@@ -157,6 +181,18 @@ function OrderDetailModal({
                 </div>
               )}
 
+              {shipmentSuccess && (
+                <div className="p-3.5 rounded-2xl bg-[#D9ECD9]/50 text-[#3A6B3A] text-xs font-semibold border border-[#5A9E5A]/30">
+                  ✓ {shipmentSuccess.message}
+                </div>
+              )}
+
+              {shipmentError && (
+                <div className="p-3.5 rounded-2xl bg-[#D48A7A]/10 text-[#D48A7A] text-xs font-semibold border border-[#D48A7A]/30">
+                  ✕ {shipmentError.message}
+                </div>
+              )}
+
               {/* Customer & Delivery snapshot */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-1 shadow-inner">
@@ -180,6 +216,60 @@ function OrderDetailModal({
               <div className="p-4 rounded-2xl bg-[#ECE8E1] text-xs shadow-inner space-y-1">
                 <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Địa chỉ nhận hàng</p>
                 <p className="text-[#332E29]">{order.shippingAddress}</p>
+              </div>
+
+              {/* GHTK shipment is separate from fulfillment status. */}
+              <div className="p-4 rounded-2xl bg-[#EBE7E0] border border-[#DED9D0] space-y-3 text-xs">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="space-y-1.5">
+                    <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Giao hàng GHTK</p>
+                    {order.trackingCode ? (
+                      <>
+                        <p className="text-[#332E29]">Nhà vận chuyển: <strong>{order.shippingProvider || "GHTK"}</strong></p>
+                        <p className="text-[#332E29]">Mã vận đơn: <strong className="font-mono">{order.trackingCode}</strong></p>
+                        <ShippingBadge status={order.shippingStatus} />
+                        {order.shippingStatusDescription && (
+                          <p className="text-[#7A7369]">{order.shippingStatusDescription}</p>
+                        )}
+                        <p className="text-[#A39B8F]">Lần cập nhật gần nhất: {formatDate(order.shippingLastSyncedAt)}</p>
+                      </>
+                    ) : (
+                      <p className="text-[#A39B8F] italic">Chưa có vận đơn.</p>
+                    )}
+                  </div>
+                  {order.trackingCode ? (
+                    <button
+                      type="button"
+                      disabled={isRefreshingShipment || isCreatingShipment}
+                      onClick={() => onRefreshShipment(order.id)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#849CA9] text-white hover:bg-[#708A96] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                    >
+                      {isRefreshingShipment ? "Đang làm mới..." : "Làm mới trạng thái vận chuyển"}
+                    </button>
+                  ) : order.status === "PROCESSING" ? (
+                    <button
+                      type="button"
+                      disabled={isCreatingShipment || isRefreshingShipment}
+                      onClick={() => setShowShipmentConfirm(true)}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#849CA9] text-white hover:bg-[#708A96] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                    >
+                      {isCreatingShipment ? "Đang tạo..." : "Tạo vận đơn GHTK"}
+                    </button>
+                  ) : null}
+                </div>
+
+                {showShipmentConfirm && !order.trackingCode && order.status === "PROCESSING" && (
+                  <div className="p-3.5 rounded-xl bg-[#F0E9D2]/60 border border-[#C5A55A]/40 space-y-2">
+                    <p className="font-semibold text-[#8B7355]">Tạo vận đơn GHTK cho đơn hàng #{order.id}?</p>
+                    <p className="text-[#7A7369]">Thông tin người nhận, sản phẩm và tiền thu hộ sẽ được lấy từ đơn hàng.</p>
+                    <div className="flex items-center gap-2">
+                      <button type="button" disabled={isCreatingShipment} onClick={() => setShowShipmentConfirm(false)} className="px-3 py-1.5 rounded-lg font-semibold bg-white text-[#7A7369] border border-[#DED9D0]">Hủy bỏ</button>
+                      <button type="button" disabled={isCreatingShipment} onClick={handleShipmentConfirmSubmit} className="px-3 py-1.5 rounded-lg font-semibold bg-[#849CA9] text-white disabled:opacity-40">
+                        {isCreatingShipment ? "Đang xử lý..." : "Xác nhận tạo"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Items */}
@@ -395,6 +485,10 @@ export default function AdminOrders() {
     confirmingPaymentId: null,
     paymentError: null,
     paymentSuccess: null,
+    creatingShipmentId: null,
+    refreshingShipmentId: null,
+    shipmentError: null,
+    shipmentSuccess: null,
     listSyncWarning: null,
   });
 
@@ -456,6 +550,14 @@ export default function AdminOrders() {
     sessionRef.current?.confirmPayment(id);
   };
 
+  const handleCreateShipment = (id) => {
+    sessionRef.current?.createShipment(id);
+  };
+
+  const handleRefreshShipment = (id) => {
+    sessionRef.current?.refreshShipment(id);
+  };
+
   const handleRetry = () => {
     sessionRef.current?.loadOrders();
   };
@@ -479,6 +581,10 @@ export default function AdminOrders() {
     confirmingPaymentId,
     paymentError,
     paymentSuccess,
+    creatingShipmentId,
+    refreshingShipmentId,
+    shipmentError,
+    shipmentSuccess,
     listSyncWarning,
   } = state;
 
@@ -719,9 +825,15 @@ export default function AdminOrders() {
           isConfirmingPayment={confirmingPaymentId != null}
           paymentError={paymentError}
           paymentSuccess={paymentSuccess}
+          isCreatingShipment={creatingShipmentId != null}
+          isRefreshingShipment={refreshingShipmentId != null}
+          shipmentError={shipmentError}
+          shipmentSuccess={shipmentSuccess}
           onClose={handleCloseDetail}
           onUpdateStatus={handleUpdateStatus}
           onConfirmPayment={handleConfirmPayment}
+          onCreateShipment={handleCreateShipment}
+          onRefreshShipment={handleRefreshShipment}
         />
       )}
     </div>

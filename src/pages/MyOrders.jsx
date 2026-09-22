@@ -6,6 +6,7 @@ import { createMyOrdersSession } from "../services/createMyOrdersSession";
 import {
   getStatusConfig,
   getPaymentStatusConfig,
+  getShippingStatusConfig,
   canCustomerCancelOrder,
 } from "../services/orderStatusConfig";
 
@@ -46,6 +47,16 @@ function StatusBadge({ status }) {
 
 function PaymentBadge({ status }) {
   const cfg = getPaymentStatusConfig(status);
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
+      {cfg.label}
+    </span>
+  );
+}
+
+function ShippingBadge({ status }) {
+  const cfg = getShippingStatusConfig(status);
   return (
     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cfg.colorClass}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dotClass}`} />
@@ -261,6 +272,22 @@ function OrderCard({
             shadow-[inset_2px_2px_5px_rgba(125,115,100,0.15),_inset_-1px_-1px_4px_rgba(255,255,255,0.80)]">
             <p className="text-[#A39B8F] uppercase tracking-wider font-bold text-[10px]">Địa chỉ nhận hàng</p>
             <p className="text-[#332E29]">{order.shippingAddress}</p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-2 text-xs
+            shadow-[inset_2px_2px_5px_rgba(125,115,100,0.15),_inset_-1px_-1px_4px_rgba(255,255,255,0.80)]">
+            <p className="text-[#A39B8F] uppercase tracking-wider font-bold text-[10px]">Theo dõi giao hàng</p>
+            {order.trackingCode ? (
+              <>
+                <p className="text-[#332E29]">Giao Hàng Tiết Kiệm</p>
+                <p className="text-[#332E29]">Mã vận đơn: <strong className="font-mono">{order.trackingCode}</strong></p>
+                <ShippingBadge status={order.shippingStatus} />
+                {order.shippingStatusDescription && <p className="text-[#7A7369]">{order.shippingStatusDescription}</p>}
+                <p className="text-[#A39B8F]">Cập nhật gần nhất: {formatDate(order.shippingLastSyncedAt)}</p>
+              </>
+            ) : (
+              <p className="text-[#A39B8F] italic">Đơn hàng chưa được bàn giao cho đơn vị vận chuyển.</p>
+            )}
           </div>
 
           {/* Order items */}

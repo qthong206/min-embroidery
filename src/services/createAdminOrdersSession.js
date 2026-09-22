@@ -26,6 +26,10 @@ export function createAdminOrdersSession({
     confirmingPaymentId: null,
     paymentError: null,
     paymentSuccess: null,
+    creatingShipmentId: null,
+    refreshingShipmentId: null,
+    shipmentError: null,
+    shipmentSuccess: null,
     listSyncWarning: null,
   };
 
@@ -131,6 +135,8 @@ export function createAdminOrdersSession({
       updateSuccess: null,
       paymentError: null,
       paymentSuccess: null,
+      shipmentError: null,
+      shipmentSuccess: null,
     });
     try {
       const data = await adminOrderService.getOrderById(numId);
@@ -164,6 +170,8 @@ export function createAdminOrdersSession({
       updateSuccess: null,
       paymentError: null,
       paymentSuccess: null,
+      shipmentError: null,
+      shipmentSuccess: null,
     });
   }
 
@@ -274,6 +282,51 @@ export function createAdminOrdersSession({
     }
   }
 
+  function applyShipmentResponse(numId, updated, successMessage) {
+    publish({
+      orders: state.orders.map((order) => Number(order.id) === numId ? updated : order),
+      selectedOrder: state.selectedOrder && Number(state.selectedOrder.id) === numId
+        ? updated
+        : state.selectedOrder,
+      creatingShipmentId: null,
+      refreshingShipmentId: null,
+      shipmentError: null,
+      shipmentSuccess: { id: numId, message: successMessage },
+    });
+  }
+
+  async function createShipment(orderId) {
+    const numId = Number(orderId);
+    if (state.creatingShipmentId === numId || state.refreshingShipmentId === numId) return;
+    publish({ creatingShipmentId: numId, shipmentError: null, shipmentSuccess: null });
+    try {
+      const updated = await adminOrderService.createShipment(numId);
+      applyShipmentResponse(numId, updated, "Đã tạo vận đơn GHTK.");
+    } catch (err) {
+      const parsed = normalizeError(err);
+      publish({
+        creatingShipmentId: null,
+        shipmentError: { id: numId, message: parsed.message || "Không thể tạo vận đơn GHTK.", code: parsed.code },
+      });
+    }
+  }
+
+  async function refreshShipment(orderId) {
+    const numId = Number(orderId);
+    if (state.refreshingShipmentId === numId || state.creatingShipmentId === numId) return;
+    publish({ refreshingShipmentId: numId, shipmentError: null, shipmentSuccess: null });
+    try {
+      const updated = await adminOrderService.refreshShipment(numId);
+      applyShipmentResponse(numId, updated, "Đã làm mới trạng thái vận chuyển.");
+    } catch (err) {
+      const parsed = normalizeError(err);
+      publish({
+        refreshingShipmentId: null,
+        shipmentError: { id: numId, message: parsed.message || "Không thể làm mới trạng thái vận chuyển.", code: parsed.code },
+      });
+    }
+  }
+
   return {
     getSnapshot,
     subscribe,
@@ -287,5 +340,7 @@ export function createAdminOrdersSession({
     closeDetail,
     updateOrderStatus,
     confirmPayment,
+    createShipment,
+    refreshShipment,
   };
 }

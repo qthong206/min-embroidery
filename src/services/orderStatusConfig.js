@@ -81,6 +81,21 @@ export function getPaymentStatusConfig(status) {
   return PAYMENT_STATUS_MAP[String(status).toUpperCase()] || FALLBACK_PAYMENT_STATUS;
 }
 
+export const SHIPPING_STATUS_MAP = {
+  CREATED: { label: "Đã tạo vận đơn", colorClass: "bg-[#EBE7E0] text-[#7A7369]", dotClass: "bg-[#A39B8F]" },
+  PICKING: { label: "Đang lấy hàng", colorClass: "bg-[#F0E9D2] text-[#8B7355]", dotClass: "bg-[#C5A55A]" },
+  IN_TRANSIT: { label: "Đang vận chuyển", colorClass: "bg-[#DDE8F5] text-[#2B5590]", dotClass: "bg-[#4A7FD4]" },
+  DELIVERED: { label: "Đã giao hàng", colorClass: "bg-[#D9ECD9] text-[#3A6B3A]", dotClass: "bg-[#5A9E5A]" },
+  FAILED: { label: "Giao hàng thất bại", colorClass: "bg-[#F2DADA] text-[#8B3A3A]", dotClass: "bg-[#D48A7A]" },
+  CANCELLED: { label: "Vận đơn đã hủy", colorClass: "bg-[#F2DADA] text-[#8B3A3A]", dotClass: "bg-[#D48A7A]" },
+  UNKNOWN: { label: "Chưa xác định", colorClass: "bg-[#EBE7E0] text-[#7A7369]", dotClass: "bg-[#A39B8F]" },
+};
+
+export function getShippingStatusConfig(status) {
+  if (!status) return SHIPPING_STATUS_MAP.UNKNOWN;
+  return SHIPPING_STATUS_MAP[String(status).toUpperCase()] || SHIPPING_STATUS_MAP.UNKNOWN;
+}
+
 /**
  * Check if an order is eligible for customer self-cancellation.
  * Rule: only PENDING + UNCONFIRMED orders can be cancelled by customers.

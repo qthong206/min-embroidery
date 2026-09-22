@@ -31,5 +31,15 @@ export function createAdminOrderService(apiClient) {
       });
       return response.data;
     },
+
+    async createShipment(orderId) {
+      const response = await apiClient.post(`/admin/orders/${orderId}/shipment`);
+      return response.data;
+    },
+
+    async refreshShipment(orderId) {
+      const response = await apiClient.post(`/admin/orders/${orderId}/shipment/refresh`);
+      return response.data;
+    },
   };
 }

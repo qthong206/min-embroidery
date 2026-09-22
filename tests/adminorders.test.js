@@ -5,6 +5,7 @@ import { createAdminOrdersSession } from "../src/services/createAdminOrdersSessi
 import {
   getAllowedAdminTransitions,
   getPaymentStatusConfig,
+  getShippingStatusConfig,
   getStatusConfig,
   ADMIN_STATUS_FILTER_OPTIONS,
 } from "../src/services/orderStatusConfig.js";
@@ -24,6 +25,10 @@ function createMockApi() {
     put: async (url, body) => {
       calls.push({ method: "PUT", url, body });
       return { data: { id: 1, ...body } };
+    },
+    post: async (url) => {
+      calls.push({ method: "POST", url });
+      return { data: { id: 1, trackingCode: "S123.TEST", shippingStatus: "CREATED" } };
     },
   };
 }
@@ -122,6 +127,24 @@ test("5a. confirmPayment calls canonical payment-status endpoint with PAID", asy
   assert.equal(mockApi.calls[0].method, "PUT");
   assert.equal(mockApi.calls[0].url, "/admin/orders/99/payment-status");
   assert.deepEqual(mockApi.calls[0].body, { paymentStatus: "PAID" });
+});
+
+test("5b. shipment service uses canonical admin endpoints", async () => {
+  const mockApi = createMockApi();
+  const service = createAdminOrderService(mockApi);
+  await service.createShipment(99);
+  await service.refreshShipment(99);
+  assert.deepEqual(mockApi.calls.map(({ method, url }) => ({ method, url })), [
+    { method: "POST", url: "/admin/orders/99/shipment" },
+    { method: "POST", url: "/admin/orders/99/shipment/refresh" },
+  ]);
+});
+
+test("5c. shipping statuses have stable labels and unknown fallback", () => {
+  assert.equal(getShippingStatusConfig("IN_TRANSIT").label, "Đang vận chuyển");
+  assert.equal(getShippingStatusConfig("DELIVERED").label, "Đã giao hàng");
+  assert.equal(getShippingStatusConfig("provider_new_code").label, "Chưa xác định");
+  assert.equal(getShippingStatusConfig(null).label, "Chưa xác định");
 });
 
 // ── 6 - 10. Pagination & Session Tests ────────────────────────────────────────
@@ -804,6 +827,66 @@ test("31c. failed payment confirmation preserves canonical state", async () => {
   assert.equal(snap.orders[0].paymentStatus, "UNCONFIRMED");
   assert.equal(snap.paymentSuccess, null);
   assert.equal(snap.paymentError.code, "INVALID_PAYMENT_STATUS_TRANSITION");
+});
+
+test("31ca. create shipment applies canonical response and guards duplicate request", async () => {
+  const order = makeOrder({ id: 31, status: "PROCESSING", trackingCode: null });
+  let calls = 0;
+  let resolveCreate;
+  const pending = new Promise((resolve) => { resolveCreate = resolve; });
+  const adminOrderService = {
+    getOrders: async () => ({ content: [order], page: 0, size: 20, totalElements: 1, totalPages: 1, first: true, last: true }),
+    getOrderById: async () => order,
+    createShipment: async () => { calls++; return pending; },
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.loadOrders();
+  await session.selectOrder(31);
+  const first = session.createShipment(31);
+  const duplicate = session.createShipment(31);
+  resolveCreate({ ...order, trackingCode: "S123.TEST", shippingStatus: "CREATED" });
+  await Promise.all([first, duplicate]);
+  assert.equal(calls, 1);
+  assert.equal(session.getSnapshot().orders[0].trackingCode, "S123.TEST");
+  assert.equal(session.getSnapshot().selectedOrder.shippingStatus, "CREATED");
+  assert.equal(session.getSnapshot().shipmentSuccess.id, 31);
+});
+
+test("31cb. refresh shipment updates canonical state and guards duplicate request", async () => {
+  const order = makeOrder({ id: 32, status: "PROCESSING", trackingCode: "S123.TEST", shippingStatus: "CREATED" });
+  let calls = 0;
+  let resolveRefresh;
+  const pending = new Promise((resolve) => { resolveRefresh = resolve; });
+  const adminOrderService = {
+    getOrders: async () => ({ content: [order], page: 0, size: 20, totalElements: 1, totalPages: 1, first: true, last: true }),
+    refreshShipment: async () => { calls++; return pending; },
+  };
+  const session = createAdminOrdersSession({ adminOrderService });
+  await session.loadOrders();
+  const first = session.refreshShipment(32);
+  const duplicate = session.refreshShipment(32);
+  resolveRefresh({ ...order, status: "SHIPPING", shippingStatus: "IN_TRANSIT" });
+  await Promise.all([first, duplicate]);
+  assert.equal(calls, 1);
+  assert.equal(session.getSnapshot().orders[0].shippingStatus, "IN_TRANSIT");
+  assert.equal(session.getSnapshot().orders[0].status, "SHIPPING");
+});
+
+test("31cc. provider failure preserves old shipment state", async () => {
+  const order = makeOrder({ id: 33, status: "PROCESSING", trackingCode: null, shippingStatus: null });
+  const adminOrderService = {
+    getOrders: async () => ({ content: [order], page: 0, size: 20, totalElements: 1, totalPages: 1, first: true, last: true }),
+    createShipment: async () => { throw Object.assign(new Error("Provider down"), { response: { data: { code: "SHIPPING_UNAVAILABLE", message: "Dịch vụ vận chuyển tạm thời không khả dụng." } } }); },
+  };
+  const session = createAdminOrdersSession({
+    adminOrderService,
+    normalizeError: (err) => err.response?.data || { message: err.message },
+  });
+  await session.loadOrders();
+  await session.createShipment(33);
+  assert.equal(session.getSnapshot().orders[0].trackingCode, null);
+  assert.equal(session.getSnapshot().shipmentSuccess, null);
+  assert.equal(session.getSnapshot().shipmentError.code, "SHIPPING_UNAVAILABLE");
 });
 
 test("31d. filtered list refetches after a successful fulfillment mutation", async () => {
