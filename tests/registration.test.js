@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerErrors, createRegistrationApi, registrationMessage } from '../src/services/registration.js';
 import { apiError } from '../src/services/apiError.js';
+import { readFile } from 'node:fs/promises';
 test('password UTF-8 boundary, Unicode letters/digits and whitespace', () => {
   assert.equal(passwordError('a'.repeat(71) + '1'), null);
   assert.ok(passwordError('a'.repeat(72) + '1'));
@@ -41,4 +42,12 @@ test('error mapping preserves fields/retry and explains SMTP partial success saf
   const fields = apiError({ response: { status: 400, data: { code: 'VALIDATION_ERROR', fieldErrors: { email: 'invalid' } } } });
   assert.deepEqual(fields.fieldErrors, { email: 'invalid' });
   assert.match(registrationMessage({ code: 'OTP_ATTEMPTS_EXCEEDED' }), /gửi lại/);
+});
+
+test('VerifyEmail hides the redundant email field after registration but keeps direct-route fallback', async () => {
+  const source = await readFile(new URL('../src/pages/VerifyEmail.jsx', import.meta.url), 'utf8');
+  assert.match(source, /emailLocked = Boolean\(location\.state\?\.registered && registeredEmail\)/);
+  assert.match(source, /\{!emailLocked && \(/);
+  assert.match(source, /Nhập mã xác minh 6 số đã gửi tới hòm thư/);
+  assert.match(source, /Nhập email và mã xác minh 6 số/);
 });

@@ -10,7 +10,9 @@ import { useAuthFormRequest } from "../hooks/useAuthFormRequest";
 export default function VerifyEmail() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [email, setEmail] = useState(() => typeof location.state?.email === "string" ? location.state.email : "");
+  const registeredEmail = typeof location.state?.email === "string" ? location.state.email.trim() : "";
+  const emailLocked = Boolean(location.state?.registered && registeredEmail);
+  const [email, setEmail] = useState(registeredEmail);
   const [otp, setOtp] = useState("");
   const [fields, setFields] = useState({});
   const [message, setMessage] = useState(
@@ -46,7 +48,9 @@ export default function VerifyEmail() {
     <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
       <AuthCard
         title="Xác minh email"
-        subtitle="Nhập email và mã xác minh 6 số đã gửi tới hòm thư của bạn (mã có hiệu lực trong 5 phút)."
+        subtitle={emailLocked
+          ? "Nhập mã xác minh 6 số đã gửi tới hòm thư của bạn (mã có hiệu lực trong 5 phút)."
+          : "Nhập email và mã xác minh 6 số đã gửi tới hòm thư của bạn (mã có hiệu lực trong 5 phút)."}
       >
         {message && (
           <p role="status" className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl mb-4 text-center font-medium">
@@ -62,15 +66,17 @@ export default function VerifyEmail() {
 
         <form onSubmit={(event) => { event.preventDefault(); send(); }} noValidate className="space-y-4">
           <fieldset disabled={pending} className="space-y-4">
-            <AuthFormField
-              name="email"
-              label="Email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={errors.email}
-            />
+            {!emailLocked && (
+              <AuthFormField
+                name="email"
+                label="Email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                error={errors.email}
+              />
+            )}
             <AuthFormField
               name="otp"
               label="Mã xác minh (OTP)"
