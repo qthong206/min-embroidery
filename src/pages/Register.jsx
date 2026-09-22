@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
 import AuthFormField from "../components/AuthFormField";
@@ -13,6 +13,14 @@ export default function Register() {
   const { pending, error, wait, run } = useAuthFormRequest();
   const errors = { ...error?.fieldErrors, ...fields };
 
+  useEffect(() => {
+    if (error?.code === "EMAIL_DELIVERY_UNAVAILABLE") {
+      navigate("/verify-email", {
+        state: { email: form.email.trim(), registered: true, deliveryFailed: true },
+      });
+    }
+  }, [error, form.email, navigate]);
+
   function submit(event) {
     event.preventDefault();
     const validation = registerErrors(form);
@@ -26,7 +34,7 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
-      <AuthCard title="Đăng ký tài khoản" subtitle="Tạo tài khoản để lưu lại các tác phẩm yêu thích và theo dõi đơn hàng.">
+      <AuthCard title="Đăng ký tài khoản" showBrand={false}>
         {error && (
           <p role="alert" className="text-xs text-[#A05A4A] bg-[#D48A7A]/15 border border-[#D48A7A]/30 px-4 py-2.5 rounded-2xl mb-4 text-center font-medium">
             {registrationMessage(error)}

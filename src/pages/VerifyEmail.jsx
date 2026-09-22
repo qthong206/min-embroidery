@@ -14,7 +14,9 @@ export default function VerifyEmail() {
   const [otp, setOtp] = useState("");
   const [fields, setFields] = useState({});
   const [message, setMessage] = useState(
-    location.state?.registered ? "Đăng ký thành công. Vui lòng kiểm tra email để lấy mã xác minh." : ""
+    location.state?.deliveryFailed
+      ? "Tài khoản đã được tạo nhưng email chưa gửi được. Hãy chọn Gửi lại mã xác minh."
+      : location.state?.registered ? "Đăng ký thành công. Vui lòng kiểm tra email để lấy mã xác minh." : ""
   );
   const { pending, error, wait, run } = useAuthFormRequest();
   const errors = { ...error?.fieldErrors, ...fields };

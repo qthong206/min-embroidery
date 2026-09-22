@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGoogleIdentity, createGoogleApi, googleError } from '../src/services/googleAuth.js';
+import { createGoogleIdentity, createGoogleApi, googleError, prepareGoogleAccountSelection } from '../src/services/googleAuth.js';
 import { createAuthSession } from '../src/services/createAuthSession.js';
 import { apiError } from '../src/services/apiError.js';
 
@@ -23,9 +23,57 @@ test('SDK prepares session persistence before popup; only ID token returned, no 
   const identity=createGoogleIdentity({prepare:async()=>events.push('session'),popup:async()=>{events.push('popup');return {user:{getIdToken:async()=>{events.push('id-token');return 'test-id-token';}}};},signOut:async()=>events.push('out')});
   assert.equal(await identity.signIn(),'test-id-token');await identity.signOut();assert.deepEqual(events,['session','popup','id-token','out']);
 });
+test('each Google login forces the account chooser before persistence preparation', async () => {
+  const events=[];
+  const provider={setCustomParameters:value=>events.push(['parameters',value])};
+  await prepareGoogleAccountSelection({provider,persist:async()=>events.push(['persist'])});
+  assert.deepEqual(events,[['parameters',{prompt:'select_account'}],['persist']]);
+});
 test('exchange allowlist and MVP envelope; public request skips session-401 handler',async()=>{
   const api=createGoogleApi({post:async(...args)=>{assert.deepEqual(args,['/auth/firebase-login',{idToken:'test-only'},{skipSessionHandling:true}]);return {data:{accessToken:'mvp'}};}});
   assert.deepEqual(await api.firebaseLogin({idToken:'test-only',role:'ADMIN'}),{accessToken:'mvp'});
+});
+test('backend Google response with field "token" is normalized to canonical "accessToken"',async()=>{
+  // Backend currently returns { token, userId, ... } instead of { accessToken }.
+  // createGoogleApi must normalize this at the API boundary so createAuthSession
+  // always receives { accessToken } — it must not rely on createAuthSession
+  // to handle multiple field name variants.
+  const api=createGoogleApi({post:async()=>({data:{token:'backend-jwt',userId:1,fullName:'Test',email:'t@t.com',role:'USER'}})});
+  const result=await api.firebaseLogin({idToken:'any'});
+  assert.equal(result.accessToken,'backend-jwt','accessToken must be present after normalization');
+  assert.equal(result.userId,1,'other fields must be preserved');
+  assert.equal(result.token,'backend-jwt','original token field preserved in spread');
+});
+test('backend Google response with both token and accessToken — accessToken takes priority',async()=>{
+  const api=createGoogleApi({post:async()=>({data:{token:'old-field',accessToken:'canonical-field',userId:2}})});
+  const result=await api.firebaseLogin({idToken:'any'});
+  assert.equal(result.accessToken,'canonical-field');
+});
+test('loginGoogle with backend { token } envelope completes session establishment',async()=>{
+  // End-to-end: fixture api.firebaseLogin bypasses createGoogleApi intentionally,
+  // so simulate the full path through createGoogleApi by using a raw api mock.
+  const events=[];
+  let storedToken=null;
+  const rawApi={post:async()=>({data:{token:'full-path-jwt',userId:10,fullName:'Full Path User',role:'USER'}})};
+  const googleApi=createGoogleApi(rawApi);
+  const identity={signIn:async()=>{events.push('popup');return 'id-token';},signOut:async()=>{events.push('firebase-out');}};
+  const userApi={getMe:async()=>{events.push('me');return {id:10,role:'USER',fullName:'Full Path User'};}};
+  const storage={getToken:()=>storedToken,setToken:v=>{storedToken=v;events.push('store');},removeToken:()=>{storedToken=null;events.push('remove');},clearLegacy(){}};
+  const session=createAuthSession({storage,authApi:{login:async()=>({accessToken:'local'}),firebaseLogin:(b)=>googleApi.firebaseLogin(b),logout:async()=>{}},userApi,normalizeError:apiError,googleIdentity:identity,normalizeGoogleError:googleError});
+  const ok=await session.loginGoogle();
+  assert.equal(ok,true,'loginGoogle must succeed with backend { token } response');
+  assert.equal(storedToken,'full-path-jwt','token from backend field "token" must be stored');
+  assert.equal(session.getSnapshot().status,'authenticated');
+  assert.equal(session.getSnapshot().user.id,10);
+  assert.ok(!events.includes('firebase-out'),'Firebase should not be signed out on success');
+});
+test('email login not broken by Google normalization changes',async()=>{
+  // Verify email/password login path still works correctly with { accessToken } envelope.
+  const f=fixture();
+  await f.session.login({email:'user@test.com',password:'pass123'});
+  assert.equal(f.session.getSnapshot().status,'authenticated');
+  assert.equal(f.storage.getToken(),'local-jwt');
+  assert.equal(f.session.getSnapshot().user.id,42);
 });
 test('Google stores only backend token and authenticates only from /me',async()=>{
   const f=fixture();assert.equal(await f.session.loginGoogle(),true);
