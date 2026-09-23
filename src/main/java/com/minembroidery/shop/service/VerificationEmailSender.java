@@ -4,4 +4,7 @@ import com.minembroidery.shop.entity.OtpToken.OtpPurpose;
 public interface VerificationEmailSender {
     default void send(String email, String otp) { send(email, otp, OtpPurpose.VERIFY_EMAIL); }
     void send(String email, String otp, OtpPurpose purpose);
+    default void send(String email, String otp, OtpPurpose purpose, String customerName) {
+        send(email, otp, purpose);
+    }
 }

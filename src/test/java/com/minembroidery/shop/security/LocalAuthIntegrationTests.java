@@ -264,7 +264,7 @@ class LocalAuthIntegrationTests {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.accessToken").doesNotExist());
         login(email,PASSWORD).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
         var otp=org.mockito.ArgumentCaptor.forClass(String.class);
-        verify(mail).send(eq(email),otp.capture());
+        verify(mail).send(eq(email),otp.capture(),eq(com.minembroidery.shop.entity.OtpToken.OtpPurpose.VERIFY_EMAIL),eq("New Local"));
         mvc.perform(post("/api/auth/verify-email").contentType("application/json")
                 .content(json.writeValueAsString(Map.of("email",email,"otp",otp.getValue()))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").doesNotExist());

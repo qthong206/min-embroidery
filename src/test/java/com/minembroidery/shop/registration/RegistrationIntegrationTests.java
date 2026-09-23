@@ -64,7 +64,8 @@ class RegistrationIntegrationTests {
         email="test-"+UUID.randomUUID()+"@example.test";ip="test-"+UUID.randomUUID();
         delivered.clear();
         doReturn("012345","654321","123456").when(codec).generate();
-        doAnswer(call->{delivered.add(call.getArgument(1));return null;}).when(mail).send(anyString(),anyString());
+        doAnswer(call->{delivered.add(call.getArgument(1));return null;}).when(mail)
+                .send(anyString(),anyString(),eq(VERIFY_EMAIL),anyString());
     }
     private String body(Object value){return json.writeValueAsString(value);}
     private void register() throws Exception {
@@ -118,14 +119,16 @@ class RegistrationIntegrationTests {
         assertThat(users.count()).isZero();verifyNoInteractions(mail);
     }
     @Test void smtpFailurePreservesPendingAndDoesNotExposeSecrets(CapturedOutput output) throws Exception {
-        doThrow(new MailSendException("smtp-password SECRET 012345")).when(mail).send(anyString(),anyString());
+        doThrow(new MailSendException("smtp-password SECRET 012345")).when(mail)
+                .send(anyString(),anyString(),eq(VERIFY_EMAIL),anyString());
         String response=mvc.perform(post("/api/auth/register").contentType("application/json")
             .content(body(Map.of("fullName","Test","email",email,"password",password))))
             .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("EMAIL_DELIVERY_UNAVAILABLE"))
             .andReturn().getResponse().getContentAsString();
         assertThat(users.findByEmail(email)).isPresent();assertThat(latest().getConsumedAt()).isNull();
         assertThat(response+output.getAll()).doesNotContain("smtp-password","SECRET","012345",password,latest().getCodeHash());
-        clock.advance(60);doNothing().when(mail).send(anyString(),anyString());resend().andExpect(status().isAccepted());
+        clock.advance(60);doNothing().when(mail)
+                .send(anyString(),anyString(),eq(VERIFY_EMAIL),anyString());resend().andExpect(status().isAccepted());
     }
     @Test void correctOtpActivatesOnceAndDoesNotIssueJwt() throws Exception {
         register();verifyRequest("012345").andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").doesNotExist());
@@ -167,7 +170,8 @@ class RegistrationIntegrationTests {
         verifyNoInteractions(mail);
     }
     @Test void resendFailureStillReturnsGenericAccepted() throws Exception {
-        register();clock.advance(60);doThrow(new MailSendException("secret upstream")).when(mail).send(anyString(),anyString());
+        register();clock.advance(60);doThrow(new MailSendException("secret upstream")).when(mail)
+                .send(anyString(),anyString(),eq(VERIFY_EMAIL),anyString());
         resend().andExpect(status().isAccepted()).andExpect(jsonPath("$.message").value("Nếu tài khoản phù hợp tồn tại, mã xác minh sẽ được gửi."));
     }
     @Test void concurrentVerificationOnlyOneSucceeds() throws Exception {

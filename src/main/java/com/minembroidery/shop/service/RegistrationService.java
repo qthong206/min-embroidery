@@ -32,8 +32,8 @@ public class RegistrationService {
     private final TransactionTemplate tx;
     // Deliberately not a record: never generate a toString containing the plaintext OTP.
     private static final class Delivery {
-        final String email; final String code;
-        Delivery(String email,String code){this.email=email;this.code=code;}
+        final String email; final String code; final String customerName;
+        Delivery(String email,String code,String customerName){this.email=email;this.code=code;this.customerName=customerName;}
     }
     public RegistrationService(UserRepository users,AuthUserRepository lockedUsers,OtpTokenRepository otps,
             PasswordEncoder passwords,VerificationOtpCodec codec,VerificationEmailSender emails,
@@ -54,7 +54,7 @@ public class RegistrationService {
                 user.setAuthProvider(User.AuthProvider.LOCAL);user.setRole(User.Role.USER);
                 user.setStatus(User.UserStatus.PENDING_VERIFICATION);user.setCreatedAt(now());user.setUpdatedAt(now());
                 users.saveAndFlush(user);
-                return createChallenge(user.getEmail());
+                return createChallenge(user.getEmail(),user.getFullName());
             });
         } catch(DataIntegrityViolationException ex) {
             // A concurrent registration may win the database unique constraint.
@@ -89,15 +89,15 @@ public class RegistrationService {
             if(user==null || !eligible(user)) return null;
             // Persisted cooldown survives restarts without disclosing account state.
             if(challenges.coolingDown(email,VERIFY_EMAIL)) return null;
-            return createChallenge(email);
+            return createChallenge(email,user.getFullName());
         });
         if(delivery!=null) deliver(delivery); // Always return the same accepted response, including SMTP failure.
     }
-    private Delivery createChallenge(String email) {
-        return new Delivery(email,challenges.issue(email,VERIFY_EMAIL));
+    private Delivery createChallenge(String email,String customerName) {
+        return new Delivery(email,challenges.issue(email,VERIFY_EMAIL),customerName);
     }
     private boolean deliver(Delivery delivery) {
-        try { emails.send(delivery.email,delivery.code);return true; }
+        try { emails.send(delivery.email,delivery.code,VERIFY_EMAIL,delivery.customerName);return true; }
         catch(MailException ex) {
             // Keep provider messages out of logs because they can contain addresses or SMTP details.
             log.warn("Verification email delivery unavailable ({})",failureTypes(ex));
