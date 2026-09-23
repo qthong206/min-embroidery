@@ -527,5 +527,5 @@ test("23. ADMIN_NAV_ITEMS enables /admin/products with implemented: true", () =>
   assert.ok(item, "/admin/products should exist in ADMIN_NAV_ITEMS");
   assert.equal(item.implemented, true);
   assert.equal(item.label, "Sản phẩm");
-  assert.equal(item.icon, "🧵");
+  assert.equal(item.icon, "products");
 });

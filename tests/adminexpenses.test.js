@@ -474,5 +474,5 @@ test("20. adminNavConfig defines /admin/expenses with implemented: true", () => 
   assert.ok(expenseItem, "Expense nav item should exist");
   assert.equal(expenseItem.implemented, true, "Expense item must be marked implemented: true");
   assert.equal(expenseItem.label, "Chi phí");
-  assert.equal(expenseItem.icon, "💰");
+  assert.equal(expenseItem.icon, "expenses");
 });

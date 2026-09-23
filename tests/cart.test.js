@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCartSession } from '../src/services/createCartSession.js';
 import { apiError } from '../src/services/apiError.js';
+import { readFile } from 'node:fs/promises';
+
+const source = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+test('cart clear-all is a destructive action with explicit confirmation', async () => {
+  const cart = await source('../src/pages/Cart.jsx');
+  assert.match(cart, /Xóa toàn bộ sản phẩm khỏi giỏ hàng\?/);
+  assert.match(cart, /role="alertdialog"/);
+  assert.match(cart, /\sHủy\s/);
+  assert.match(cart, /"Xóa tất cả"/);
+  assert.match(cart, /Tính ở bước thanh toán/);
+  assert.doesNotMatch(cart, /🛒/);
+});
 
 test('updateCartItem sends PUT /cart/items/:id with JSON body { quantity }', async () => {
   const calls = [];

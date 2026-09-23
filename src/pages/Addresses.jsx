@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { addressApi } from "../services/addressApi";
 import { apiError } from "../services/apiError";
 import {
@@ -9,6 +8,8 @@ import {
   resolveEditAddressDefaults,
 } from "../services/addressValidation";
 import { useAuth } from "../contexts/AuthContext";
+import { MapPinIcon } from "../components/CustomerIcon";
+import AccountCenterShell from "../components/AccountCenterShell";
 import {
   geographyApi,
   findProvinceByName,
@@ -26,7 +27,6 @@ const INITIAL_FORM = {
 };
 
 export default function Addresses() {
-  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [addresses, setAddresses] = useState([]);
@@ -338,18 +338,8 @@ export default function Addresses() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] pt-28 pb-16 px-4 sm:px-6 flex flex-col items-center animate-fadeIn">
-      <div className="w-full max-w-3xl">
-        {/* Navigation back */}
-        <div className="flex items-center justify-between mb-6">
-          <button
-            onClick={() => navigate("/profile")}
-            className="text-xs uppercase tracking-widest text-[#A39B8F] hover:text-[#849CA9] transition-colors font-bold flex items-center gap-2"
-          >
-            <span>‹</span> Quay lại hồ sơ tài khoản
-          </button>
-        </div>
-
+    <AccountCenterShell>
+      <div className="w-full">
         {/* Page Container */}
         <div className="w-full bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] rounded-[2.5rem] p-[16px] shadow-[12px_16px_45px_rgba(135,125,110,0.2),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)]">
           <div className="w-full bg-[#ECE8E1] rounded-[2.2rem] p-6 sm:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.35),_inset_-3px_-3px_12px_rgba(255,255,255,0.9)]">
@@ -359,8 +349,8 @@ export default function Addresses() {
                 <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#332E29]">
                   Địa chỉ giao hàng
                 </h1>
-                <p className="text-xs text-[#7A7369] mt-1">
-                  Quản lý danh sách địa chỉ nhận hàng để thanh toán nhanh chóng và tiện lợi
+                <p className="text-sm text-[#7A7369] mt-1">
+                  Quản lý địa chỉ nhận hàng để thanh toán thuận tiện hơn
                 </p>
               </div>
 
@@ -401,13 +391,13 @@ export default function Addresses() {
                 /* Empty state */
                 <div className="py-16 text-center space-y-4">
                   <div className="w-16 h-16 mx-auto rounded-full bg-[#EBE7E0] flex items-center justify-center text-2xl shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]">
-                    📍
+                    <MapPinIcon size={24} className="text-[#849CA9]" />
                   </div>
                   <div>
                     <h3 className="font-serif font-bold text-[#332E29] text-base">
                       Chưa có địa chỉ giao hàng nào
                     </h3>
-                    <p className="text-xs text-[#7A7369] max-w-sm mx-auto mt-1">
+                    <p className="text-sm text-[#7A7369] max-w-sm mx-auto mt-1">
                       Thêm địa chỉ nhận hàng để sẵn sàng đặt mua các tác phẩm thêu tay tinh tế.
                     </p>
                   </div>
@@ -782,6 +772,6 @@ export default function Addresses() {
           </div>
         </div>
       )}
-    </div>
+    </AccountCenterShell>
   );
 }

@@ -60,7 +60,7 @@ function App() {
               <AdminPlaceholder
                 title="Kích thước"
                 description="Quản lý các nhóm kích cỡ tiêu chuẩn cho sản phẩm thêu tay."
-                icon="📐"
+                icon="sizes"
               />
             }
           />
@@ -73,7 +73,7 @@ function App() {
               <AdminPlaceholder
                 title="Gợi ý AI"
                 description="Hệ thống gợi ý sản phẩm thông minh dựa trên hành vi mua sắm."
-                icon="✨"
+                icon="recommendations"
               />
             }
           />
@@ -83,7 +83,7 @@ function App() {
               <AdminPlaceholder
                 title="Chatbot AI"
                 description="Cấu hình kịch bản và hỗ trợ khách hàng tự động với trợ lý AI."
-                icon="🤖"
+                icon="chatbot"
               />
             }
           />

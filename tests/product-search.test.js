@@ -5,11 +5,30 @@ import { buildProductSearchUrl, createProductSearchService } from "../src/servic
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Header provides a submit search form", async () => {
+test("search input is kept only on the product listing page", async () => {
+  const [header, home, productList] = await Promise.all([
+    source("../src/components/Header.jsx"),
+    source("../src/pages/Home.jsx"),
+    source("../src/pages/ProductList.jsx"),
+  ]);
+  assert.doesNotMatch(header, /HeaderSearch|buildProductSearchUrl|aria-label="Tìm kiếm sản phẩm"/);
+  assert.doesNotMatch(home, /handleSearch|placeholder="Tìm sản phẩm\.\.\."/);
+  assert.match(productList, /placeholder="Tìm sản phẩm\.\.\."/);
+});
+
+test("Header balances the brand and account actions without a search column", async () => {
   const header = await source("../src/components/Header.jsx");
-  assert.match(header, /<form onSubmit=/);
-  assert.match(header, /aria-label="Tìm kiếm sản phẩm"/);
-  assert.match(header, /buildProductSearchUrl/);
+  assert.match(header, /flex items-center justify-between/);
+  assert.match(header, /flex items-center ml-auto/);
+  assert.doesNotMatch(header, /grid-cols-\[/);
+});
+
+test("Header account menu uses the shared outline icon system", async () => {
+  const header = await source("../src/components/Header.jsx");
+  for (const icon of ["UserIcon", "PackageIcon", "SettingsIcon", "LogOutIcon"]) {
+    assert.match(header, new RegExp(`<${icon}`));
+  }
+  assert.doesNotMatch(header, /[👤📦⚙🔍]/u);
 });
 
 test("search URL contains the trimmed keyword", () => {

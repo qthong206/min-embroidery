@@ -7,6 +7,7 @@ import { orderApi } from "../services/orderApi";
 import { apiError } from "../services/apiError";
 import { createCheckoutSession } from "../services/createCheckoutSession";
 import { getPaymentStatusConfig } from "../services/orderStatusConfig";
+import { CreditCardIcon, MapPinIcon, ShoppingCartIcon, TruckIcon } from "../components/CustomerIcon";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -80,7 +81,7 @@ export default function Checkout() {
             <div className="text-center space-y-2">
               <div className="w-16 h-16 mx-auto rounded-full bg-[#E2DACF] flex items-center justify-center text-3xl
                 shadow-[inset_4px_4px_8px_rgba(125,115,100,0.3),_inset_-2px_-2px_5px_rgba(255,255,255,0.8)]">
-                {isVietQr ? "🏦" : "🎉"}
+                <ShoppingCartIcon size={28} className="text-[#849CA9]" />
               </div>
               <h1 className="text-2xl sm:text-3xl font-serif text-[#332E29] tracking-wide">
                 {isVietQr ? "Đơn hàng đã được tạo" : "Đặt hàng thành công!"}
@@ -116,7 +117,7 @@ export default function Checkout() {
                   Chờ xác nhận thanh toán
                 </div>
                 <p className="text-sm text-[#7A7369] max-w-md mx-auto">
-                  Vui lòng quét mã VietQR bên dưới bằng ứng dụng ngân hàng hoặc ví điện tử để hoàn tất thanh toán cho đơn hàng.
+                  Vui lòng quét mã VietQR bên dưới bằng ứng dụng ngân hàng để hoàn tất thanh toán cho đơn hàng.
                 </p>
 
                 {createdOrder.qrCodeData ? (
@@ -220,7 +221,7 @@ export default function Checkout() {
             <div className="w-20 h-24 rounded-t-[3rem] rounded-b-[1rem] bg-[#E2DACF]
               shadow-[inset_5px_5px_12px_rgba(125,115,100,0.3),_inset_-2px_-2px_6px_rgba(255,255,255,0.8)]
               flex items-center justify-center text-3xl">
-              🛒
+              <ShoppingCartIcon size={30} className="text-[#849CA9]" />
             </div>
             <h1 className="text-2xl font-serif text-[#332E29]">Giỏ hàng của bạn đang trống</h1>
             <p className="text-sm text-[#A39B8F] italic">Vui lòng chọn sản phẩm vào giỏ hàng trước khi tiến hành thanh toán.</p>
@@ -275,7 +276,7 @@ export default function Checkout() {
               shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
               <div className="flex justify-between items-center">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
-                  <span>📍</span> 1. Địa chỉ nhận hàng
+                  <MapPinIcon className="text-[#849CA9] flex-shrink-0" /> 1. Địa chỉ nhận hàng
                 </h2>
                 <button
                   type="button"
@@ -295,13 +296,15 @@ export default function Checkout() {
                 </div>
               ) : addresses.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-[#EBE7E0] text-center space-y-2">
-                  <p className="text-xs text-[#7A7369]">Bạn chưa có địa chỉ giao hàng nào đã lưu.</p>
+                  <p className="text-xs text-[#7A7369]">
+                    Bạn chưa có địa chỉ giao hàng.<br />Thêm địa chỉ để tiếp tục đặt hàng.
+                  </p>
                   <button
                     type="button"
                     onClick={() => navigate("/addresses")}
                     className="px-4 py-2 rounded-xl bg-[#849CA9] text-white text-xs font-bold hover:bg-[#708A96] transition-all"
                   >
-                    + Thêm địa chỉ mới
+                    + Thêm địa chỉ
                   </button>
                 </div>
               ) : (
@@ -350,7 +353,7 @@ export default function Checkout() {
             <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
               shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
-                <span>🚚</span> 2. Phương thức vận chuyển
+                <TruckIcon className="text-[#849CA9] flex-shrink-0" /> 2. Phương thức vận chuyển
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -372,8 +375,8 @@ export default function Checkout() {
                     className="mt-1 text-[#849CA9] focus:ring-[#849CA9]"
                   />
                   <div>
-                    <div className="font-bold text-[#332E29] text-xs sm:text-sm">Giao hàng tiêu chuẩn</div>
-                    <p className="text-[11px] text-[#7A7369] mt-0.5">Thời gian dự kiến 2 - 4 ngày làm việc</p>
+                    <div className="font-bold text-[#332E29] text-sm">Giao hàng tiêu chuẩn</div>
+                    <p className="text-sm text-[#7A7369] mt-0.5">Dự kiến 2–4 ngày làm việc</p>
                   </div>
                 </div>
 
@@ -395,8 +398,8 @@ export default function Checkout() {
                     className="mt-1 text-[#849CA9] focus:ring-[#849CA9]"
                   />
                   <div>
-                    <div className="font-bold text-[#332E29] text-xs sm:text-sm">Giao hàng hỏa tốc (Xteam)</div>
-                    <p className="text-[11px] text-[#7A7369] mt-0.5">Thời gian dự kiến trong 24h</p>
+                    <div className="font-bold text-[#332E29] text-sm">Giao hàng hỏa tốc</div>
+                    <p className="text-sm text-[#7A7369] mt-0.5">Dự kiến giao trong 24 giờ</p>
                   </div>
                 </div>
               </div>
@@ -405,7 +408,8 @@ export default function Checkout() {
               <div className="text-xs pt-1">
                 {loadingShipping ? (
                   <p className="text-[#849CA9] italic flex items-center gap-1.5">
-                    <span className="animate-spin inline-block">⏳</span> Đang tính toán phí giao hàng từ GHTK...
+                    <span className="h-3.5 w-3.5 rounded-full border-2 border-[#849CA9]/30 border-t-[#849CA9] animate-spin" aria-hidden="true" />
+                    Đang tính phí vận chuyển...
                   </p>
                 ) : shippingError ? (
                   <div className="text-[#D48A7A] flex items-center justify-between">
@@ -424,7 +428,7 @@ export default function Checkout() {
                     <strong className="font-mono text-[#332E29]">{shippingFee.toLocaleString("vi-VN")}đ</strong>
                   </div>
                 ) : (
-                  <p className="text-[#A39B8F] italic">Chọn địa chỉ nhận hàng để tính phí vận chuyển.</p>
+                  <p className="text-[#A39B8F] italic">Vui lòng chọn địa chỉ nhận hàng để tính phí vận chuyển.</p>
                 )}
               </div>
             </div>
@@ -433,7 +437,7 @@ export default function Checkout() {
             <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
               shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
-                <span>💳</span> 3. Phương thức thanh toán
+                <CreditCardIcon className="text-[#849CA9] flex-shrink-0" /> 3. Phương thức thanh toán
               </h2>
 
               <div className="space-y-3">
@@ -455,9 +459,9 @@ export default function Checkout() {
                     onClick={(e) => e.stopPropagation()}
                     className="mt-1 text-[#849CA9] focus:ring-[#849CA9]"
                   />
-                  <div className="text-xs sm:text-sm">
+                  <div className="text-sm">
                     <span className="font-bold text-[#332E29]">Thanh toán khi nhận hàng (COD)</span>
-                    <p className="text-[11px] text-[#7A7369] mt-0.5">Thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng.</p>
+                    <p className="text-sm text-[#7A7369] mt-0.5">Thanh toán trực tiếp khi đơn hàng được giao đến.</p>
                   </div>
                 </div>
 
@@ -479,9 +483,9 @@ export default function Checkout() {
                     onClick={(e) => e.stopPropagation()}
                     className="mt-1 text-[#849CA9] focus:ring-[#849CA9]"
                   />
-                  <div className="text-xs sm:text-sm">
-                    <span className="font-bold text-[#332E29]">Chuyển khoản qua mã VietQR</span>
-                    <p className="text-[11px] text-[#7A7369] mt-0.5">Quét mã QR bằng mọi ứng dụng ngân hàng hoặc ví điện tử.</p>
+                  <div className="text-sm">
+                    <span className="font-bold text-[#332E29]">Thanh toán qua VietQR</span>
+                    <p className="text-sm text-[#7A7369] mt-0.5">Quét mã VietQR bằng ứng dụng ngân hàng sau khi đặt hàng.</p>
                   </div>
                 </div>
               </div>
@@ -491,15 +495,15 @@ export default function Checkout() {
             <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
               shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-2">
               <label htmlFor="customerNote" className="text-xs font-bold uppercase tracking-wider text-[#7A7369]">
-                Ghi chú đơn hàng (tùy chọn)
+                Ghi chú cho đơn hàng (không bắt buộc)
               </label>
               <textarea
                 id="customerNote"
                 rows="2"
                 value={customerNote}
                 onChange={(e) => session.setCustomerNote(e.target.value)}
-                placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao..."
-                className="w-full px-4 py-2.5 rounded-2xl bg-[#ECE8E1] border border-transparent focus:border-[#849CA9] focus:outline-none text-xs sm:text-sm text-[#332E29] placeholder-[#A39B8F] resize-none
+                placeholder="Ví dụ: Giao trong giờ hành chính, vui lòng gọi trước khi giao."
+                className="w-full px-4 py-2.5 rounded-2xl bg-[#ECE8E1] border border-transparent focus:border-[#849CA9] focus:outline-none text-sm sm:text-base text-[#332E29] placeholder-[#A39B8F] resize-none
                   shadow-[inset_2px_2px_4px_rgba(125,115,100,0.15)]"
               />
             </div>
@@ -565,7 +569,7 @@ export default function Checkout() {
                   </span>
                 </div>
                 <p className="text-[10px] text-[#A39B8F] italic text-right">
-                  * Tổng tiền cuối cùng được xác thực bởi backend
+                  Tổng thanh toán đã bao gồm phí vận chuyển hiển thị ở trên.
                 </p>
               </div>
 

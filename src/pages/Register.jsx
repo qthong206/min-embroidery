@@ -47,7 +47,7 @@ export default function Register() {
             to="/verify-email"
             state={{ email: form.email.trim() }}
           >
-            Xác minh email / Gửi lại mã →
+            Tiếp tục xác minh email →
           </Link>
         )}
 
@@ -73,7 +73,7 @@ export default function Register() {
           </fieldset>
 
           <p className="text-[11px] text-[#7A7369] leading-relaxed pl-1">
-            Ít nhất 8 ký tự, có chữ và số; tối đa 72 byte UTF-8. Khoảng trắng trong mật khẩu được giữ nguyên.
+            Mật khẩu gồm ít nhất 8 ký tự, có chữ và số.
           </p>
 
           <button

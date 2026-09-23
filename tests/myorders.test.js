@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createOrderService } from "../src/services/createOrderService.js";
 import { createMyOrdersSession } from "../src/services/createMyOrdersSession.js";
 import {
@@ -11,6 +12,14 @@ import {
   canCustomerCancelOrder,
 } from "../src/services/orderStatusConfig.js";
 import { apiError } from "../src/services/apiError.js";
+
+test("customer order UI uses outline icons instead of emoji", async () => {
+  const source = await readFile(new URL("../src/pages/MyOrders.jsx", import.meta.url), "utf8");
+  for (const icon of ["UserIcon", "CreditCardIcon", "TruckIcon", "PackageIcon", "AlertCircleIcon", "RefreshIcon"]) {
+    assert.match(source, new RegExp(`<${icon}`));
+  }
+  assert.doesNotMatch(source, /[👤💳🚚📦⏳😕]/u);
+});
 
 // ── Mock helpers ──────────────────────────────────────────────────────────────
 

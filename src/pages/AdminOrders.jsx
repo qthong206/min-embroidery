@@ -9,6 +9,7 @@ import {
   getAllowedAdminTransitions,
   ADMIN_STATUS_FILTER_OPTIONS,
 } from "../services/orderStatusConfig";
+import { ClipboardIcon, CloseIcon, PackageIcon, SearchIcon } from "../components/CustomerIcon";
 
 function formatDate(isoString) {
   if (!isoString) return "—";
@@ -135,7 +136,7 @@ function OrderDetailModal({
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-[#ECE8E1] hover:bg-[#DED9D0] text-[#7A7369] flex items-center justify-center transition-all shadow-sm"
           >
-            ✕
+            <CloseIcon size={18} />
           </button>
         </div>
 
@@ -143,7 +144,7 @@ function OrderDetailModal({
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
           {loading && (
             <div className="py-12 text-center text-[#7A7369]">
-              <span className="animate-spin inline-block text-2xl mr-2">⏳</span>
+              <span className="inline-block w-6 h-6 border-3 border-[#849CA9] border-t-transparent rounded-full animate-spin mr-2 align-middle" />
               Đang tải chi tiết đơn hàng...
             </div>
           )}
@@ -589,18 +590,18 @@ export default function AdminOrders() {
   } = state;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 animate-fadeIn">
+    <div className="flex flex-col gap-6 animate-fadeIn">
       {/* Page Title & Stats */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[#DED9D0]/80 pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <span className="text-2xl">📋</span>
+            <ClipboardIcon size={24} className="text-[#849CA9]" />
             <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
               Quản lý đơn hàng
             </h1>
           </div>
-          <p className="text-xs text-[#A39B8F] mt-1">
-            Khu vực quản trị — Tìm kiếm, lọc và cập nhật vòng đời đơn hàng
+          <p className="text-sm text-[#7A7369] mt-1">
+            Tìm kiếm, lọc và cập nhật trạng thái đơn hàng
           </p>
         </div>
         <div className="px-3.5 py-1.5 rounded-2xl bg-[#F3EFEB] border border-white/60 shadow-sm text-xs font-semibold text-[#849CA9]">
@@ -618,9 +619,9 @@ export default function AdminOrders() {
               value={searchInput}
               onChange={handleSearchChange}
               placeholder="Tìm theo Mã đơn, Tên khách hàng, SĐT, Email..."
-              className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-white border border-[#DED9D0] text-xs text-[#332E29] placeholder-[#A39B8F] focus:outline-none focus:ring-1 focus:ring-[#849CA9] shadow-inner"
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-[#DED9D0] text-sm text-[#332E29] placeholder-[#A39B8F] focus:outline-none focus:ring-1 focus:ring-[#849CA9] shadow-inner"
             />
-            <span className="absolute left-3 top-2.5 text-xs text-[#A39B8F]">🔍</span>
+            <SearchIcon size={17} className="absolute left-3 top-3 text-[#849CA9]" />
           </div>
 
           {/* Status Filter Dropdown */}
@@ -670,7 +671,7 @@ export default function AdminOrders() {
           {/* Loading State */}
           {loading && (
             <div className="py-20 text-center text-[#7A7369] space-y-2">
-              <span className="animate-spin inline-block text-3xl">⏳</span>
+              <span className="inline-block w-8 h-8 border-4 border-[#849CA9] border-t-transparent rounded-full animate-spin" />
               <p className="text-xs italic text-[#A39B8F]">Đang tải dữ liệu đơn hàng...</p>
             </div>
           )}
@@ -692,7 +693,7 @@ export default function AdminOrders() {
           {/* Empty State */}
           {!loading && !error && orders.length === 0 && (
             <div className="py-16 text-center text-[#A39B8F] space-y-2">
-              <span className="text-3xl block">📦</span>
+              <PackageIcon size={32} className="mx-auto text-[#849CA9]" />
               <p className="text-sm">Không tìm thấy đơn hàng nào phù hợp.</p>
             </div>
           )}

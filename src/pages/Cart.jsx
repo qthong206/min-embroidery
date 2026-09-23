@@ -2,12 +2,15 @@ import { apiError } from "../services/apiError";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
+import { ShoppingCartIcon, TrashIcon } from "../components/CustomerIcon";
 
 const Cart = () => {
     const { cart, error: cartError, updateCartItem, removeCartItem, clearCart } = useCart();
     const navigate = useNavigate();
     const [error, setError] = useState(null);
     const [updatingId, setUpdatingId] = useState(null);
+    const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+    const [clearing, setClearing] = useState(false);
 
     const items = cart.items || [];
 
@@ -35,6 +38,19 @@ const Cart = () => {
         }
     };
 
+    const handleClearCart = async () => {
+        setClearing(true);
+        setError(null);
+        try {
+            await clearCart();
+            setClearConfirmOpen(false);
+        } catch (err) {
+            setError(apiError(err).message);
+        } finally {
+            setClearing(false);
+        }
+    };
+
     /* ── Cart error ── */
     if (cartError) {
         return (
@@ -56,8 +72,8 @@ const Cart = () => {
                         {/* Decorative niche icon */}
                         <div className="w-24 h-28 rounded-t-[4rem] rounded-b-[1rem] bg-[#E2DACF]
                             shadow-[inset_6px_6px_14px_rgba(125,115,100,0.3),_inset_-3px_-3px_8px_rgba(255,255,255,0.8)]
-                            flex items-center justify-center text-3xl">
-                            🛒
+                            flex items-center justify-center text-[#849CA9]">
+                            <ShoppingCartIcon size={34} />
                         </div>
                         <h1 className="text-2xl font-serif text-[#332E29]">Giỏ hàng của bạn đang trống</h1>
                         <p className="text-sm text-[#A39B8F] italic max-w-xs">Hãy khám phá các tác phẩm thêu tay tinh tế của Min Embroidery.</p>
@@ -99,10 +115,12 @@ const Cart = () => {
                             <div className="flex items-center gap-4">
                                 <span className="text-sm text-[#A39B8F] font-mono">{items.length} sản phẩm</span>
                                 <button
-                                    onClick={() => clearCart().catch(err => setError(apiError(err).message))}
-                                    className="text-xs text-[#A39B8F] hover:text-[#D48A7A] transition-colors"
+                                    type="button"
+                                    onClick={() => setClearConfirmOpen(true)}
+                                    className="px-3 py-2 rounded-xl border border-[#D48A7A]/55 text-xs font-semibold text-[#D48A7A]
+                                        hover:bg-[#D48A7A]/10 hover:border-[#D48A7A] transition-colors"
                                 >
-                                    Xóa toàn bộ
+                                    Xóa tất cả
                                 </button>
                             </div>
                         </div>
@@ -110,6 +128,25 @@ const Cart = () => {
                         {/* Inline error */}
                         {error && (
                             <p role="alert" className="text-sm text-[#D48A7A] mb-4 text-center">{error}</p>
+                        )}
+
+                        {clearConfirmOpen && (
+                            <div role="alertdialog" aria-labelledby="clear-cart-title"
+                                className="mb-5 rounded-2xl border border-[#D48A7A]/35 bg-[#F3EFEB] p-4 shadow-[4px_5px_12px_rgba(135,125,110,0.12)]">
+                                <p id="clear-cart-title" className="text-sm font-semibold text-[#332E29]">
+                                    Xóa toàn bộ sản phẩm khỏi giỏ hàng?
+                                </p>
+                                <div className="mt-3 flex justify-end gap-2">
+                                    <button type="button" onClick={() => setClearConfirmOpen(false)} disabled={clearing}
+                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-[#7A7369] hover:bg-[#DED9D0]/60 disabled:opacity-50">
+                                        Hủy
+                                    </button>
+                                    <button type="button" onClick={handleClearCart} disabled={clearing}
+                                        className="px-4 py-2 rounded-xl border border-[#D48A7A] text-xs font-semibold text-[#D48A7A] hover:bg-[#D48A7A]/10 disabled:opacity-50">
+                                        {clearing ? "Đang xóa..." : "Xóa tất cả"}
+                                    </button>
+                                </div>
+                            </div>
                         )}
 
                         {/* Item cards — scrollable on desktop */}
@@ -185,7 +222,7 @@ const Cart = () => {
                                                 hover:shadow-[inset_3px_3px_6px_rgba(135,125,110,0.2),_inset_-3px_-3px_6px_rgba(255,255,255,0.8)]
                                                 transition-all disabled:opacity-40"
                                         >
-                                            ✕
+                                            <TrashIcon size={17} />
                                         </button>
                                     </div>
                                 </div>
@@ -207,7 +244,7 @@ const Cart = () => {
                                 </div>
                                 <div className="flex justify-between text-sm text-[#7A7369]">
                                     <span>Vận chuyển:</span>
-                                    <span className="text-[#A39B8F] italic text-xs">Tính ở bước sau</span>
+                                    <span className="text-[#A39B8F] italic text-xs">Tính ở bước thanh toán</span>
                                 </div>
 
                                 {/* Divider */}

@@ -345,7 +345,7 @@ export default function AdminCustomers() {
   } = state;
 
   return (
-    <div className="p-4 sm:p-8 lg:p-10 animate-fadeIn space-y-6">
+    <div className="animate-fadeIn space-y-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DED9D0]/60 pb-6">
         <div>

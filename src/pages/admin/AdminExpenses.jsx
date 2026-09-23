@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { adminExpenseApi } from "../../services/adminExpenseApi";
 import { apiError } from "../../services/apiError";
 import { createAdminExpensesSession } from "../../services/createAdminExpensesSession";
+import { EditIcon, TrashIcon, WalletIcon } from "../../components/CustomerIcon";
 
 function formatMoney(amount) {
   if (amount == null) return "0đ";
@@ -410,7 +411,7 @@ export default function AdminExpenses() {
             {state.totalElements}
           </div>
           <span className="text-[11px] text-[#7A7369] mt-1 block">
-            {state.totalPages} trang ghi nhận
+            {state.totalPages > 1 ? `${state.totalPages} trang kết quả` : "Dữ liệu theo bộ lọc hiện tại"}
           </span>
         </div>
       </div>
@@ -513,11 +514,11 @@ export default function AdminExpenses() {
         </div>
       ) : state.expenses.length === 0 ? (
         <div className="text-center py-20 bg-white/40 rounded-3xl border border-dashed border-[#DED9D0]">
-          <span className="text-4xl">💰</span>
+          <WalletIcon size={36} className="mx-auto text-[#849CA9]" />
           <h3 className="text-lg font-serif text-[#332E29] mt-3">
             Không tìm thấy khoản chi nào
           </h3>
-          <p className="text-xs text-[#7A7369] mt-1 max-w-sm mx-auto">
+          <p className="text-sm text-[#7A7369] mt-1 max-w-sm mx-auto">
             {hasActiveFilters
               ? "Thử thay đổi từ khóa tìm kiếm hoặc khoảng thời gian để xem kết quả."
               : "Bấm '+ Thêm khoản chi' để ghi nhận chi phí đầu tiên của xưởng."}
@@ -580,7 +581,7 @@ export default function AdminExpenses() {
                           className="w-8 h-8 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-xs text-[#7A7369] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-[#849CA9] hover:text-white transition-all"
                           title="Sửa"
                         >
-                          ✏️
+                          <EditIcon size={16} />
                         </button>
                         <button
                           type="button"
@@ -588,7 +589,7 @@ export default function AdminExpenses() {
                           className="w-8 h-8 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-xs text-[#7A7369] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-red-600 hover:text-white transition-all"
                           title="Xóa"
                         >
-                          🗑
+                          <TrashIcon size={16} />
                         </button>
                       </div>
                     </td>
@@ -630,14 +631,14 @@ export default function AdminExpenses() {
                     onClick={() => openEditModal(expense)}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-xs font-semibold text-[#7A7369] shadow-sm hover:bg-[#849CA9] hover:text-white transition-all"
                   >
-                    ✏️ Sửa
+                    <EditIcon size={15} /> Sửa
                   </button>
                   <button
                     type="button"
                     onClick={() => openDeleteModal(expense)}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-xs font-semibold text-red-600 shadow-sm hover:bg-red-600 hover:text-white transition-all"
                   >
-                    🗑 Xóa
+                    <TrashIcon size={15} /> Xóa
                   </button>
                 </div>
               </div>

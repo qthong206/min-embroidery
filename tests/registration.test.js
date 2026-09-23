@@ -51,3 +51,10 @@ test('VerifyEmail hides the redundant email field after registration but keeps d
   assert.match(source, /Nhập mã xác minh 6 số đã gửi tới hòm thư/);
   assert.match(source, /Nhập email và mã xác minh 6 số/);
 });
+
+test('Register keeps one clear heading without repeating the shop brand', async () => {
+  const source = await readFile(new URL('../src/pages/Register.jsx', import.meta.url), 'utf8');
+  assert.match(source, /AuthCard title="Đăng ký tài khoản" showBrand={false}/);
+  assert.doesNotMatch(source, />MIN EMBROIDERY</);
+  assert.match(source, /Mật khẩu gồm ít nhất 8 ký tự, có chữ và số/);
+});

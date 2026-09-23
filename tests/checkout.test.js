@@ -4,6 +4,23 @@ import { createShippingService } from "../src/services/createShippingService.js"
 import { createOrderService } from "../src/services/createOrderService.js";
 import { createCheckoutSession } from "../src/services/createCheckoutSession.js";
 import { apiError } from "../src/services/apiError.js";
+import { readFile } from "node:fs/promises";
+
+const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("checkout presents polished customer copy and outline section icons", async () => {
+  const checkout = await source("../src/pages/Checkout.jsx");
+  assert.match(checkout, /Bạn chưa có địa chỉ giao hàng/);
+  assert.match(checkout, /Thêm địa chỉ để tiếp tục đặt hàng/);
+  assert.match(checkout, /Giao hàng hỏa tốc/);
+  assert.doesNotMatch(checkout, /Xteam|ví điện tử|xác thực bởi backend/);
+  assert.match(checkout, /Thanh toán trực tiếp khi đơn hàng được giao đến/);
+  assert.match(checkout, /Thanh toán qua VietQR/);
+  assert.match(checkout, /Ghi chú cho đơn hàng \(không bắt buộc\)/);
+  for (const icon of ["MapPinIcon", "TruckIcon", "CreditCardIcon"]) {
+    assert.match(checkout, new RegExp(`<${icon}`));
+  }
+});
 
 function createMockApi() {
   const calls = [];
@@ -1027,4 +1044,3 @@ test("25. Order submission in Express mode sends isExpressShipping: true", async
 
   assert.equal(capturedOrderPayload.isExpressShipping, true);
 });
-

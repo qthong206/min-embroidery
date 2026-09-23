@@ -67,7 +67,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
-      <AuthCard title="Đăng nhập" subtitle="Chào mừng bạn quay lại với không gian thêu thủ công.">
+      <AuthCard title="Đăng nhập" subtitle="Chào mừng bạn quay lại với không gian thêu thủ công." showBrand={false}>
         {location.state?.passwordReset && !submitted && (
           <p role="status" className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl mb-4 text-center font-medium">
             Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.

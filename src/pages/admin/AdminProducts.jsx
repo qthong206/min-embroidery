@@ -3,6 +3,7 @@ import { adminProductApi } from "../../services/adminProductApi.js";
 import { adminCategoryApi } from "../../services/adminCategoryApi.js";
 import { apiError } from "../../services/apiError.js";
 import { createAdminProductsSession } from "../../services/createAdminProductsSession.js";
+import { AlertCircleIcon, CheckIcon, CloseIcon, ProductIcon } from "../../components/CustomerIcon.jsx";
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
@@ -216,17 +217,17 @@ export default function AdminProducts() {
   }, [form.price, form.enableDiscount, form.discountPercent]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 animate-fadeIn">
+    <div className="flex flex-col gap-6 animate-fadeIn">
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b border-[#DED9D0]/70 pb-5 gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🧵</span>
+            <ProductIcon size={24} className="text-[#849CA9]" />
             <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
               Quản lý sản phẩm
             </h1>
           </div>
-          <p className="text-xs text-[#A39B8F] mt-1 font-mono">
+          <p className="text-sm text-[#7A7369] mt-1">
             Quản lý kho hàng, giá bán, chi tiết thông số và trạng thái kinh doanh
           </p>
         </div>
@@ -244,7 +245,7 @@ export default function AdminProducts() {
       {successMessage && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fadeIn">
           <div className="flex items-center gap-2">
-            <span>✅</span>
+            <CheckIcon size={18} />
             <span>{successMessage}</span>
           </div>
           <button
@@ -252,7 +253,7 @@ export default function AdminProducts() {
             onClick={() => sessionRef.current?.clearFeedback()}
             className="text-emerald-600 hover:text-emerald-900 font-bold px-2 py-0.5 cursor-pointer"
           >
-            ✕
+            <CloseIcon size={16} />
           </button>
         </div>
       )}
@@ -260,7 +261,7 @@ export default function AdminProducts() {
       {deleteError && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between shadow-sm animate-fadeIn">
           <div className="flex items-center gap-2">
-            <span>⚠️</span>
+            <AlertCircleIcon size={18} />
             <span>{deleteError}</span>
           </div>
           <button
@@ -268,7 +269,7 @@ export default function AdminProducts() {
             onClick={() => sessionRef.current?.clearFeedback()}
             className="text-rose-600 hover:text-rose-900 font-bold px-2 py-0.5 cursor-pointer"
           >
-            ✕
+            <CloseIcon size={16} />
           </button>
         </div>
       )}
@@ -643,7 +644,7 @@ export default function AdminProducts() {
 
             {saveError && (
               <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-                ⚠️ {saveError}
+                <span className="inline-flex items-center gap-2"><AlertCircleIcon size={17} /> {saveError}</span>
               </div>
             )}
 
@@ -927,7 +928,7 @@ export default function AdminProducts() {
         <div className="fixed inset-0 bg-[#332E29]/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
           <div className="bg-[#F3EFEB] w-full max-w-md rounded-[2.5rem] p-6 sm:p-8 shadow-[20px_20px_60px_rgba(0,0,0,0.2)] border border-white/60">
             <div className="text-center space-y-3">
-              <span className="text-4xl">⚠️</span>
+              <AlertCircleIcon size={36} className="mx-auto text-[#D48A7A]" />
               <h3 className="text-lg font-serif font-bold text-[#332E29]">
                 Xác nhận xóa sản phẩm
               </h3>

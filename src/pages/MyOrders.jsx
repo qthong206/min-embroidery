@@ -5,6 +5,8 @@ import { apiError } from "../services/apiError";
 import { createMyOrdersSession } from "../services/createMyOrdersSession";
 import { reviewApi } from "../services/reviewApi";
 import ReviewEditor from "../components/ReviewEditor";
+import AccountCenterShell from "../components/AccountCenterShell";
+import { AlertCircleIcon, CreditCardIcon, PackageIcon, RefreshIcon, TruckIcon, UserIcon } from "../components/CustomerIcon";
 import {
   getStatusConfig,
   getPaymentStatusConfig,
@@ -178,15 +180,15 @@ function OrderCard({
         {/* Summary row: recipient + payment + shipping type */}
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-[#7A7369]">
           <div className="flex items-center gap-1.5">
-            <span className="text-[#C8C0B5]">👤</span>
+            <UserIcon size={15} className="text-[#849CA9] flex-shrink-0" />
             <span>{order.customerName} — {order.customerPhone}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[#C8C0B5]">💳</span>
+            <CreditCardIcon size={15} className="text-[#849CA9] flex-shrink-0" />
             <span>{isVietQR ? "Chuyển khoản VietQR" : "COD"}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[#C8C0B5]">🚚</span>
+            <TruckIcon size={15} className="text-[#849CA9] flex-shrink-0" />
             <span>{order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}</span>
           </div>
         </div>
@@ -215,9 +217,9 @@ function OrderCard({
                   shadow-[2px_2px_5px_rgba(135,125,110,0.10),_-2px_-2px_5px_rgba(255,255,255,0.80)]"
               >
                 {isRefreshing ? (
-                  <><span className="animate-spin inline-block">⏳</span> Đang cập nhật...</>
+                  <><span className="h-3 w-3 rounded-full border-2 border-[#849CA9]/30 border-t-[#849CA9] animate-spin" aria-hidden="true" /> Đang cập nhật...</>
                 ) : (
-                  <><span>🔄</span> Cập nhật trạng thái</>
+                  <><RefreshIcon size={14} /> Cập nhật trạng thái</>
                 )}
               </button>
 
@@ -257,7 +259,7 @@ function OrderCard({
                   className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#D48A7A] text-white hover:bg-[#C27969] disabled:opacity-50 transition-all shadow-[2px_2px_5px_rgba(212,138,122,0.3)]"
                 >
                   {isCancelling ? (
-                    <><span className="animate-spin inline-block mr-1">⏳</span> Đang hủy...</>
+                    <><span className="inline-block h-3 w-3 rounded-full border-2 border-[#D48A7A]/30 border-t-[#D48A7A] animate-spin mr-1" aria-hidden="true" /> Đang hủy...</>
                   ) : (
                     "Xác nhận hủy"
                   )}
@@ -487,22 +489,25 @@ export default function MyOrders() {
   // ── Loading state ──
   if (loading) {
     return (
-      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
+      <AccountCenterShell>
+      <div className="w-full flex flex-col">
         <div className="flex-1 min-h-[50vh] rounded-[3rem] p-[14px] sm:p-[22px]
           bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
           shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85)] flex">
           <div className="w-full h-full bg-[#ECE8E1] rounded-[2.5rem] flex flex-col items-center justify-center gap-4
             shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
-            <span className="text-3xl animate-spin">⏳</span>
+            <span className="h-8 w-8 rounded-full border-[3px] border-[#849CA9]/30 border-t-[#849CA9] animate-spin" aria-hidden="true" />
             <p className="text-sm text-[#A39B8F] italic">Đang tải đơn hàng...</p>
           </div>
         </div>
       </div>
+      </AccountCenterShell>
     );
   }
 
   return (
-    <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
+    <AccountCenterShell>
+    <div className="w-full flex flex-col">
       <div className="flex-1 rounded-[3rem] sm:rounded-[4rem] relative p-[14px] sm:p-[22px]
         bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
         shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col">
@@ -516,7 +521,7 @@ export default function MyOrders() {
                 Đơn hàng của tôi
               </h1>
               {!error && (
-                <p className="text-xs text-[#A39B8F] mt-1">
+                <p className="text-sm text-[#7A7369] mt-1">
                   {orders.length === 0
                     ? "Bạn chưa có đơn hàng nào."
                     : `${orders.length} đơn hàng — mới nhất trước`}
@@ -537,7 +542,7 @@ export default function MyOrders() {
           {/* ── Error state ── */}
           {error && (
             <div className="flex flex-col items-center gap-4 py-10 text-center">
-              <span className="text-4xl">😕</span>
+              <AlertCircleIcon size={36} className="text-[#849CA9]" />
               <p className="text-sm text-[#D48A7A]">{error}</p>
               <button
                 type="button"
@@ -556,7 +561,7 @@ export default function MyOrders() {
               <div className="w-20 h-24 rounded-t-[3rem] rounded-b-[1rem] bg-[#E2DACF]
                 shadow-[inset_5px_5px_12px_rgba(125,115,100,0.3),_inset_-2px_-2px_6px_rgba(255,255,255,0.8)]
                 flex items-center justify-center text-3xl">
-                📦
+                <PackageIcon size={32} className="text-[#849CA9]" />
               </div>
               <div className="space-y-2">
                 <h2 className="text-xl font-serif text-[#332E29]">Chưa có đơn hàng nào</h2>
@@ -622,5 +627,6 @@ export default function MyOrders() {
         </div>
       )}
     </div>
+    </AccountCenterShell>
   );
 }

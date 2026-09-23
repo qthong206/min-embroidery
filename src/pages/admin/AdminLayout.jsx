@@ -2,6 +2,19 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { ADMIN_NAV_ITEMS } from "../../services/adminNavConfig";
+import { BotIcon, ChartIcon, CloseIcon, MenuIcon, PackageIcon, ProductIcon, RulerIcon, SparklesIcon, TagIcon, UsersIcon, WalletIcon } from "../../components/CustomerIcon";
+
+const NAV_ICONS = {
+  orders: PackageIcon,
+  products: ProductIcon,
+  categories: TagIcon,
+  sizes: RulerIcon,
+  customers: UsersIcon,
+  expenses: WalletIcon,
+  dashboard: ChartIcon,
+  recommendations: SparklesIcon,
+  chatbot: BotIcon,
+};
 
 export default function AdminLayout() {
   const { pathname } = useLocation();
@@ -32,11 +45,11 @@ export default function AdminLayout() {
             <span className="w-1.5 h-1.5 rounded-full bg-[#DED9D0]" />
           </div>
           <div>
-            <h1 className="font-serif text-xs font-bold tracking-widest text-[#332E29] uppercase">
+            <h1 className="font-serif text-sm font-bold tracking-widest text-[#332E29] uppercase">
               Min Embroidery
             </h1>
-            <p className="text-[9px] text-[#849CA9] font-semibold tracking-wider uppercase">
-              Admin Portal
+            <p className="text-xs text-[#849CA9] font-semibold tracking-wider uppercase">
+              Quản trị
             </p>
           </div>
         </div>
@@ -47,7 +60,7 @@ export default function AdminLayout() {
           className="p-2 rounded-xl bg-[#F3EFEB] border border-white/60 text-[#332E29] text-base shadow-sm hover:bg-[#E2DACF] transition-all"
           aria-label="Toggle Navigation Menu"
         >
-          {mobileMenuOpen ? "✕" : "☰"}
+          {mobileMenuOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
         </button>
       </header>
 
@@ -80,33 +93,34 @@ export default function AdminLayout() {
               <span className="w-1.5 h-1.5 rounded-full bg-[#A39B8F]" />
               <span className="w-1.5 h-1.5 rounded-full bg-[#DED9D0]" />
             </div>
-            <h2 className="font-serif text-[13px] tracking-[0.15em] text-[#332E29] font-bold uppercase">
+            <h2 className="font-serif text-sm tracking-[0.15em] text-[#332E29] font-bold uppercase">
               Min Embroidery
             </h2>
-            <p className="text-[9px] tracking-[0.2em] uppercase text-[#849CA9] font-bold mt-0.5">
-              Admin Portal
+            <p className="text-xs tracking-[0.2em] uppercase text-[#849CA9] font-bold mt-0.5">
+              Quản trị
             </p>
           </div>
 
           {/* Nav items */}
           <nav className="flex flex-col gap-1 flex-1">
-            <span className="text-[9px] font-bold tracking-[0.25em] uppercase text-[#A39B8F] px-3 pb-1">
+            <span className="text-xs font-bold tracking-[0.2em] uppercase text-[#A39B8F] px-3 pb-1">
               Quản lý
             </span>
             {ADMIN_NAV_ITEMS.map((item) => {
               const active = pathname.startsWith(item.path);
+              const NavIcon = NAV_ICONS[item.icon] || PackageIcon;
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={closeMobileMenu}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[1.2rem] text-xs font-medium transition-all duration-200 relative tracking-wide ${
+                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[1.2rem] text-sm font-medium transition-all duration-200 relative ${
                     active
                       ? "text-[#332E29] font-bold bg-[#F3EFEB] shadow-[inset_3px_3px_8px_rgba(0,0,0,0.06),inset_-3px_-3px_8px_rgba(255,255,255,0.85)]"
                       : "text-[#7A7369] hover:bg-[#DED9D0]/50 hover:text-[#332E29] hover:pl-4.5"
                   }`}
                 >
-                  <span className="text-sm">{item.icon}</span>
+                  <NavIcon size={18} className="text-[#849CA9] flex-shrink-0" />
                   <span className="flex-1 truncate">{item.label}</span>
                   {active && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[#849CA9] flex-shrink-0" />
@@ -124,10 +138,10 @@ export default function AdminLayout() {
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold text-[#332E29] truncate leading-tight">
+                <p className="text-sm font-semibold text-[#332E29] truncate leading-tight">
                   {user?.fullName || "Quản trị viên"}
                 </p>
-                <p className="text-[9px] text-[#849CA9] font-bold uppercase tracking-wider mt-0.5">
+                <p className="text-xs text-[#849CA9] font-bold uppercase tracking-wider mt-0.5">
                   Admin
                 </p>
               </div>
@@ -146,7 +160,7 @@ export default function AdminLayout() {
 
         {/* ── MAIN CONTENT CONTAINER ── */}
         <main className="flex-1 rounded-[2.5rem] lg:rounded-[3rem] p-3 sm:p-5 relative overflow-hidden bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col min-w-0">
-          <div className="relative z-10 w-full flex-1 bg-[#ECE8E1] rounded-[2rem] lg:rounded-[2.5rem] overflow-y-auto shadow-[inset_15px_15px_30px_rgba(125,115,100,0.3),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+          <div className="admin-content relative z-10 w-full flex-1 bg-[#ECE8E1] rounded-[2rem] lg:rounded-[2.5rem] overflow-y-auto p-4 sm:p-6 lg:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.3),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
             <Outlet />
           </div>
         </main>

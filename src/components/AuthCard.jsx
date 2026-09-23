@@ -4,7 +4,7 @@ export default function AuthCard({ title, subtitle, children, showBrand = true }
       {/* Outer arched frame */}
       <div className="w-full bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] rounded-t-[8rem] rounded-b-[3.5rem] p-[14px] sm:p-[16px] shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)]">
         {/* Inner alcove */}
-        <div className="w-full bg-[#ECE8E1] rounded-t-[7.2rem] rounded-b-[2.8rem] px-6 sm:px-8 pt-12 pb-10 shadow-[inset_25px_25px_45px_rgba(125,115,100,0.4),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+        <div className={`w-full bg-[#ECE8E1] rounded-t-[7.2rem] rounded-b-[2.8rem] px-6 sm:px-8 pb-10 shadow-[inset_25px_25px_45px_rgba(125,115,100,0.4),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)] ${showBrand ? "pt-12" : "pt-14 sm:pt-16"}`}>
           {showBrand && (
             <>
               {/* Decorative brand header */}
@@ -27,12 +27,12 @@ export default function AuthCard({ title, subtitle, children, showBrand = true }
           )}
 
           {title && (
-            <h2 className="text-xl font-serif text-[#332E29] text-center mb-2 font-semibold">
+            <h2 className="text-2xl font-serif text-[#332E29] text-center mb-2 font-semibold">
               {title}
             </h2>
           )}
           {subtitle && (
-            <p className="text-xs text-[#7A7369] text-center mb-6 leading-relaxed">
+            <p className="text-sm text-[#7A7369] text-center mb-7 leading-relaxed">
               {subtitle}
             </p>
           )}

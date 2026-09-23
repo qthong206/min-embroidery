@@ -399,7 +399,7 @@ export default function AdminDashboard() {
             {state.loading ? "—" : formatMoney(data?.completedRevenue)}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
-            Chỉ từ các đơn COMPLETED
+            Doanh thu từ các đơn đã hoàn tất
           </span>
         </div>
 

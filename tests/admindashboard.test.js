@@ -293,5 +293,5 @@ test("16. adminNavConfig defines /admin/dashboard with implemented: true", () =>
   assert.ok(dashboardItem, "Dashboard nav item must exist");
   assert.equal(dashboardItem.implemented, true, "Dashboard item must be marked implemented: true");
   assert.equal(dashboardItem.label, "Dashboard");
-  assert.equal(dashboardItem.icon, "📊");
+  assert.equal(dashboardItem.icon, "dashboard");
 });

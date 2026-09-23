@@ -22,6 +22,7 @@ export function createReviewSession({ reviewService, normalizeError = (error) =>
     reviews: [],
     summary: emptySummary,
     eligibility: null,
+    eligibilityError: null,
     loading: false,
     loadError: null,
     saving: false,
@@ -34,14 +35,33 @@ export function createReviewSession({ reviewService, normalizeError = (error) =>
   };
 
   async function load(productId, authenticated = false) {
-    publish({ loading: true, loadError: null, eligibility: null });
+    publish({ loading: true, loadError: null, eligibility: null, eligibilityError: null });
     try {
-      const requests = [reviewService.getProductReviews(productId), reviewService.getSummary(productId)];
-      if (authenticated) requests.push(reviewService.getEligibility(productId));
-      const [reviews, summary, eligibility = null] = await Promise.all(requests);
-      publish({ reviews, summary: summary || emptySummary, eligibility, loading: false });
+      const publicReviews = Promise.all([
+        reviewService.getProductReviews(productId),
+        reviewService.getSummary(productId),
+      ]);
+      const eligibilityRequest = authenticated
+        ? reviewService.getEligibility(productId)
+          .then((value) => ({ value, error: null }))
+          .catch((error) => ({ value: null, error }))
+        : Promise.resolve({ value: null, error: null });
+      const [[reviews, summary], eligibilityResult] = await Promise.all([publicReviews, eligibilityRequest]);
+      publish({
+        reviews,
+        summary: summary || emptySummary,
+        eligibility: eligibilityResult.value,
+        eligibilityError: eligibilityResult.error
+          ? normalizeError(eligibilityResult.error).message || "Chưa thể kiểm tra quyền đánh giá."
+          : null,
+        loading: false,
+      });
     } catch (error) {
-      publish({ loading: false, loadError: normalizeError(error).message || "Không thể tải đánh giá." });
+      publish({
+        loading: false,
+        loadError: normalizeError(error).message || "Không thể tải đánh giá.",
+        eligibilityError: null,
+      });
     }
   }
 
