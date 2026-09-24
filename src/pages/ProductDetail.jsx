@@ -7,6 +7,8 @@ import { useAuth } from "../contexts/AuthContext";
 import ReviewEditor from "../components/ReviewEditor";
 import { reviewApi } from "../services/reviewApi";
 import { createReviewSession } from "../services/createReviewSession";
+import ProductCard from "../components/ProductCard";
+import { recommendationApi } from "../services/recommendationApi";
 
 function formatReviewDate(value) {
     if (!value) return "";
@@ -38,6 +40,12 @@ const ProductDetail = () => {
     const [message, setMessage] = useState(null);
     const [reviewSession] = useState(() => createReviewSession({ reviewService: reviewApi, normalizeError: apiError }));
     const [reviewState, setReviewState] = useState(reviewSession.getSnapshot());
+    const [recommendationRetry, setRecommendationRetry] = useState(0);
+    const [recommendationResult, setRecommendationResult] = useState({ key: null, products: [], error: false });
+    const recommendationKey = `${id}:${status}:${user?.id ?? "guest"}:${recommendationRetry}`;
+    const recommendationLoading = recommendationResult.key !== recommendationKey;
+    const recommendationError = !recommendationLoading && recommendationResult.error;
+    const recommendations = recommendationLoading ? [] : recommendationResult.products;
 
     useEffect(() => {
         setLoading(true);
@@ -55,6 +63,20 @@ const ProductDetail = () => {
         reviewSession.load(id, status === "authenticated" && user?.role === "USER");
         return unsubscribe;
     }, [id, status, user?.role, reviewSession]);
+
+    useEffect(() => {
+        if (status === "initializing") return;
+        const controller = new AbortController();
+        recommendationApi.forProduct(id, { signal: controller.signal })
+            .then((products) => { if (!controller.signal.aborted) setRecommendationResult({ key: recommendationKey, products, error: false }); })
+            .catch(() => { if (!controller.signal.aborted) setRecommendationResult({ key: recommendationKey, products: [], error: true }); });
+        return () => controller.abort();
+    }, [id, status, user?.id, recommendationKey]);
+
+    useEffect(() => {
+        if (status !== "authenticated" || user?.role !== "USER" || product?.id?.toString() !== id) return;
+        recommendationApi.recordView(product.id).catch(() => {});
+    }, [id, product?.id, status, user?.role]);
 
     const handleAddToCart = async () => {
         if (status === "initializing" || status === "error") return;
@@ -280,6 +302,29 @@ const ProductDetail = () => {
                         )}
                     </div>
                 </div>
+            </section>
+
+            <section className="border-t border-[#D5C9B9]/70 pt-12" aria-labelledby="related-products-title">
+                <div className="mb-8">
+                    <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#849CA9]">Khám phá thêm</span>
+                    <h2 id="related-products-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Có thể bạn cũng thích</h2>
+                </div>
+                {recommendationLoading ? (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải sản phẩm gợi ý">
+                        {[0, 1, 2, 3].map((item) => <div key={item} className="aspect-[4/6] animate-pulse rounded-t-[3.5rem] rounded-b-2xl bg-[#E2DACF]/60" />)}
+                    </div>
+                ) : recommendationError ? (
+                    <div className="rounded-3xl border border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">
+                        Chưa thể tải sản phẩm gợi ý.
+                        <button type="button" onClick={() => setRecommendationRetry((value) => value + 1)} className="ml-3 font-semibold text-[#849CA9] underline underline-offset-4">Thử lại</button>
+                    </div>
+                ) : recommendations.length === 0 ? (
+                    <p className="rounded-3xl border border-dashed border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">Chưa có sản phẩm phù hợp để gợi ý.</p>
+                ) : (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:gap-8">
+                        {recommendations.filter((item) => item?.id && item.id !== product.id).map((item) => <ProductCard key={item.id} product={item} />)}
+                    </div>
+                )}
             </section>
         </main>
     );

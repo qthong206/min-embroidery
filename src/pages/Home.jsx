@@ -3,13 +3,22 @@ import { useNavigate } from "react-router-dom";
 import { apiError } from "../services/apiError";
 import api from "../services/api";
 import ProductCard from "../components/ProductCard";
+import { useAuth } from "../contexts/AuthContext";
+import { recommendationApi } from "../services/recommendationApi";
 
 const Home = () => {
     const navigate = useNavigate();
+    const { status: authStatus, user } = useAuth();
     const [categories, setCategories] = useState([]);
     const [featuredProducts, setFeaturedProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [failedHeroImage, setFailedHeroImage] = useState(null);
+    const [recommendationRetry, setRecommendationRetry] = useState(0);
+    const [recommendationResult, setRecommendationResult] = useState({ key: null, products: [], error: false });
+    const recommendationKey = `${authStatus}:${user?.id ?? "guest"}:${recommendationRetry}`;
+    const recommendationLoading = recommendationResult.key !== recommendationKey;
+    const recommendationError = !recommendationLoading && recommendationResult.error;
+    const recommendations = recommendationLoading ? [] : recommendationResult.products;
 
     useEffect(() => {
         Promise.all([api.get("/categories"), api.get("/products")])
@@ -23,7 +32,18 @@ const Home = () => {
             .finally(() => setLoading(false));
     }, []);
 
+    useEffect(() => {
+        if (authStatus === "initializing") return;
+        const controller = new AbortController();
+        recommendationApi.home({ limit: 20, signal: controller.signal })
+            .then((products) => { if (!controller.signal.aborted) setRecommendationResult({ key: recommendationKey, products, error: false }); })
+            .catch(() => { if (!controller.signal.aborted) setRecommendationResult({ key: recommendationKey, products: [], error: true }); });
+        return () => controller.abort();
+    }, [authStatus, user?.id, recommendationKey]);
+
     const heroProduct = featuredProducts.find((product) => product?.mainImage) || featuredProducts[0];
+    const featuredIds = new Set(featuredProducts.map((product) => product.id));
+    const uniqueRecommendations = recommendations.filter((product) => product?.id && !featuredIds.has(product.id)).slice(0, 4);
 
     return (
         <main className="catalogue-page craft-paper mx-auto flex w-full max-w-[96rem] flex-col gap-20 px-4 pb-24 pt-28 sm:px-6 lg:gap-28 lg:px-10">
@@ -144,6 +164,30 @@ const Home = () => {
                 <button type="button" onClick={() => navigate("/products")} className="mt-8 w-full rounded-full border border-[#849CA9]/55 px-6 py-3 text-sm font-semibold text-[#849CA9] sm:hidden">
                     Xem tất cả sản phẩm
                 </button>
+            </section>
+
+            <section aria-labelledby="recommendations-title">
+                <div className="mb-9 border-b border-[#D5C9B9]/65 pb-6">
+                    <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Gợi ý từ bộ sưu tập</span>
+                    <h2 id="recommendations-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Dành cho bạn</h2>
+                    <p className="mt-3 text-sm leading-6 text-[#7A7369]">Khám phá thêm những sản phẩm có thể hợp với bạn.</p>
+                </div>
+                {recommendationLoading ? (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải gợi ý">
+                        {[0, 1, 2, 3].map((item) => <div key={item} className="aspect-[4/6] animate-pulse rounded-t-[3.5rem] rounded-b-2xl bg-[#E2DACF]/60" />)}
+                    </div>
+                ) : recommendationError ? (
+                    <div className="rounded-3xl border border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">
+                        Chưa thể tải gợi ý lúc này.
+                        <button type="button" onClick={() => setRecommendationRetry((value) => value + 1)} className="ml-3 font-semibold text-[#849CA9] underline underline-offset-4">Thử lại</button>
+                    </div>
+                ) : uniqueRecommendations.length === 0 ? (
+                    <p className="rounded-3xl border border-dashed border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">Chưa có thêm sản phẩm phù hợp để gợi ý.</p>
+                ) : (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:gap-8">
+                        {uniqueRecommendations.map((product) => <ProductCard key={product.id} product={product} />)}
+                    </div>
+                )}
             </section>
         </main>
     );
