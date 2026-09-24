@@ -206,7 +206,7 @@ public class ProductService {
         }
     }
 
-    private ProductResponse toResponse(Product p) {
+    ProductResponse toResponse(Product p) {
         List<String> subImages = p.getImages() != null
                 ? p.getImages().stream().map(ProductImage::getImageUrl).toList()
                 : List.of();

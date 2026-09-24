@@ -12,6 +12,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByIsActiveTrue();
     List<Product> findByIsNewTrueAndIsActiveTrue();
 
+    @Query("SELECT p FROM Product p WHERE p.isActive = true AND p.stock > 0")
+    List<Product> findRecommendable();
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     java.util.Optional<Product> findByIdWithLock(@Param("id") Long id);
