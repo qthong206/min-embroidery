@@ -57,6 +57,12 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(ChatbotException.class)
+    public ResponseEntity<ApiErrorResponse> chatbot(ChatbotException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
+
     @ExceptionHandler(ReviewException.class)
     public ResponseEntity<ApiErrorResponse> review(ReviewException ex) {
         return ResponseEntity.status(ex.getStatus())
