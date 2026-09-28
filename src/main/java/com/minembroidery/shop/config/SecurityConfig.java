@@ -57,6 +57,7 @@ public class SecurityConfig {
 
                         // Product — đọc công khai, sửa chỉ Admin
                         .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/product-images/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/recommendations").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/recommendations/views/*").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/chat/messages").permitAll()

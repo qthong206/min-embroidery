@@ -14,6 +14,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.LinkedHashMap;
 
@@ -132,6 +133,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> invalidArgument(IllegalArgumentException ex) {
         // Legacy services use this exception for multiple cases. Never echo raw exception messages.
         return error(400, "INVALID_REQUEST", "Yêu cầu không hợp lệ.");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> uploadTooLarge(MaxUploadSizeExceededException ex) {
+        return error(413, "IMAGE_TOO_LARGE", "Mỗi ảnh sản phẩm không được vượt quá 5MB.");
     }
 
     @ExceptionHandler(AuthenticationException.class)

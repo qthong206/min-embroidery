@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
@@ -486,5 +487,42 @@ class ProductAdminIntegrationTests {
                 .andExpect(jsonPath("$.message").value("Không thể xóa sản phẩm đang được sử dụng. Vui lòng chuyển sản phẩm sang trạng thái Ngừng bán."));
 
         assertThat(productRepository.existsById(p.getId())).isTrue();
+    }
+
+    @Test
+    void productImageUpload_requiresAdmin_andReturnsPublicUrl() throws Exception {
+        byte[] png = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        MockMultipartFile image = new MockMultipartFile("files", "../../unsafe-name.png", "image/png", png);
+
+        mvc.perform(multipart("/api/admin/product-images").file(image))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(multipart("/api/admin/product-images").file(image)
+                        .header("Authorization", "Bearer " + tokenUser))
+                .andExpect(status().isForbidden());
+
+        String response = mvc.perform(multipart("/api/admin/product-images").file(image)
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.urls.length()").value(1))
+                .andExpect(jsonPath("$.urls[0]").value(org.hamcrest.Matchers.matchesPattern(
+                        "/api/product-images/[0-9a-f-]{36}\\.png")))
+                .andReturn().getResponse().getContentAsString();
+
+        String url = json.readTree(response).get("urls").get(0).asText();
+        mvc.perform(get(url))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
+    }
+
+    @Test
+    void productImageUpload_rejectsInvalidImageContent() throws Exception {
+        MockMultipartFile executable = new MockMultipartFile(
+                "files", "payload.png", "image/png", "not-an-image".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        mvc.perform(multipart("/api/admin/product-images").file(executable)
+                        .header("Authorization", "Bearer " + tokenAdmin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
     }
 }

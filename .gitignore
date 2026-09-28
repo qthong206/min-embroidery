@@ -45,3 +45,4 @@ src/main/resources/firebase-service-account.json
 *.key
 /database/backups/
 /database/snapshots/
+/uploads/
