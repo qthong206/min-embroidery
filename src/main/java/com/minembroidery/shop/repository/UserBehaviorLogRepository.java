@@ -4,6 +4,9 @@ import com.minembroidery.shop.entity.UserBehaviorLog;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog, Long> {
     List<UserBehaviorLog> findByUserIdOrderByCreatedAtDesc(Long userId);
@@ -13,4 +16,14 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
             UserBehaviorLog.ActionType actionType, LocalDateTime createdAt);
     List<UserBehaviorLog> findTop50ByUserIdAndActionTypeOrderByCreatedAtDescIdDesc(Long userId,
             UserBehaviorLog.ActionType actionType);
+    long countByActionType(UserBehaviorLog.ActionType actionType);
+    @Query("select b.product.id, b.product.name, count(b) from UserBehaviorLog b "
+            + "where b.actionType = :action group by b.product.id, b.product.name "
+            + "order by count(b) desc, b.product.id asc")
+    List<Object[]> topViewedProducts(@Param("action") UserBehaviorLog.ActionType action, Pageable pageable);
+    @Query("select b.product.category.id, b.product.category.name, count(b) from UserBehaviorLog b "
+            + "where b.actionType = :action and b.product.category is not null "
+            + "group by b.product.category.id, b.product.category.name "
+            + "order by count(b) desc, b.product.category.id asc")
+    List<Object[]> topViewedCategories(@Param("action") UserBehaviorLog.ActionType action, Pageable pageable);
 }
