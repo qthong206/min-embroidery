@@ -6,7 +6,17 @@ import { apiError } from "../../services/apiError.js";
 import { createAdminProductsSession } from "../../services/createAdminProductsSession.js";
 import { AlertCircleIcon, CheckIcon, CloseIcon, ProductIcon } from "../../components/CustomerIcon.jsx";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
+import AutoGrowTextarea from "../../components/AutoGrowTextarea.jsx";
 import { Link } from "react-router-dom";
+import {
+  PRODUCT_IMAGE_ACCEPT,
+  appendProductImageFiles,
+  applyUploadedImageUrls,
+  existingProductImages,
+  removeProductImage,
+  resolveProductImagePayload,
+  selectMainProductImage,
+} from "../../services/productImageSelection.js";
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
@@ -36,6 +46,74 @@ function InputField({ label, hint, children }) {
   );
 }
 
+function ProductDetailModal({ product, onClose }) {
+  if (!product) return null;
+  const gallery = [product.mainImage, ...(Array.isArray(product.subImages) ? product.subImages : [])]
+    .filter((url, index, list) => url && list.indexOf(url) === index);
+  const safeVideoUrl = typeof product.videoUrl === "string" && /^https?:\/\//i.test(product.videoUrl)
+    ? product.videoUrl
+    : null;
+
+  return (
+    <AdminModal onClose={onClose} ariaLabelledby="product-detail-title" panelClassName="max-w-3xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8">
+      <div className="flex items-start justify-between gap-4 border-b border-[#DED9D0]/70 pb-4">
+        <div>
+          <p className="text-xs font-semibold text-[#849CA9]">Sản phẩm #{product.id}</p>
+          <h2 id="product-detail-title" className="mt-1 font-serif text-2xl font-bold text-[#332E29]">{product.name}</h2>
+        </div>
+        <AdminModalCloseButton onClick={onClose} />
+      </div>
+
+      {gallery.length > 0 && (
+        <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5">
+          {gallery.map((url, index) => (
+            <div key={url} className={`relative overflow-hidden rounded-2xl border bg-[#E9E4DB] ${index === 0 ? "col-span-2 row-span-2 border-[#849CA9]/50" : "border-[#D5C9B9]/60"}`}>
+              <img src={url} alt={`${product.name} ${index + 1}`} className="aspect-square h-full w-full object-cover" />
+              {index === 0 && <span className="absolute left-2 top-2 rounded-full bg-[#849CA9] px-2 py-1 text-[10px] font-bold text-white">Ảnh chính</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        {[
+          ["Danh mục", product.categoryName || "Chưa phân loại"],
+          ["Kích thước", product.sizeOptionName || product.size || "—"],
+          ["Giá", `${Number(product.price || 0).toLocaleString("vi-VN")}đ`],
+          ["Tồn kho", `${product.stock ?? 0} sản phẩm`],
+          ["Trọng lượng", product.trongLuongRieng != null ? `${product.trongLuongRieng} gram` : "Theo danh mục"],
+          ["Hoàn thiện", product.completionTime || "Có sẵn"],
+          ["Giảm giá", product.enableDiscount ? `${product.discountPercent || 0}%` : "Không áp dụng"],
+          ["Nhãn sản phẩm", product.isNew ? "Sản phẩm mới" : "Thông thường"],
+          ["Trạng thái", product.isActive ? "Đang kinh doanh" : "Ngừng bán"],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-2xl border border-[#D5C9B9]/55 bg-[#ECE8E1]/70 p-3.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#A39B8F]">{label}</p>
+            <p className="mt-1 font-medium text-[#332E29]">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      {[
+        ["Mô tả", product.description],
+        ["Ghi chú cho khách hàng", product.customerNote],
+        ["Ghi chú nội bộ Admin", product.adminNote],
+      ].filter(([, value]) => value).map(([label, value]) => (
+        <section key={label} className="mt-4 rounded-2xl border border-[#D5C9B9]/55 bg-[#F3EFEB] p-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#849CA9]">{label}</h3>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#5C554B]">{value}</p>
+        </section>
+      ))}
+
+      {safeVideoUrl && (
+        <a href={safeVideoUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex text-sm font-semibold text-[#849CA9] hover:underline">
+          Mở video giới thiệu
+        </a>
+      )}
+    </AdminModal>
+  );
+}
+
 const emptyForm = {
   name: "",
   categoryId: "",
@@ -46,8 +124,6 @@ const emptyForm = {
   discountPercent: 0,
   sizeOptionId: "",
   completionTime: "",
-  mainImage: "",
-  subImagesText: "",
   videoUrl: "",
   description: "",
   customerNote: "",
@@ -80,6 +156,12 @@ export default function AdminProducts() {
   });
 
   const [form, setForm] = useState(emptyForm);
+  const [images, setImages] = useState([]);
+  const [imageError, setImageError] = useState(null);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const imageInputRef = useRef(null);
+  const imagePreviewsRef = useRef([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -102,6 +184,16 @@ export default function AdminProducts() {
     return () => unsub();
   }, []);
 
+  useEffect(() => {
+    imagePreviewsRef.current = images;
+  }, [images]);
+
+  useEffect(() => () => {
+    imagePreviewsRef.current.forEach((image) => {
+      if (image.file && image.previewUrl) URL.revokeObjectURL(image.previewUrl);
+    });
+  }, []);
+
   const {
     products,
     categories,
@@ -122,12 +214,15 @@ export default function AdminProducts() {
   } = state;
 
   const handleOpenAdd = () => {
+    images.forEach((image) => image.file && URL.revokeObjectURL(image.previewUrl));
     setForm({ ...emptyForm });
+    setImages([]);
+    setImageError(null);
     sessionRef.current?.openCreate();
   };
 
   const handleOpenEdit = (p) => {
-    const subText = Array.isArray(p.subImages) ? p.subImages.join("\n") : "";
+    images.forEach((image) => image.file && URL.revokeObjectURL(image.previewUrl));
     setForm({
       name: p.name || "",
       categoryId: p.categoryId != null ? String(p.categoryId) : "",
@@ -138,8 +233,6 @@ export default function AdminProducts() {
       discountPercent: p.discountPercent || 0,
       sizeOptionId: p.sizeOptionId != null ? String(p.sizeOptionId) : "",
       completionTime: p.completionTime || "",
-      mainImage: p.mainImage || "",
-      subImagesText: subText,
       videoUrl: p.videoUrl || "",
       description: p.description || "",
       customerNote: p.customerNote || "",
@@ -147,6 +240,8 @@ export default function AdminProducts() {
       isNew: Boolean(p.isNew),
       isActive: p.isActive !== undefined ? Boolean(p.isActive) : true,
     });
+    setImages(existingProductImages(p));
+    setImageError(null);
     sessionRef.current?.openEdit(p);
     sessionRef.current?.loadSizeOptions(p.categoryId);
   };
@@ -157,16 +252,51 @@ export default function AdminProducts() {
   };
 
   const handleCloseModal = () => {
+    images.forEach((image) => image.file && URL.revokeObjectURL(image.previewUrl));
+    setImages([]);
+    setImageError(null);
     sessionRef.current?.closeModal();
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const handleImageFiles = (files) => {
+    const result = appendProductImageFiles(images, files);
+    setImageError(result.error);
+    if (!result.error) setImages(result.images);
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  };
 
-    const subImages = form.subImagesText
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
+  const handleRemoveImage = (id) => {
+    const removed = images.find((image) => image.id === id);
+    if (removed?.file && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+    setImages(removeProductImage(images, id));
+    setImageError(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setImageError(null);
+
+    let resolvedImages = images;
+    const newFiles = images.filter((image) => image.file).map((image) => image.file);
+    if (newFiles.length > 0) {
+      setUploadingImages(true);
+      try {
+        const uploadedUrls = await adminProductApi.uploadImages(newFiles);
+        if (uploadedUrls.length !== newFiles.length) {
+          throw new Error("Số lượng ảnh tải lên không khớp.");
+        }
+        images.forEach((image) => image.file && URL.revokeObjectURL(image.previewUrl));
+        resolvedImages = applyUploadedImageUrls(images, uploadedUrls);
+        setImages(resolvedImages);
+      } catch (err) {
+        setImageError(apiError(err).message || "Không thể tải ảnh sản phẩm.");
+        setUploadingImages(false);
+        return;
+      }
+      setUploadingImages(false);
+    }
+
+    const imagePayload = resolveProductImagePayload(resolvedImages, []);
 
     const payload = {
       name: form.name,
@@ -178,8 +308,7 @@ export default function AdminProducts() {
       discountPercent: Number(form.discountPercent || 0),
       sizeOptionId: form.sizeOptionId ? Number(form.sizeOptionId) : null,
       completionTime: form.completionTime,
-      mainImage: form.mainImage,
-      subImages,
+      ...imagePayload,
       videoUrl: form.videoUrl,
       description: form.description,
       customerNote: form.customerNote,
@@ -188,7 +317,7 @@ export default function AdminProducts() {
       isActive: Boolean(form.isActive),
     };
 
-    sessionRef.current?.saveProduct(payload);
+    await sessionRef.current?.saveProduct(payload);
   };
 
   const handleToggleActive = (p) => {
@@ -361,7 +490,19 @@ export default function AdminProducts() {
           {filteredProducts.map((product) => (
             <div
               key={product.id}
-              className={`rounded-[1.8rem] bg-[#EBE7E0] transition-all shadow-[6px_6px_15px_rgba(135,125,110,0.18),_-4px_-4px_12px_rgba(255,255,255,0.85)] ${
+              role="group"
+              tabIndex={0}
+              aria-label={`Xem chi tiết sản phẩm ${product.name}`}
+              onClick={(event) => {
+                if (!event.target.closest("button, a, input, select, textarea")) setSelectedProduct(product);
+              }}
+              onKeyDown={(event) => {
+                if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  setSelectedProduct(product);
+                }
+              }}
+              className={`cursor-pointer rounded-[1.8rem] bg-[#EBE7E0] transition-all hover:ring-2 hover:ring-[#849CA9]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] shadow-[6px_6px_15px_rgba(135,125,110,0.18),_-4px_-4px_12px_rgba(255,255,255,0.85)] ${
                 !product.isActive ? "opacity-60 bg-[#E5E0D8]" : ""
               }`}
             >
@@ -463,7 +604,7 @@ export default function AdminProducts() {
                         ? "Bấm để ngừng bán"
                         : "Bấm để mở bán lại"
                     }
-                    onClick={() => handleToggleActive(product)}
+                    onClick={(event) => { event.stopPropagation(); handleToggleActive(product); }}
                     className={`w-11 h-6 rounded-full p-0.5 transition-all duration-300 relative shadow-inner ${
                       togglingId === product.id
                         ? "cursor-not-allowed opacity-50"
@@ -482,14 +623,14 @@ export default function AdminProducts() {
                 <div className="flex gap-1.5">
                   <button
                     type="button"
-                    onClick={() => handleOpenEdit(product)}
+                    onClick={(event) => { event.stopPropagation(); handleOpenEdit(product); }}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-[#849CA9] font-bold text-xs shadow-[3px_3px_8px_rgba(135,125,110,0.2),_-3px_-3px_8px_rgba(255,255,255,0.8)] hover:scale-105 transition-transform cursor-pointer"
                   >
                     Sửa
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleOpenDelete(product)}
+                    onClick={(event) => { event.stopPropagation(); handleOpenDelete(product); }}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-[#D48A7A] font-bold text-xs shadow-[3px_3px_8px_rgba(135,125,110,0.2),_-3px_-3px_8px_rgba(255,255,255,0.8)] hover:scale-105 transition-transform cursor-pointer"
                   >
                     Xóa
@@ -599,7 +740,7 @@ export default function AdminProducts() {
                           ? "Bấm để ngừng bán"
                           : "Bấm để mở bán lại"
                       }
-                      onClick={() => handleToggleActive(product)}
+                      onClick={(event) => { event.stopPropagation(); handleToggleActive(product); }}
                       className={`w-11 h-6 rounded-full p-0.5 transition-all duration-300 relative shadow-inner ${
                         togglingId === product.id
                           ? "cursor-not-allowed opacity-50"
@@ -620,14 +761,14 @@ export default function AdminProducts() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => handleOpenEdit(product)}
+                      onClick={(event) => { event.stopPropagation(); handleOpenEdit(product); }}
                       className="px-3.5 py-1.5 rounded-xl bg-[#F3EFEB] text-[#849CA9] font-bold text-xs shadow-[3px_3px_8px_rgba(135,125,110,0.2),_-3px_-3px_8px_rgba(255,255,255,0.8)] hover:scale-105 transition-transform cursor-pointer"
                     >
                       Sửa
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleOpenDelete(product)}
+                      onClick={(event) => { event.stopPropagation(); handleOpenDelete(product); }}
                       className="px-3.5 py-1.5 rounded-xl bg-[#F3EFEB] text-[#D48A7A] font-bold text-xs shadow-[3px_3px_8px_rgba(135,125,110,0.2),_-3px_-3px_8px_rgba(255,255,255,0.8)] hover:scale-105 transition-transform cursor-pointer"
                     >
                       Xóa
@@ -640,11 +781,15 @@ export default function AdminProducts() {
         </div>
       )}
 
+      {selectedProduct && (
+        <ProductDetailModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+      )}
+
       {/* ── CREATE / EDIT MODAL ── */}
       {isModalOpen && (
         <AdminModal
           onClose={handleCloseModal}
-          closeOnBackdrop={!saving}
+          closeOnBackdrop={!saving && !uploadingImages}
           ariaLabelledby="product-form-title"
           panelClassName="max-w-3xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
         >
@@ -652,7 +797,7 @@ export default function AdminProducts() {
               <h3 id="product-form-title" className="text-xl font-serif font-bold text-[#332E29]">
                 {isEdit ? "Hiệu chỉnh thông số tác phẩm" : "Tạo mới hồ sơ tác phẩm"}
               </h3>
-              <AdminModalCloseButton onClick={handleCloseModal} disabled={saving} />
+              <AdminModalCloseButton onClick={handleCloseModal} disabled={saving || uploadingImages} />
             </div>
 
             {saveError && (
@@ -822,42 +967,62 @@ export default function AdminProducts() {
                 </InputField>
               </div>
 
-              {/* Hình ảnh chính & Video */}
+              {/* Hình ảnh sản phẩm & Video */}
               <div className="p-4 bg-[#EBE7E0]/70 rounded-2xl border border-white/50 space-y-4">
-                <InputField label="Đường dẫn ảnh chính (URL)">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="url"
-                      placeholder="https://example.com/product-main.jpg"
-                      value={form.mainImage}
-                      onChange={(e) => setForm({ ...form, mainImage: e.target.value })}
-                      className={inputCls}
-                    />
-                    {form.mainImage && (
-                      <img
-                        src={form.mainImage}
-                        alt="Preview"
-                        className="w-10 h-10 object-cover rounded-xl shadow-md border border-white shrink-0"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                    )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A39B8F]">Hình ảnh sản phẩm</p>
+                    <p className="mt-1 text-xs text-[#7A7369]">JPG, PNG hoặc WEBP; tối đa 5MB mỗi ảnh.</p>
                   </div>
-                </InputField>
-
-                <InputField
-                  label="Danh sách ảnh chi tiết (Mỗi dòng một URL)"
-                  hint="Nhập mỗi đường dẫn ảnh bổ trợ trên một dòng."
-                >
-                  <textarea
-                    rows={3}
-                    placeholder="https://example.com/sub-1.jpg&#10;https://example.com/sub-2.jpg"
-                    value={form.subImagesText}
-                    onChange={(e) => setForm({ ...form, subImagesText: e.target.value })}
-                    className={`${inputCls} resize-none font-mono text-xs`}
+                  <button
+                    type="button"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={uploadingImages || saving}
+                    className="rounded-xl bg-[#849CA9] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#708A96] disabled:opacity-50"
+                  >
+                    + Thêm ảnh
+                  </button>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept={PRODUCT_IMAGE_ACCEPT}
+                    multiple
+                    className="sr-only"
+                    onChange={(event) => handleImageFiles(event.target.files)}
                   />
-                </InputField>
+                </div>
+
+                {imageError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{imageError}</p>}
+
+                {images.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => imageInputRef.current?.click()}
+                    className="w-full rounded-2xl border border-dashed border-[#B8AEA0] bg-[#F3EFEB]/60 px-4 py-8 text-sm text-[#7A7369] hover:border-[#849CA9] hover:text-[#849CA9]"
+                  >
+                    Chọn ảnh cho sản phẩm
+                  </button>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {images.map((image) => (
+                      <div key={image.id} className={`relative overflow-hidden rounded-2xl border bg-[#F3EFEB] p-2 ${image.isMain ? "border-[#849CA9] ring-2 ring-[#849CA9]/20" : "border-[#D5C9B9]/70"}`}>
+                        <img src={image.previewUrl} alt="Ảnh sản phẩm" className="aspect-square w-full rounded-xl object-cover" />
+                        {image.isMain && <span className="absolute left-3 top-3 rounded-full bg-[#849CA9] px-2 py-1 text-[9px] font-bold text-white">Ảnh chính</span>}
+                        <div className="mt-2 flex items-center justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setImages(selectMainProductImage(images, image.id))}
+                            disabled={image.isMain}
+                            className="text-[10px] font-semibold text-[#849CA9] disabled:text-[#A39B8F]"
+                          >
+                            {image.isMain ? "Đã chọn" : "Chọn ảnh chính"}
+                          </button>
+                          <button type="button" onClick={() => handleRemoveImage(image.id)} className="rounded-lg px-2 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50">Xóa</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <InputField label="Đường dẫn Video giới thiệu (URL)">
                   <input
@@ -872,12 +1037,12 @@ export default function AdminProducts() {
 
               {/* Mô tả & Ghi chú */}
               <InputField label="Mô tả tác phẩm">
-                <textarea
+                <AutoGrowTextarea
                   rows={3}
                   placeholder="Mô tả chi tiết chất liệu, hoa văn, cảm hứng thiết kế..."
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className={`${inputCls} resize-none`}
+                  className={`${inputCls} resize-y`}
                 />
               </InputField>
 
@@ -886,12 +1051,12 @@ export default function AdminProducts() {
                   label="Ghi chú cho khách hàng"
                   hint="Hướng dẫn bảo quản, giặt ủi, may đo riêng..."
                 >
-                  <textarea
+                  <AutoGrowTextarea
                     rows={2}
                     placeholder="Giặt tay nhẹ nhàng, không vắt mạnh..."
                     value={form.customerNote}
                     onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
-                    className={`${inputCls} resize-none`}
+                    className={`${inputCls} resize-y`}
                   />
                 </InputField>
 
@@ -899,12 +1064,12 @@ export default function AdminProducts() {
                   label="Ghi chú nội bộ Admin"
                   hint="Chỉ hiển thị cho người quản trị..."
                 >
-                  <textarea
+                  <AutoGrowTextarea
                     rows={2}
                     placeholder="Phân công thợ bậc 3, nhập thêm chỉ DMC..."
                     value={form.adminNote}
                     onChange={(e) => setForm({ ...form, adminNote: e.target.value })}
-                    className={`${inputCls} resize-none`}
+                    className={`${inputCls} resize-y`}
                   />
                 </InputField>
               </div>
@@ -937,17 +1102,17 @@ export default function AdminProducts() {
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  disabled={saving}
+                  disabled={saving || uploadingImages}
                   className="px-5 py-2.5 rounded-xl bg-[#EBE7E0] text-[#7A7369] font-bold text-xs hover:bg-[#E2DACF] transition-all cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || uploadingImages}
                   className="px-6 py-2.5 rounded-xl bg-[#849CA9] text-white font-bold text-xs shadow-md hover:bg-[#708A96] transition-all disabled:opacity-50 cursor-pointer"
                 >
-                  {saving ? "Đang lưu..." : isEdit ? "Cập nhật tác phẩm" : "Tạo tác phẩm"}
+                  {uploadingImages ? "Đang tải ảnh..." : saving ? "Đang lưu..." : isEdit ? "Cập nhật tác phẩm" : "Tạo tác phẩm"}
                 </button>
               </div>
             </form>

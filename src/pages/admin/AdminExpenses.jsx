@@ -4,6 +4,7 @@ import { apiError } from "../../services/apiError";
 import { createAdminExpensesSession } from "../../services/createAdminExpensesSession";
 import { EditIcon, TrashIcon, WalletIcon } from "../../components/CustomerIcon";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
+import AutoGrowTextarea from "../../components/AutoGrowTextarea";
 
 function formatMoney(amount) {
   if (amount == null) return "0đ";
@@ -148,9 +149,9 @@ function ExpenseFormModal({
             <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F] mb-1.5">
               Ghi chú
             </label>
-            <textarea
+            <AutoGrowTextarea
               rows="3"
-              className={`${inputCls} resize-none`}
+              className={`${inputCls} resize-y`}
               placeholder="Ghi chú chi tiết mục đích, hóa đơn..."
               value={note}
               onChange={(e) => setNote(e.target.value)}

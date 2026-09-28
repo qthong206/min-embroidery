@@ -4,6 +4,7 @@ import { apiError } from "../../services/apiError.js";
 import { createAdminCategoriesSession } from "../../services/createAdminCategoriesSession.js";
 import { AlertCircleIcon, CheckIcon, CloseIcon, EditIcon, SparklesIcon, TagIcon, TrashIcon } from "../../components/CustomerIcon.jsx";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
+import AutoGrowTextarea from "../../components/AutoGrowTextarea.jsx";
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
@@ -341,14 +342,14 @@ export default function AdminCategories() {
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1.5">
                   Mô tả đặc điểm
                 </label>
-                <textarea
+                <AutoGrowTextarea
                   rows="2"
                   value={formData.description}
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
                   placeholder="Nhập mô tả ngắn về phân loại sản phẩm..."
-                  className={inputCls}
+                  className={`${inputCls} resize-y`}
                 />
               </div>
 

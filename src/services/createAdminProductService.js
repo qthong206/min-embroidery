@@ -32,6 +32,13 @@ export function createAdminProductService(apiClient) {
   }
 
   return {
+    async uploadImages(files) {
+      const formData = new FormData();
+      files.forEach((file) => formData.append("files", file));
+      const response = await apiClient.post("/admin/product-images", formData);
+      return Array.isArray(response.data?.urls) ? response.data.urls : [];
+    },
+
     async getProducts() {
       const response = await apiClient.get("/admin/products");
       return response.data;

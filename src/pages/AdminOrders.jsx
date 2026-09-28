@@ -713,12 +713,25 @@ export default function AdminOrders() {
                       <th className="p-3.5">Vận chuyển</th>
                       <th className="p-3.5">Thực hiện đơn</th>
                       <th className="p-3.5 text-right">Tổng tiền</th>
-                      <th className="p-3.5 text-center">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DED9D0]/50">
                     {orders.map((order) => (
-                      <tr key={order.id} className="hover:bg-[#F3EFEB] transition-colors">
+                      <tr
+                        key={order.id}
+                        tabIndex={0}
+                        aria-label={`Xem chi tiết đơn hàng #${order.id}`}
+                        onClick={(event) => {
+                          if (!event.target.closest("button, a, input, select, textarea")) handleSelectOrder(order.id);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            handleSelectOrder(order.id);
+                          }
+                        }}
+                        className="cursor-pointer hover:bg-[#F3EFEB] focus-visible:bg-[#F3EFEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#849CA9] transition-colors"
+                      >
                         <td className="p-3.5 font-bold font-serif text-[#332E29]">#{order.id}</td>
                         <td className="p-3.5 text-[#A39B8F]">{formatDate(order.createdAt)}</td>
                         <td className="p-3.5 font-medium">{order.customerName}</td>
@@ -729,15 +742,6 @@ export default function AdminOrders() {
                         <td className="p-3.5"><StatusBadge status={order.status} /></td>
                         <td className="p-3.5 text-right font-mono font-bold text-[#849CA9]">
                           {formatMoney(order.totalAmount)}
-                        </td>
-                        <td className="p-3.5 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleSelectOrder(order.id)}
-                            className="px-3 py-1.5 rounded-xl bg-[#EBE7E0] hover:bg-[#849CA9] hover:text-white text-[#7A7369] font-semibold text-[11px] transition-all shadow-sm"
-                          >
-                            Chi tiết
-                          </button>
                         </td>
                       </tr>
                     ))}
@@ -750,7 +754,18 @@ export default function AdminOrders() {
                 {orders.map((order) => (
                   <div
                     key={order.id}
-                    className="p-4 rounded-2xl bg-white/80 border border-[#DED9D0]/70 shadow-sm space-y-2.5 text-xs"
+                    tabIndex={0}
+                    aria-label={`Xem chi tiết đơn hàng #${order.id}`}
+                    onClick={(event) => {
+                      if (!event.target.closest("button, a, input, select, textarea")) handleSelectOrder(order.id);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleSelectOrder(order.id);
+                      }
+                    }}
+                    className="cursor-pointer p-4 rounded-2xl bg-white/80 border border-[#DED9D0]/70 shadow-sm space-y-2.5 text-xs hover:border-[#849CA9]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9]"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-serif font-bold text-[#332E29]">#{order.id}</span>
@@ -772,13 +787,6 @@ export default function AdminOrders() {
                         {formatMoney(order.totalAmount)}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectOrder(order.id)}
-                      className="w-full mt-2 py-2 rounded-xl bg-[#EBE7E0] text-[#7A7369] hover:bg-[#849CA9] hover:text-white font-semibold text-center transition-all shadow-sm"
-                    >
-                      Xem chi tiết đơn hàng
-                    </button>
                   </div>
                 ))}
               </div>
