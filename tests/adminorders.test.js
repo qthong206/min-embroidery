@@ -1001,16 +1001,11 @@ test("40. nav config có Dashboard", () => {
   assert.equal(item?.path, "/admin/dashboard");
 });
 
-test("41. nav config có Recommendations", () => {
-  const item = ADMIN_NAV_ITEMS.find((i) => i.label === "Gợi ý AI");
+test("41. nav config có AI & Trợ lý", () => {
+  const item = ADMIN_NAV_ITEMS.find((i) => i.label === "AI & Trợ lý");
   assert.ok(item);
-  assert.equal(item?.path, "/admin/recommendations");
-});
-
-test("42. nav config có Chatbot", () => {
-  const item = ADMIN_NAV_ITEMS.find((i) => i.label === "Chatbot AI");
-  assert.ok(item);
-  assert.equal(item?.path, "/admin/chatbot");
+  assert.equal(item?.path, "/admin/ai");
+  assert.equal(item?.implemented, true);
 });
 
 test("43. COMPLETED tồn tại trong status filter config", () => {

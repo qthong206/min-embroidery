@@ -58,17 +58,10 @@ export const ADMIN_NAV_ITEMS = [
     implemented: true,
   },
   {
-    path: "/admin/recommendations",
-    label: "Gợi ý AI",
-    icon: "recommendations",
-    description: "Hệ thống gợi ý sản phẩm thông minh",
-    implemented: false,
-  },
-  {
-    path: "/admin/chatbot",
-    label: "Chatbot AI",
+    path: "/admin/ai",
+    label: "AI & Trợ lý",
     icon: "chatbot",
-    description: "Trợ lý hỗ trợ khách hàng tự động",
-    implemented: false,
+    description: "Theo dõi hội thoại và lượt xem sản phẩm",
+    implemented: true,
   },
 ];

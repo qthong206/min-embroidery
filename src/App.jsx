@@ -23,6 +23,7 @@ import AdminCategories from "./pages/admin/AdminCategories";
 import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminExpenses from "./pages/admin/AdminExpenses";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminAiMonitoring from "./pages/admin/AdminAiMonitoring";
 
 function App() {
   return (
@@ -67,26 +68,9 @@ function App() {
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="expenses" element={<AdminExpenses />} />
           <Route path="dashboard" element={<AdminDashboard />} />
-          <Route
-            path="recommendations"
-            element={
-              <AdminPlaceholder
-                title="Gợi ý AI"
-                description="Hệ thống gợi ý sản phẩm thông minh dựa trên hành vi mua sắm."
-                icon="recommendations"
-              />
-            }
-          />
-          <Route
-            path="chatbot"
-            element={
-              <AdminPlaceholder
-                title="Chatbot AI"
-                description="Cấu hình kịch bản và hỗ trợ khách hàng tự động với trợ lý AI."
-                icon="chatbot"
-              />
-            }
-          />
+          <Route path="ai" element={<AdminAiMonitoring />} />
+          <Route path="recommendations" element={<Navigate to="/admin/ai" replace />} />
+          <Route path="chatbot" element={<Navigate to="/admin/ai" replace />} />
         </Route>
       </Route>
     </Routes>
