@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { ADMIN_NAV_ITEMS } from "../../services/adminNavConfig";
@@ -34,10 +34,22 @@ export default function AdminLayout() {
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
+  useEffect(() => {
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#EBE7E0] text-[#332E29] font-sans antialiased flex flex-col p-3 sm:p-5 gap-4">
+    <div className="h-dvh overflow-hidden bg-[#EBE7E0] text-[#332E29] font-sans antialiased flex flex-col p-3 sm:p-5 gap-4">
       {/* ── TOP BAR ON MOBILE / TABLET ── */}
-      <header className="lg:hidden flex items-center justify-between px-5 py-3.5 rounded-3xl bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[8px_10px_25px_rgba(135,125,110,0.18)]">
+      <header className="lg:hidden shrink-0 flex items-center justify-between px-5 py-3.5 rounded-3xl bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[8px_10px_25px_rgba(135,125,110,0.18)]">
         <div className="flex items-center gap-2.5">
           <div className="flex gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-[#849CA9]" />
@@ -70,7 +82,7 @@ export default function AdminLayout() {
         {mobileMenuOpen && (
           <div
             onClick={closeMobileMenu}
-            className="lg:hidden fixed inset-0 z-40 bg-black/30 backdrop-blur-xs transition-opacity"
+            className="lg:hidden fixed inset-0 z-40 bg-white/40 backdrop-blur-[3px] transition-opacity"
             aria-hidden="true"
           />
         )}
@@ -79,11 +91,11 @@ export default function AdminLayout() {
         <aside
           className={`
             fixed lg:static top-0 bottom-0 left-0 z-50
-            w-[250px] flex-shrink-0 flex flex-col rounded-[2.5rem] p-5
+            w-[250px] lg:h-full flex-shrink-0 flex flex-col rounded-[2.5rem] p-5
             bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
             shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)]
-            overflow-y-auto transition-transform duration-300 ease-in-out
-            ${mobileMenuOpen ? "translate-x-0 m-3 max-h-[calc(100vh-24px)]" : "-translate-x-full lg:translate-x-0"}
+            overflow-y-auto lg:overflow-hidden transition-transform duration-300 ease-in-out
+            ${mobileMenuOpen ? "translate-x-0 m-3 max-h-[calc(100dvh-24px)]" : "-translate-x-full lg:translate-x-0"}
           `}
         >
           {/* Brand Header */}
@@ -159,8 +171,8 @@ export default function AdminLayout() {
         </aside>
 
         {/* ── MAIN CONTENT CONTAINER ── */}
-        <main className="flex-1 rounded-[2.5rem] lg:rounded-[3rem] p-3 sm:p-5 relative overflow-hidden bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col min-w-0">
-          <div className="admin-content relative z-10 w-full flex-1 bg-[#ECE8E1] rounded-[2rem] lg:rounded-[2.5rem] overflow-y-auto p-4 sm:p-6 lg:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.3),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+        <main className="flex-1 min-h-0 rounded-[2.5rem] lg:rounded-[3rem] p-3 sm:p-5 relative overflow-hidden bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col min-w-0">
+          <div data-admin-scroll-container className="admin-content relative z-10 w-full min-h-0 flex-1 bg-[#ECE8E1] rounded-[2rem] lg:rounded-[2.5rem] overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.3),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
             <Outlet />
           </div>
         </main>

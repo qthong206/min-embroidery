@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { adminCustomerApi } from "../../services/adminCustomerApi";
 import { apiError } from "../../services/apiError";
 import { createAdminCustomersSession } from "../../services/createAdminCustomersSession";
+import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
 
 function formatDate(isoString) {
   if (!isoString) return "—";
@@ -79,28 +80,23 @@ function CustomerDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm animate-fadeIn" onClick={onClose}>
-      <div
-        className="bg-[#F3EFEB] rounded-[2rem] w-full max-w-xl max-h-[90vh] flex flex-col shadow-[12px_16px_45px_rgba(135,125,110,0.35)] border border-white/80 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AdminModal
+      onClose={onClose}
+      closeOnBackdrop={!isUpdating}
+      ariaLabelledby="customer-detail-title"
+      panelClassName="max-w-xl max-h-[90dvh] flex flex-col overflow-hidden"
+    >
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-[#DED9D0]/70 flex items-center justify-between gap-3 bg-[#EBE7E0]">
           <div>
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
               Hồ sơ khách hàng
             </span>
-            <h3 className="text-xl font-serif text-[#332E29]">
+            <h3 id="customer-detail-title" className="text-xl font-serif text-[#332E29]">
               {customer ? customer.fullName || "Khách hàng" : "Đang tải..."}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/70 hover:bg-white text-[#7A7369] flex items-center justify-center transition-all shadow-sm"
-          >
-            ✕
-          </button>
+          <AdminModalCloseButton onClick={onClose} disabled={isUpdating} />
         </div>
 
         {/* Modal Content */}
@@ -288,8 +284,7 @@ function CustomerDetailModal({
             Đóng
           </button>
         </div>
-      </div>
-    </div>
+    </AdminModal>
   );
 }
 
@@ -411,8 +406,8 @@ export default function AdminCustomers() {
       ) : (
         <div className="space-y-4">
           {/* Desktop Table Layout */}
-          <div className="hidden md:block bg-white/70 rounded-[2rem] border border-white/80 shadow-[6px_6px_20px_rgba(135,125,110,0.12)] overflow-hidden">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="hidden md:block overflow-x-auto bg-white/70 rounded-[2rem] border border-white/80 shadow-[6px_6px_20px_rgba(135,125,110,0.12)]">
+            <table className="w-full min-w-[760px] text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[#DED9D0]/70 bg-[#EBE7E0]/60 text-[#7A7369] uppercase tracking-wider font-semibold text-[10px]">
                   <th className="py-4 px-6">Khách hàng</th>

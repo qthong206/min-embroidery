@@ -3,6 +3,7 @@ import { adminExpenseApi } from "../../services/adminExpenseApi";
 import { apiError } from "../../services/apiError";
 import { createAdminExpensesSession } from "../../services/createAdminExpensesSession";
 import { EditIcon, TrashIcon, WalletIcon } from "../../components/CustomerIcon";
+import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
 
 function formatMoney(amount) {
   if (amount == null) return "0đ";
@@ -73,30 +74,22 @@ function ExpenseFormModal({
   const isEdit = Boolean(initialData?.id);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
+    <AdminModal
+      onClose={onClose}
+      closeOnBackdrop={!isSaving}
+      ariaLabelledby="expense-form-title"
+      panelClassName="max-w-lg max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
     >
-      <div
-        className="bg-[#F3EFEB] rounded-[2.5rem] w-full max-w-lg p-6 sm:p-8 shadow-[12px_16px_45px_rgba(135,125,110,0.35)] border border-white/80 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
         <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#DED9D0]/70">
           <div>
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
               {isEdit ? "Cập nhật" : "Tạo mới"}
             </span>
-            <h3 className="text-2xl font-serif text-[#332E29]">
+            <h3 id="expense-form-title" className="text-2xl font-serif text-[#332E29]">
               {isEdit ? "Sửa khoản chi" : "Thêm khoản chi mới"}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/70 hover:bg-white text-[#7A7369] flex items-center justify-center transition-all shadow-sm"
-          >
-            ✕
-          </button>
+          <AdminModalCloseButton onClick={onClose} disabled={isSaving} />
         </div>
 
         {(clientError || error) && (
@@ -182,8 +175,7 @@ function ExpenseFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminModal>
   );
 }
 
@@ -198,30 +190,22 @@ function DeleteConfirmModal({
   if (!isOpen || !expense) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
+    <AdminModal
+      onClose={onClose}
+      closeOnBackdrop={!isDeleting}
+      ariaLabelledby="expense-delete-title"
+      panelClassName="max-w-md overflow-hidden p-6 sm:p-8"
     >
-      <div
-        className="bg-[#F3EFEB] rounded-[2.5rem] w-full max-w-md p-6 sm:p-8 shadow-[12px_16px_45px_rgba(135,125,110,0.35)] border border-white/80 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
         <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#DED9D0]/70">
           <div>
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500">
               Cảnh báo
             </span>
-            <h3 className="text-xl font-serif text-[#332E29]">
+            <h3 id="expense-delete-title" className="text-xl font-serif text-[#332E29]">
               Xác nhận xóa khoản chi
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/70 hover:bg-white text-[#7A7369] flex items-center justify-center transition-all shadow-sm"
-          >
-            ✕
-          </button>
+          <AdminModalCloseButton onClick={onClose} disabled={isDeleting} />
         </div>
 
         {error && (
@@ -252,13 +236,12 @@ function DeleteConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="px-6 py-2.5 rounded-2xl bg-red-600 text-white text-sm font-bold tracking-wide shadow-[0_8px_15px_rgba(220,38,38,0.25)] hover:bg-red-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-2.5 rounded-2xl bg-[#D48A7A] text-white text-sm font-bold tracking-wide shadow-[0_8px_15px_rgba(212,138,122,0.25)] hover:bg-[#C27868] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isDeleting ? "Đang xóa..." : "Xóa khoản chi"}
           </button>
         </div>
-      </div>
-    </div>
+    </AdminModal>
   );
 }
 
@@ -544,8 +527,8 @@ export default function AdminExpenses() {
       ) : (
         <>
           {/* DESKTOP TABLE */}
-          <div className="hidden md:block overflow-hidden rounded-2xl bg-[#F3EFEB] shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
-            <table className="w-full text-left text-sm">
+          <div className="hidden md:block overflow-x-auto rounded-2xl bg-[#F3EFEB] shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-[#EBE7E0] border-b border-[#DED9D0]/70 text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F]">
                 <tr>
                   <th className="py-4 px-5">Tên khoản chi</th>

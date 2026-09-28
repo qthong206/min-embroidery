@@ -108,6 +108,7 @@
   .admin-content {
     font-size: 0.9375rem;
     line-height: 1.5;
+    scrollbar-gutter: stable;
   }
 
   .admin-content table {

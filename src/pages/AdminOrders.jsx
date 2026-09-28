@@ -9,7 +9,8 @@ import {
   getAllowedAdminTransitions,
   ADMIN_STATUS_FILTER_OPTIONS,
 } from "../services/orderStatusConfig";
-import { ClipboardIcon, CloseIcon, PackageIcon, SearchIcon } from "../components/CustomerIcon";
+import { ClipboardIcon, PackageIcon, SearchIcon } from "../components/CustomerIcon";
+import AdminModal, { AdminModalCloseButton } from "../components/AdminModal";
 
 function formatDate(isoString) {
   if (!isoString) return "—";
@@ -117,27 +118,25 @@ function OrderDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#F3EFEB] rounded-[2rem] w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[12px_16px_45px_rgba(135,125,110,0.35)] border border-white/80 overflow-hidden">
+    <AdminModal
+      onClose={onClose}
+      closeOnBackdrop={!isUpdating && !isConfirmingPayment && !isCreatingShipment && !isRefreshingShipment}
+      ariaLabelledby="order-detail-title"
+      panelClassName="max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+    >
         
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-[#DED9D0]/70 flex items-center justify-between gap-3 bg-[#EBE7E0]">
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-serif font-bold text-[#332E29]">
+              <h2 id="order-detail-title" className="text-xl font-serif font-bold text-[#332E29]">
                 Chi tiết đơn hàng #{order?.id || "..."}
               </h2>
               {cfg && <StatusBadge status={order.status} />}
             </div>
             {order && <p className="text-xs text-[#A39B8F] mt-1">Ngày đặt: {formatDate(order.createdAt)}</p>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-[#ECE8E1] hover:bg-[#DED9D0] text-[#7A7369] flex items-center justify-center transition-all shadow-sm"
-          >
-            <CloseIcon size={18} />
-          </button>
+          <AdminModalCloseButton onClick={onClose} disabled={isUpdating || isConfirmingPayment || isCreatingShipment || isRefreshingShipment} />
         </div>
 
         {/* Content Body */}
@@ -457,8 +456,7 @@ function OrderDetailModal({
           </button>
         </div>
 
-      </div>
-    </div>
+    </AdminModal>
   );
 }
 
@@ -703,7 +701,7 @@ export default function AdminOrders() {
             <div className="space-y-3">
               {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#DED9D0]/70 bg-white/70 shadow-sm">
-                <table className="w-full text-left text-xs text-[#332E29]">
+                <table className="w-full min-w-[1020px] text-left text-xs text-[#332E29]">
                   <thead className="bg-[#EBE7E0] text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider border-b border-[#DED9D0]/70">
                     <tr>
                       <th className="p-3.5">Mã đơn</th>
