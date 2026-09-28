@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
 import { CheckIcon, LogOutIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, UserIcon } from "./CustomerIcon";
@@ -45,10 +45,10 @@ export default function Header() {
     <nav className="fixed w-full top-0 z-50 bg-[#EBE7E0]/80 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-20 flex items-center justify-between gap-3 sm:gap-5">
 
-        <div onClick={() => navigate("/")} className="text-sm sm:text-base lg:text-xl font-serif font-bold tracking-[0.12em] sm:tracking-[0.16em] lg:tracking-[0.2em] text-[#332E29] cursor-pointer whitespace-nowrap">
+        <Link to="/" aria-label="MIN EMBROIDERY — về trang chủ" className="text-sm sm:text-base lg:text-xl font-serif font-bold tracking-[0.12em] sm:tracking-[0.16em] lg:tracking-[0.2em] text-[#332E29] whitespace-nowrap transition-colors hover:text-[#627F8C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] focus-visible:ring-offset-4 focus-visible:ring-offset-[#EBE7E0]">
           <span className="sm:hidden">MIN</span>
           <span className="hidden sm:inline">MIN EMBROIDERY</span>
-        </div>
+        </Link>
 
         <div className="flex items-center ml-auto gap-1 sm:gap-4 text-sm font-medium text-[#7A7369] min-w-0">
 

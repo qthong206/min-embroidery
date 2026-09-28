@@ -33,7 +33,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
+    <div className="flex flex-1 items-center justify-center bg-[#EBE7E0] px-4 pb-16 pt-28">
       <AuthCard title="Đăng ký tài khoản" showBrand={false}>
         {error && (
           <p role="alert" className="text-xs text-[#A05A4A] bg-[#D48A7A]/15 border border-[#D48A7A]/30 px-4 py-2.5 rounded-2xl mb-4 text-center font-medium">

@@ -58,7 +58,7 @@ export default function ProductCard({ product }) {
                 <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#849CA9]">
                     {categoryName}
                 </span>
-                <h3 className="mt-2 line-clamp-2 min-h-12 font-serif text-lg leading-snug text-[#332E29] transition-colors group-hover:text-[#627F8C]">
+                <h3 className="mt-2 line-clamp-2 min-h-12 font-sans text-base font-semibold leading-6 text-[#332E29] transition-colors group-hover:text-[#627F8C] sm:text-lg">
                     {product.name || "Tác phẩm nghệ thuật"}
                 </h3>
 

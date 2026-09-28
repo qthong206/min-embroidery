@@ -16,7 +16,7 @@ export default function AccountCenterShell({ children }) {
 
   return (
     <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[90rem] w-full mx-auto flex-1 account-content">
-      <section className="rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] p-4 sm:p-6 border border-white/60 shadow-[8px_10px_28px_rgba(135,125,110,0.16)]">
+      <section className="rounded-3xl bg-[#F3EFEB]/80 p-4 sm:p-6 border border-[#D5C9B9]/70 shadow-[0_8px_24px_rgba(135,125,110,0.07)]">
         <div className="flex items-center gap-4 sm:gap-5">
           {user?.avatar ? (
             <img src={user.avatar} alt="Ảnh đại diện" className="h-14 w-14 sm:h-16 sm:w-16 rounded-full object-cover shadow-md" />
@@ -34,7 +34,7 @@ export default function AccountCenterShell({ children }) {
       </section>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-[15.5rem_minmax(0,1fr)] gap-5 lg:items-start">
-        <nav aria-label="Quản lý tài khoản" className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-col gap-2 rounded-[1.75rem] bg-[#F3EFEB] p-2.5 border border-white/70 shadow-[5px_6px_18px_rgba(135,125,110,0.12)] lg:sticky lg:top-24">
+        <nav aria-label="Quản lý tài khoản" className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-col gap-2 rounded-3xl bg-[#F3EFEB]/80 p-2.5 border border-[#D5C9B9]/70 shadow-[0_6px_18px_rgba(135,125,110,0.06)] lg:sticky lg:top-24">
           <p className="hidden lg:block px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#849CA9]">
             Quản lý tài khoản
           </p>
@@ -50,7 +50,7 @@ export default function AccountCenterShell({ children }) {
           ))}
         </nav>
 
-        <main className="account-panel-slot min-w-0 min-h-[36rem] lg:min-h-[46rem]">
+        <main className="account-panel-slot min-w-0">
           {children}
         </main>
       </div>

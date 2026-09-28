@@ -50,8 +50,7 @@ const Home = () => {
             <section className="relative overflow-hidden rounded-t-[7rem] rounded-b-[2rem] border border-[#D5C9B9]/65 bg-[#F3EFEB] sm:rounded-t-[9rem] lg:min-h-[39rem]" aria-labelledby="home-hero-title">
                 <div className="grid min-h-[inherit] items-stretch lg:grid-cols-[1.08fr_0.92fr]">
                     <div className="flex flex-col justify-center px-7 pb-12 pt-24 text-center sm:px-12 sm:pt-28 lg:px-16 lg:py-24 lg:text-left xl:px-20">
-                        <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#849CA9]">MIN EMBROIDERY · THỦ CÔNG</span>
-                        <h1 id="home-hero-title" className="mt-6 max-w-3xl font-serif text-[clamp(2.5rem,5.2vw,5.15rem)] leading-[1.04] tracking-[-0.025em] text-[#332E29] [text-wrap:balance]">
+                        <h1 id="home-hero-title" className="max-w-3xl font-serif text-[clamp(2.5rem,5.2vw,5.15rem)] font-semibold leading-[1.04] tracking-[-0.025em] text-[#332E29] [text-wrap:balance]">
                             Tranh thêu & quà tặng thủ công, gửi trọn tâm ý qua từng <span className="whitespace-nowrap">đường kim</span>
                         </h1>
                         <p className="mx-auto mt-7 max-w-xl text-base leading-7 text-[#7A7369] lg:mx-0 lg:text-lg">
@@ -65,7 +64,7 @@ const Home = () => {
                             >
                                 Khám phá bộ sưu tập
                             </button>
-                            <a href="#featured-products" className="px-3 py-3 text-sm font-semibold text-[#332E29] underline decoration-[#849CA9]/55 underline-offset-8 hover:text-[#849CA9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9]">
+                            <a href="#featured-products" className="flex min-h-12 w-full items-center justify-center rounded-full border border-[#6F5847]/55 bg-[#F8F3EC] px-7 py-3 text-sm font-semibold text-[#6F5847] shadow-[0_5px_14px_rgba(111,88,71,0.08)] transition-[background-color,border-color,color,transform] hover:-translate-y-0.5 hover:border-[#6F5847] hover:bg-[#E9DDD0] hover:text-[#4F3E32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6F5847] focus-visible:ring-offset-4 sm:w-auto">
                                 Xem sản phẩm nổi bật
                             </a>
                         </div>

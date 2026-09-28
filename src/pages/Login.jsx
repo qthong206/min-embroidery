@@ -66,7 +66,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
+    <div className="flex flex-1 items-center justify-center bg-[#EBE7E0] px-4 pb-16 pt-28">
       <AuthCard title="Đăng nhập" subtitle="Chào mừng bạn quay lại với không gian thêu thủ công." showBrand={false}>
         {location.state?.passwordReset && !submitted && (
           <p role="status" className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl mb-4 text-center font-medium">
@@ -153,7 +153,7 @@ export default function Login() {
         )}
 
         <div className="relative my-6 text-center before:absolute before:inset-0 before:top-1/2 before:border-t before:border-[#DED9D0]/80">
-          <span className="relative bg-[#ECE8E1] px-3 text-[10px] font-mono uppercase tracking-widest text-[#A39B8F]">
+          <span className="relative bg-[#ECE8E1] px-3 text-[10px] uppercase tracking-widest text-[#A39B8F]">
             Hoặc tiếp tục với
           </span>
         </div>

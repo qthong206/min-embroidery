@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
+}
+
 @layer utilities {
   .hide-scroll {
     scrollbar-width: none;
@@ -149,15 +154,4 @@
     font-size: 0.8125rem;
   }
 
-  @media (min-width: 64rem) {
-    .account-panel-slot > div,
-    .account-panel-slot > div > div:first-child {
-      min-height: 46rem;
-      max-width: none;
-    }
-
-    .account-panel-slot > div > div:first-child > div:first-child {
-      min-height: calc(46rem - 2rem);
-    }
-  }
 }

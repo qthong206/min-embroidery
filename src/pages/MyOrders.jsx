@@ -85,7 +85,7 @@ function OrderItemRow({ item, orderStatus, reviewEligibility, onOpenReview }) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-serif text-[#332E29] text-sm truncate">{item.productName}</p>
-        <p className="text-xs text-[#A39B8F] font-mono mt-0.5">
+        <p className="text-xs text-[#A39B8F] mt-0.5">
           {item.quantity} × {formatMoney(item.price)}
         </p>
         {item.note && (
@@ -93,7 +93,7 @@ function OrderItemRow({ item, orderStatus, reviewEligibility, onOpenReview }) {
         )}
       </div>
       <div className="flex flex-col items-end gap-2 flex-shrink-0">
-        <span className="font-mono font-bold text-[#332E29] text-sm">
+        <span className="font-bold text-[#332E29] text-sm">
           {formatMoney(item.subtotal)}
         </span>
         {canReview && (
@@ -165,7 +165,7 @@ function OrderCard({
 
           {/* Right: total + chevron */}
           <div className="flex items-center gap-3 flex-shrink-0">
-            <span className="font-mono font-bold text-[#849CA9] text-base">
+            <span className="font-bold text-[#849CA9] text-base">
               {formatMoney(order.totalAmount)}
             </span>
             <span
@@ -300,7 +300,7 @@ function OrderCard({
             {order.trackingCode ? (
               <>
                 <p className="text-[#332E29]">Giao Hàng Tiết Kiệm</p>
-                <p className="text-[#332E29]">Mã vận đơn: <strong className="font-mono">{order.trackingCode}</strong></p>
+                <p className="text-[#332E29]">Mã vận đơn: <strong>{order.trackingCode}</strong></p>
                 <ShippingBadge status={order.shippingStatus} />
                 {order.shippingStatusDescription && <p className="text-[#7A7369]">{order.shippingStatusDescription}</p>}
                 <p className="text-[#A39B8F]">Cập nhật gần nhất: {formatDate(order.shippingLastSyncedAt)}</p>
@@ -337,11 +337,11 @@ function OrderCard({
           <div className="space-y-2 text-xs text-[#7A7369]">
             <div className="flex justify-between">
               <span>Phí vận chuyển ({order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}):</span>
-              <span className="font-mono">{formatMoney(order.shippingFee)}</span>
+              <span>{formatMoney(order.shippingFee)}</span>
             </div>
             <div className="flex justify-between items-end border-t border-[#DED9D0] pt-2">
               <span className="font-bold text-sm text-[#332E29]">Tổng thanh toán:</span>
-              <span className="font-mono font-bold text-[#849CA9] text-base">{formatMoney(order.totalAmount)}</span>
+              <span className="font-bold text-[#849CA9] text-base">{formatMoney(order.totalAmount)}</span>
             </div>
           </div>
 
@@ -362,7 +362,7 @@ function OrderCard({
                     />
                   </div>
                   <p className="text-xs text-[#7A7369]">
-                    Số tiền: <strong className="font-mono text-[#332E29]">{formatMoney(order.totalAmount)}</strong>
+                    Số tiền: <strong className="text-[#332E29]">{formatMoney(order.totalAmount)}</strong>
                   </p>
                   <p className="text-[10px] text-[#A39B8F] italic">
                     Thanh toán đang chờ cửa hàng xác nhận.
@@ -490,16 +490,11 @@ export default function MyOrders() {
   if (loading) {
     return (
       <AccountCenterShell>
-      <div className="w-full flex flex-col">
-        <div className="flex-1 min-h-[50vh] rounded-[3rem] p-[14px] sm:p-[22px]
-          bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
-          shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85)] flex">
-          <div className="w-full h-full bg-[#ECE8E1] rounded-[2.5rem] flex flex-col items-center justify-center gap-4
-            shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+      <div className="w-full rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-10 shadow-[0_8px_24px_rgba(135,125,110,0.07)]">
+          <div className="flex flex-col items-center justify-center gap-4 py-10">
             <span className="h-8 w-8 rounded-full border-[3px] border-[#849CA9]/30 border-t-[#849CA9] animate-spin" aria-hidden="true" />
             <p className="text-sm text-[#A39B8F] italic">Đang tải đơn hàng...</p>
           </div>
-        </div>
       </div>
       </AccountCenterShell>
     );
@@ -507,12 +502,7 @@ export default function MyOrders() {
 
   return (
     <AccountCenterShell>
-    <div className="w-full flex flex-col">
-      <div className="flex-1 rounded-[3rem] sm:rounded-[4rem] relative p-[14px] sm:p-[22px]
-        bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
-        shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col">
-        <div className="w-full flex-1 bg-[#ECE8E1] rounded-[2.5rem] sm:rounded-[3rem] relative flex flex-col p-6 sm:p-10 gap-6
-          shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+    <div className="w-full rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-6 shadow-[0_8px_24px_rgba(135,125,110,0.07)] sm:p-10">
 
           {/* ── Page Header ── */}
           <div className="border-b border-[#DED9D0]/80 pb-4 flex items-center justify-between flex-wrap gap-3">
@@ -611,8 +601,6 @@ export default function MyOrders() {
             </div>
           )}
 
-        </div>
-      </div>
       {reviewEditor && (
         <div className="fixed inset-0 z-50 bg-black/35 p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="Đánh giá sản phẩm">
           <div className="w-full max-w-lg rounded-3xl bg-[#F3EFEB] border border-white p-6 shadow-2xl">

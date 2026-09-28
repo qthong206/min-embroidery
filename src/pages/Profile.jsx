@@ -63,9 +63,7 @@ export default function Profile() {
 
   return (
     <AccountCenterShell>
-      <div className="w-full">
-        <div className="w-full bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] rounded-[2.5rem] p-[16px] shadow-[12px_16px_45px_rgba(135,125,110,0.2),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)]">
-          <div className="w-full bg-[#ECE8E1] rounded-[2.2rem] p-6 sm:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.35),_inset_-3px_-3px_12px_rgba(255,255,255,0.9)]">
+      <div className="w-full rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-6 shadow-[0_8px_24px_rgba(135,125,110,0.07)] sm:p-8">
             <div className="text-center mb-6">
               <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#332E29]">
                 Hồ sơ tài khoản
@@ -85,7 +83,7 @@ export default function Profile() {
                   type="email"
                   disabled
                   value={user.email}
-                  className="w-full bg-[#E9E4DB] rounded-2xl px-4 py-3 text-sm text-[#7A7369] opacity-75 cursor-not-allowed shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)] border border-transparent font-mono"
+                  className="w-full bg-[#E9E4DB] rounded-2xl px-4 py-3 text-sm text-[#7A7369] opacity-75 cursor-not-allowed shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)] border border-transparent"
                 />
                 <p className="text-sm text-[#7A7369] pl-1">Email đăng nhập không thể thay đổi.</p>
               </div>
@@ -143,8 +141,6 @@ export default function Profile() {
                 {pending ? "Đang lưu thay đổi..." : "Lưu thay đổi"}
               </button>
             </form>
-          </div>
-        </div>
       </div>
     </AccountCenterShell>
   );

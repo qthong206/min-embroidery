@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const source = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("Login and Register share the brand-free arched Auth shell", async () => {
+test("Login and Register share the brand-free flat Auth panel", async () => {
   const [login, register, card] = await Promise.all([
     source("src/pages/Login.jsx"),
     source("src/pages/Register.jsx"),
@@ -12,8 +12,9 @@ test("Login and Register share the brand-free arched Auth shell", async () => {
   ]);
   assert.match(login, /title="Đăng nhập"[\s\S]*showBrand={false}/);
   assert.match(register, /title="Đăng ký tài khoản" showBrand={false}/);
-  assert.match(card, /rounded-t-\[7\.2rem\]/);
-  assert.match(card, /showBrand \? "pt-12" : "pt-14 sm:pt-16"/);
+  assert.match(card, /border border-\[#D5C9B9\]\/75/);
+  assert.doesNotMatch(card, /rounded-t-\[8rem\]|shadow-\[inset_25px/);
+  assert.match(card, /showBrand \? "pt-9" : "pt-8 sm:pt-10"/);
 });
 
 test("Admin layout owns the shared content inset and outline navigation", async () => {

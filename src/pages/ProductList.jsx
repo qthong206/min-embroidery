@@ -10,19 +10,8 @@ const ProductList = () => {
     } = useProductFilter();
 
     return (
-        <main className="catalogue-page craft-paper mx-auto flex w-full max-w-[96rem] flex-1 flex-col px-4 pb-24 pt-28 sm:px-6 lg:px-10">
-            <header className="border-b border-[#D5C9B9]/70 pb-9 pt-6 sm:pb-11 sm:pt-10">
-                <span className="text-xs font-bold uppercase tracking-[0.3em] text-[#849CA9]">Sản phẩm</span>
-                <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                        <h1 className="font-serif text-[clamp(2.5rem,5vw,4.75rem)] leading-none tracking-[-0.02em] text-[#332E29]">Bộ sưu tập thủ công</h1>
-                        <p className="mt-4 max-w-2xl text-base leading-7 text-[#7A7369]">Tìm một món quà mang dấu ấn riêng hoặc điểm nhấn ấm áp cho không gian của bạn.</p>
-                    </div>
-                    <span className="text-sm font-medium text-[#7A7369]">{filteredProducts.length} sản phẩm</span>
-                </div>
-            </header>
-
-            <section className="craft-surface my-7 rounded-3xl px-4 py-5 sm:px-6" aria-label="Tìm kiếm và lọc sản phẩm">
+        <main className="catalogue-page craft-paper mx-auto flex w-full max-w-[96rem] flex-1 flex-col px-4 pb-24 pt-24 sm:px-6 sm:pt-28 lg:px-10">
+            <section className="craft-surface mb-6 mt-2 rounded-3xl px-4 py-5 sm:mb-8 sm:px-6" aria-label="Tìm kiếm và lọc sản phẩm">
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="relative w-full lg:max-w-md">
                         <label htmlFor="product-search" className="sr-only">Tìm sản phẩm</label>
@@ -65,12 +54,15 @@ const ProductList = () => {
                 </div>
             </section>
 
-            <section className="pt-10" aria-labelledby="product-results-title">
-                <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h2 id="product-results-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">
+            <section aria-labelledby="product-results-title">
+                <div className="mb-6 flex flex-col gap-2 border-b border-[#D5C9B9]/65 pb-4 sm:mb-8 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h1 id="product-results-title" className="font-serif text-2xl font-semibold text-[#332E29] sm:text-3xl">
                         {selectedCategory === "Tất cả" ? "Tất cả sản phẩm" : selectedCategory}
-                    </h2>
-                    {keyword && <p className="text-sm text-[#7A7369]">Kết quả cho “<strong className="font-semibold text-[#332E29]">{keyword}</strong>”</p>}
+                    </h1>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#7A7369]">
+                        {keyword && <p>Kết quả cho “<strong className="font-semibold text-[#332E29]">{keyword}</strong>”</p>}
+                        <span className="font-medium">{filteredProducts.length} sản phẩm</span>
+                    </div>
                 </div>
 
                 {loading ? (

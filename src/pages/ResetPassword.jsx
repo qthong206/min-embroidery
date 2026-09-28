@@ -53,7 +53,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
+    <div className="flex flex-1 items-center justify-center bg-[#EBE7E0] px-4 pb-16 pt-28">
       <AuthCard
         title="Đặt lại mật khẩu"
         subtitle="Nhập mã OTP trong email (hiệu lực 5 phút) cùng mật khẩu mới của bạn."

@@ -71,12 +71,8 @@ export default function Checkout() {
       && createdOrder.paymentStatus === "UNCONFIRMED";
 
     return (
-      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
-        <div className="flex-1 rounded-[3rem] sm:rounded-[4rem] relative p-[14px] sm:p-[22px]
-          bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
-          shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col">
-          <div className="w-full flex-1 bg-[#ECE8E1] rounded-[2.5rem] sm:rounded-[3.5rem] p-6 sm:p-10 flex flex-col gap-6
-            shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[56rem] w-full mx-auto animate-fadeIn">
+        <div className="w-full rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-6 shadow-[0_8px_24px_rgba(135,125,110,0.07)] sm:p-10 flex flex-col gap-6">
             {/* Header Status */}
             <div className="text-center space-y-2">
               <div className="w-16 h-16 mx-auto rounded-full bg-[#E2DACF] flex items-center justify-center text-3xl
@@ -87,7 +83,7 @@ export default function Checkout() {
                 {isVietQr ? "Đơn hàng đã được tạo" : "Đặt hàng thành công!"}
               </h1>
               <p className="text-sm text-[#7A7369]">
-                Mã đơn hàng: <span className="font-mono font-bold text-[#332E29]">#{createdOrder.id}</span>
+                Mã đơn hàng: <span className="font-bold text-[#332E29]">#{createdOrder.id}</span>
                 {" • "}
                 Trạng thái: <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E2DACF] text-[#7A7369]">{createdOrder.status}</span>
                 {" • "}
@@ -111,8 +107,7 @@ export default function Checkout() {
 
             {/* VIETQR specific instructions */}
             {showQr && (
-              <div className="p-6 rounded-3xl bg-[#F3EFEB] border border-white/60 text-center space-y-4
-                shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)]">
+              <div className="p-6 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 text-center space-y-4 shadow-[0_4px_14px_rgba(135,125,110,0.05)]">
                 <div className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[#E9E4DB] text-[#849CA9]">
                   Chờ xác nhận thanh toán
                 </div>
@@ -130,7 +125,7 @@ export default function Checkout() {
                       />
                     </div>
                     <p className="text-xs text-[#A39B8F] italic">
-                      Số tiền: <strong className="font-mono text-[#332E29]">{createdOrder.totalAmount?.toLocaleString("vi-VN")}đ</strong>
+                      Số tiền: <strong className="text-[#332E29]">{createdOrder.totalAmount?.toLocaleString("vi-VN")}đ</strong>
                     </p>
                   </div>
                 ) : (
@@ -145,8 +140,7 @@ export default function Checkout() {
 
             {/* COD specific message */}
             {!isVietQr && (
-              <div className="p-5 rounded-3xl bg-[#F3EFEB] border border-white/60 text-center
-                shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)]">
+              <div className="p-5 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 text-center shadow-[0_4px_14px_rgba(135,125,110,0.05)]">
                 <p className="text-sm text-[#7A7369]">
                   Cảm ơn bạn đã đặt hàng tại <strong className="font-serif text-[#332E29]">Min Embroidery</strong>! Chúng tôi sẽ sớm liên hệ qua số điện thoại để xác nhận và giao hàng cho bạn.
                 </p>
@@ -154,8 +148,7 @@ export default function Checkout() {
             )}
 
             {/* Order Details snapshot */}
-            <div className="p-5 rounded-3xl bg-[#EBE7E0] space-y-3 text-sm
-              shadow-[inset_3px_3px_8px_rgba(125,115,100,0.2),_inset_-2px_-2px_6px_rgba(255,255,255,0.7)]">
+            <div className="p-5 rounded-3xl bg-[#ECE8E1]/70 border border-[#D5C9B9]/60 space-y-3 text-sm">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#A39B8F]">Thông tin giao hàng</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#332E29]">
                 <div>
@@ -176,7 +169,7 @@ export default function Checkout() {
                 </div>
                 <div>
                   <span className="text-[#7A7369]">Tổng thanh toán: </span>
-                  <strong className="font-mono text-[#849CA9] text-base">{createdOrder.totalAmount?.toLocaleString("vi-VN")}đ</strong>
+                  <strong className="text-[#849CA9] text-base">{createdOrder.totalAmount?.toLocaleString("vi-VN")}đ</strong>
                 </div>
               </div>
             </div>
@@ -203,7 +196,6 @@ export default function Checkout() {
               </button>
             </div>
 
-          </div>
         </div>
       </div>
     );
@@ -212,12 +204,8 @@ export default function Checkout() {
   // ── EMPTY CART VIEW ──
   if (items.length === 0) {
     return (
-      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[50rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
-        <div className="flex-1 min-h-[50vh] rounded-[3rem] p-[14px] sm:p-[22px]
-          bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
-          shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85)] flex">
-          <div className="w-full h-full bg-[#ECE8E1] rounded-[2.5rem] flex flex-col items-center justify-center gap-5 text-center p-8
-            shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+      <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[50rem] w-full mx-auto animate-fadeIn">
+        <div className="rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-8 text-center shadow-[0_8px_24px_rgba(135,125,110,0.07)] flex flex-col items-center justify-center gap-5">
             <div className="w-20 h-24 rounded-t-[3rem] rounded-b-[1rem] bg-[#E2DACF]
               shadow-[inset_5px_5px_12px_rgba(125,115,100,0.3),_inset_-2px_-2px_6px_rgba(255,255,255,0.8)]
               flex items-center justify-center text-3xl">
@@ -232,7 +220,6 @@ export default function Checkout() {
             >
               Xem sản phẩm
             </button>
-          </div>
         </div>
       </div>
     );
@@ -244,14 +231,10 @@ export default function Checkout() {
   const canSubmitOrder = session.canSubmit(items);
 
   return (
-    <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[90rem] w-full mx-auto flex-1 flex flex-col animate-fadeIn">
-      <div className="flex-1 rounded-[3rem] sm:rounded-[4rem] relative p-[14px] sm:p-[22px]
-        bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9]
-        shadow-[12px_16px_45px_rgba(135,125,110,0.22),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)] flex flex-col">
-        <div className="w-full flex-1 bg-[#ECE8E1] rounded-[2.5rem] sm:rounded-[3rem] relative flex flex-col lg:flex-row gap-8 p-6 sm:p-10
-          shadow-[inset_25px_25px_45px_rgba(125,115,100,0.40),_inset_-4px_-4px_15px_rgba(255,255,255,0.95)]">
+    <div className="pt-28 pb-16 px-3 sm:px-6 lg:px-8 max-w-[90rem] w-full mx-auto animate-fadeIn">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
           {/* ── LEFT COLUMN: Address + Shipping + Payment + Note ── */}
-          <div className="flex-1 flex flex-col gap-6 min-w-0">
+          <div className="flex flex-col gap-6 min-w-0">
             <div className="border-b border-[#DED9D0]/80 pb-4">
               <h1 className="text-2xl sm:text-3xl font-serif text-[#332E29] tracking-wide">Thanh toán đơn hàng</h1>
               <p className="text-xs text-[#A39B8F] mt-1">Hoàn tất các thông tin dưới đây để tiến hành đặt hàng.</p>
@@ -272,8 +255,7 @@ export default function Checkout() {
             )}
 
             {/* SECTION 1: Address Selection */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
-              shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 shadow-[0_4px_14px_rgba(135,125,110,0.05)] space-y-4">
               <div className="flex justify-between items-center">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
                   <MapPinIcon className="text-[#849CA9] flex-shrink-0" /> 1. Địa chỉ nhận hàng
@@ -333,7 +315,7 @@ export default function Checkout() {
                         <div className="flex-1 text-xs sm:text-sm">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-[#332E29]">{addr.customerName}</span>
-                            <span className="text-[#7A7369] font-mono">({addr.phone})</span>
+                            <span className="text-[#7A7369]">({addr.phone})</span>
                             {addr.isDefault && (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#849CA9]/20 text-[#849CA9]">
                                 Mặc định
@@ -350,8 +332,7 @@ export default function Checkout() {
             </div>
 
             {/* SECTION 2: Shipping Method */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
-              shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 shadow-[0_4px_14px_rgba(135,125,110,0.05)] space-y-4">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
                 <TruckIcon className="text-[#849CA9] flex-shrink-0" /> 2. Phương thức vận chuyển
               </h2>
@@ -425,7 +406,7 @@ export default function Checkout() {
                 ) : shippingFee !== null ? (
                   <div className="text-[#7A7369] flex justify-between items-center bg-[#EBE7E0]/50 p-2.5 rounded-xl">
                     <span>Phí vận chuyển ({shippingInfo?.deliveryType || (isExpress ? "Hỏa tốc" : "Tiêu chuẩn")}):</span>
-                    <strong className="font-mono text-[#332E29]">{shippingFee.toLocaleString("vi-VN")}đ</strong>
+                    <strong className="text-[#332E29]">{shippingFee.toLocaleString("vi-VN")}đ</strong>
                   </div>
                 ) : (
                   <p className="text-[#A39B8F] italic">Vui lòng chọn địa chỉ nhận hàng để tính phí vận chuyển.</p>
@@ -434,8 +415,7 @@ export default function Checkout() {
             </div>
 
             {/* SECTION 3: Payment Method */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
-              shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-4">
+            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 shadow-[0_4px_14px_rgba(135,125,110,0.05)] space-y-4">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#7A7369] flex items-center gap-2">
                 <CreditCardIcon className="text-[#849CA9] flex-shrink-0" /> 3. Phương thức thanh toán
               </h2>
@@ -492,8 +472,7 @@ export default function Checkout() {
             </div>
 
             {/* SECTION 4: Customer Note */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-white/60
-              shadow-[6px_6px_15px_rgba(135,125,110,0.12),_-4px_-4px_12px_rgba(255,255,255,0.8)] space-y-2">
+            <div className="p-5 sm:p-6 rounded-3xl bg-[#F3EFEB] border border-[#D5C9B9]/60 shadow-[0_4px_14px_rgba(135,125,110,0.05)] space-y-2">
               <label htmlFor="customerNote" className="text-xs font-bold uppercase tracking-wider text-[#7A7369]">
                 Ghi chú cho đơn hàng (không bắt buộc)
               </label>
@@ -511,9 +490,8 @@ export default function Checkout() {
           </div>
 
           {/* ── RIGHT COLUMN: Order Summary ── */}
-          <div className="w-full lg:w-96 flex-shrink-0">
-            <div className="bg-[#EBE7E0] rounded-3xl p-6 sm:p-8 flex flex-col gap-5 sticky top-28
-              shadow-[8px_8px_20px_rgba(135,125,110,0.2),_-5px_-5px_15px_rgba(255,255,255,0.8),_inset_1px_1px_2px_rgba(255,255,255,0.9)]">
+          <div className="w-full lg:sticky lg:top-28">
+            <div className="bg-[#F3EFEB]/85 rounded-3xl border border-[#D5C9B9]/70 p-6 sm:p-8 flex flex-col gap-5 shadow-[0_8px_24px_rgba(135,125,110,0.07)]">
               <h2 className="text-xs font-bold text-[#A39B8F] uppercase tracking-[0.2em]">Tóm tắt đơn hàng ({items.length})</h2>
 
               {/* Items scroll */}
@@ -530,11 +508,11 @@ export default function Checkout() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-serif text-[#332E29] truncate">{item.productName}</p>
-                      <p className="text-[#A39B8F] font-mono">
+                      <p className="text-[#A39B8F]">
                         {item.quantity} × {item.productPrice?.toLocaleString("vi-VN")}đ
                       </p>
                     </div>
-                    <span className="font-mono font-bold text-[#332E29]">
+                    <span className="font-bold text-[#332E29]">
                       {item.subtotal?.toLocaleString("vi-VN")}đ
                     </span>
                   </div>
@@ -545,11 +523,11 @@ export default function Checkout() {
               <div className="space-y-2.5 pt-2 border-t border-[#DED9D0]">
                 <div className="flex justify-between text-xs text-[#7A7369]">
                   <span>Tạm tính tiền hàng:</span>
-                  <span className="font-mono">{previewSubtotal.toLocaleString("vi-VN")}đ</span>
+                  <span>{previewSubtotal.toLocaleString("vi-VN")}đ</span>
                 </div>
                 <div className="flex justify-between text-xs text-[#7A7369]">
                   <span>Phí vận chuyển ({shippingInfo?.deliveryType || (isExpress ? "Hỏa tốc" : "Tiêu chuẩn")}):</span>
-                  <span className="font-mono">
+                  <span>
                     {loadingShipping
                       ? "Đang tính..."
                       : shippingFee !== null
@@ -562,7 +540,7 @@ export default function Checkout() {
 
                 <div className="flex justify-between items-end">
                   <span className="text-sm font-bold text-[#332E29]">Tổng thanh toán:</span>
-                  <span className="text-2xl font-bold font-mono text-[#849CA9]">
+                  <span className="text-2xl font-bold text-[#849CA9]">
                     {loadingShipping
                       ? "Đang tính..."
                       : `${previewTotal.toLocaleString("vi-VN")}đ`}
@@ -597,7 +575,6 @@ export default function Checkout() {
           </div>
 
         </div>
-      </div>
     </div>
   );
 }

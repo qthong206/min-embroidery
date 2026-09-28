@@ -27,7 +27,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
+    <div className="flex flex-1 items-center justify-center bg-[#EBE7E0] px-4 pb-16 pt-28">
       <AuthCard
         title="Quên mật khẩu"
         subtitle="Nhập địa chỉ email của bạn để nhận mã khôi phục và đặt lại mật khẩu."

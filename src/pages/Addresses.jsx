@@ -339,10 +339,7 @@ export default function Addresses() {
 
   return (
     <AccountCenterShell>
-      <div className="w-full">
-        {/* Page Container */}
-        <div className="w-full bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] rounded-[2.5rem] p-[16px] shadow-[12px_16px_45px_rgba(135,125,110,0.2),_-8px_-8px_24px_rgba(255,255,255,0.85),_inset_2px_2px_3px_rgba(255,255,255,0.9),_inset_-2px_-2px_3px_rgba(100,90,80,0.15)]">
-          <div className="w-full bg-[#ECE8E1] rounded-[2.2rem] p-6 sm:p-8 shadow-[inset_15px_15px_30px_rgba(125,115,100,0.35),_inset_-3px_-3px_12px_rgba(255,255,255,0.9)]">
+      <div className="w-full rounded-3xl border border-[#D5C9B9]/70 bg-[#F3EFEB]/80 p-6 shadow-[0_8px_24px_rgba(135,125,110,0.07)] sm:p-8">
             {/* Header section */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DED9D0]/60">
               <div>
@@ -431,7 +428,7 @@ export default function Addresses() {
                               <span className="font-serif font-bold text-base text-[#332E29]">
                                 {addr.customerName}
                               </span>
-                              <span className="text-xs text-[#7A7369] font-mono">
+                              <span className="text-xs text-[#7A7369]">
                                 ({addr.phone})
                               </span>
                               {isDefault && (
@@ -514,8 +511,6 @@ export default function Addresses() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
       </div>
 
       {/* Add/Edit Modal */}

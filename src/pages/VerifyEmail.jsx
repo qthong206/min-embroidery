@@ -45,7 +45,7 @@ export default function VerifyEmail() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EBE7E0] flex items-center justify-center px-4 pt-28 pb-16">
+    <div className="flex flex-1 items-center justify-center bg-[#EBE7E0] px-4 pb-16 pt-28">
       <AuthCard
         title="Xác minh email"
         subtitle={emailLocked
