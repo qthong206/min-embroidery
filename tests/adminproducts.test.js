@@ -95,6 +95,7 @@ test("3. createProduct sanitizes payload and calls POST /products", async () => 
     isActive: false,
     categoryId: "5",
     sizeOptionId: "2",
+    size: "free text must be ignored",
   });
 
   assert.equal(mockApi.calls.length, 1);
@@ -117,6 +118,7 @@ test("3. createProduct sanitizes payload and calls POST /products", async () => 
   assert.equal(body.isActive, false);
   assert.equal(body.categoryId, 5);
   assert.equal(body.sizeOptionId, 2);
+  assert.equal("size" in body, false);
 });
 
 test("4. updateProduct calls PUT /products/{id} with sanitized payload", async () => {
@@ -243,10 +245,10 @@ test("9. loadProducts handles and normalizes network error", async () => {
   assert.deepEqual(state.products, []);
 });
 
-test("10. loadCategories builds hierarchical category tree", async () => {
+test("10. loadCategories keeps categories flat", async () => {
   const cats = [
-    { id: 1, name: "Tranh thêu", parentId: null },
-    { id: 2, name: "Tranh phong cảnh", parentId: 1 },
+    { id: 1, name: "Tranh thêu" },
+    { id: 2, name: "Thiệp" },
   ];
 
   const session = createAdminProductsSession({
@@ -260,8 +262,22 @@ test("10. loadCategories builds hierarchical category tree", async () => {
 
   const state = session.getSnapshot();
   assert.equal(state.categories.length, 2);
-  assert.equal(state.hierarchicalCategories.length, 2);
-  assert.equal(state.hierarchicalCategories[1].displayName.includes("└─ "), true);
+  assert.deepEqual(state.categories, cats);
+  assert.equal("hierarchicalCategories" in state, false);
+});
+
+test("10b. loadSizeOptions loads sizes for the selected category", async () => {
+  const calls = [];
+  const session = createAdminProductsSession({ adminProductService: createAdminProductService(createMockApi()), adminSizeService: { getSizes: async (categoryId) => { calls.push(categoryId); return [{ id: 8, name: "20 × 30 cm", categoryId: 2 }]; } } });
+  await session.loadSizeOptions(2);
+  assert.deepEqual(calls, [2]);
+  assert.equal(session.getSnapshot().sizeOptions[0].categoryId, 2);
+});
+
+test("10c. clearing category invalidates loaded size options", async () => {
+  const session = createAdminProductsSession({ adminProductService: createAdminProductService(createMockApi()), adminSizeService: { getSizes: async () => [{ id: 8, name: "20 × 30 cm" }] } });
+  await session.loadSizeOptions(2); await session.loadSizeOptions("");
+  assert.deepEqual(session.getSnapshot().sizeOptions, []);
 });
 
 test("11. openCreate and closeModal manage modal state", () => {

@@ -3,7 +3,6 @@ import RequireAuth from "./components/RequireAuth";
 import RequireAdmin from "./components/RequireAdmin";
 import StorefrontLayout from "./components/StorefrontLayout";
 import AdminLayout from "./pages/admin/AdminLayout";
-import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import Home from "./pages/Home";
 import ProductList from "./pages/ProductList";
 import ProductDetail from "./pages/ProductDetail";
@@ -20,6 +19,7 @@ import Addresses from "./pages/Addresses";
 import AdminOrders from "./pages/AdminOrders";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminCategories from "./pages/admin/AdminCategories";
+import AdminSizes from "./pages/admin/AdminSizes";
 import AdminCustomers from "./pages/admin/AdminCustomers";
 import AdminExpenses from "./pages/admin/AdminExpenses";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -55,16 +55,7 @@ function App() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="categories" element={<AdminCategories />} />
-          <Route
-            path="sizes"
-            element={
-              <AdminPlaceholder
-                title="Kích thước"
-                description="Quản lý các nhóm kích cỡ tiêu chuẩn cho sản phẩm thêu tay."
-                icon="sizes"
-              />
-            }
-          />
+          <Route path="sizes" element={<AdminSizes />} />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="expenses" element={<AdminExpenses />} />
           <Route path="dashboard" element={<AdminDashboard />} />

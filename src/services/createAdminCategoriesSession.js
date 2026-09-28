@@ -1,5 +1,3 @@
-import { buildCategoryTree } from "./categoryTreeHelper.js";
-
 export function createAdminCategoriesSession({
   adminCategoryService,
   normalizeError = (err) => ({
@@ -11,7 +9,6 @@ export function createAdminCategoriesSession({
 
   let state = {
     categories: [],
-    hierarchicalCategories: [],
     loading: false,
     error: null,
     isModalOpen: false,
@@ -48,10 +45,8 @@ export function createAdminCategoriesSession({
         return; // Stale request, discard
       }
       const categories = Array.isArray(data) ? data : [];
-      const hierarchicalCategories = buildCategoryTree(categories);
       publish({
         categories,
-        hierarchicalCategories,
         loading: false,
         error: null,
       });
@@ -105,11 +100,22 @@ export function createAdminCategoriesSession({
       return;
     }
 
+    if (formData?.trongLuongMacDinh === "" || formData?.trongLuongMacDinh == null) {
+      publish({ saveError: "Khối lượng mặc định không được để trống." });
+      return;
+    }
+    const defaultWeight = Number(formData.trongLuongMacDinh);
+    if (!Number.isInteger(defaultWeight) || defaultWeight <= 0) {
+      publish({ saveError: "Khối lượng mặc định phải là số nguyên dương." });
+      return;
+    }
+
     publish({ saving: true, saveError: null, successMessage: null });
 
     const payload = {
       ...formData,
       name: trimmedName,
+      trongLuongMacDinh: defaultWeight,
     };
 
     try {

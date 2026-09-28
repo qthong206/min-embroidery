@@ -11,7 +11,6 @@ export function createAdminProductService(apiClient) {
         : [],
       videoUrl: typeof data?.videoUrl === "string" ? data.videoUrl.trim() : "",
       price: data?.price != null && !isNaN(Number(data.price)) ? Number(data.price) : 0,
-      size: typeof data?.size === "string" ? data.size.trim() : "",
       categoryId: data?.categoryId != null && data.categoryId !== "" ? Number(data.categoryId) : null,
       sizeOptionId: data?.sizeOptionId != null && data.sizeOptionId !== "" ? Number(data.sizeOptionId) : null,
       stock: data?.stock != null && !isNaN(Number(data.stock)) ? Number(data.stock) : 0,

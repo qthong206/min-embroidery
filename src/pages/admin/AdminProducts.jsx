@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { adminProductApi } from "../../services/adminProductApi.js";
 import { adminCategoryApi } from "../../services/adminCategoryApi.js";
+import { adminSizeApi } from "../../services/adminSizeApi.js";
 import { apiError } from "../../services/apiError.js";
 import { createAdminProductsSession } from "../../services/createAdminProductsSession.js";
 import { AlertCircleIcon, CheckIcon, CloseIcon, ProductIcon } from "../../components/CustomerIcon.jsx";
+import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
+import { Link } from "react-router-dom";
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
@@ -41,7 +44,7 @@ const emptyForm = {
   trongLuongRieng: "",
   enableDiscount: false,
   discountPercent: 0,
-  size: "",
+  sizeOptionId: "",
   completionTime: "",
   mainImage: "",
   subImagesText: "",
@@ -59,7 +62,9 @@ export default function AdminProducts() {
   const [state, setState] = useState({
     products: [],
     categories: [],
-    hierarchicalCategories: [],
+    sizeOptions: [],
+    sizesLoading: false,
+    sizeError: null,
     loading: true,
     error: null,
     isModalOpen: false,
@@ -82,6 +87,7 @@ export default function AdminProducts() {
     const session = createAdminProductsSession({
       adminProductService: adminProductApi,
       adminCategoryService: adminCategoryApi,
+      adminSizeService: adminSizeApi,
       normalizeError: apiError,
     });
     sessionRef.current = session;
@@ -98,7 +104,10 @@ export default function AdminProducts() {
 
   const {
     products,
-    hierarchicalCategories,
+    categories,
+    sizeOptions,
+    sizesLoading,
+    sizeError,
     loading,
     error,
     isModalOpen,
@@ -127,7 +136,7 @@ export default function AdminProducts() {
       trongLuongRieng: p.trongLuongRieng != null ? String(p.trongLuongRieng) : "",
       enableDiscount: Boolean(p.enableDiscount),
       discountPercent: p.discountPercent || 0,
-      size: p.size || "",
+      sizeOptionId: p.sizeOptionId != null ? String(p.sizeOptionId) : "",
       completionTime: p.completionTime || "",
       mainImage: p.mainImage || "",
       subImagesText: subText,
@@ -139,6 +148,12 @@ export default function AdminProducts() {
       isActive: p.isActive !== undefined ? Boolean(p.isActive) : true,
     });
     sessionRef.current?.openEdit(p);
+    sessionRef.current?.loadSizeOptions(p.categoryId);
+  };
+
+  const handleCategoryChange = (categoryId) => {
+    setForm((current) => ({ ...current, categoryId, sizeOptionId: "" }));
+    sessionRef.current?.loadSizeOptions(categoryId);
   };
 
   const handleCloseModal = () => {
@@ -161,7 +176,7 @@ export default function AdminProducts() {
       trongLuongRieng: form.trongLuongRieng ? Number(form.trongLuongRieng) : null,
       enableDiscount: Boolean(form.enableDiscount),
       discountPercent: Number(form.discountPercent || 0),
-      size: form.size,
+      sizeOptionId: form.sizeOptionId ? Number(form.sizeOptionId) : null,
       completionTime: form.completionTime,
       mainImage: form.mainImage,
       subImages,
@@ -285,9 +300,9 @@ export default function AdminProducts() {
               className={`${inputCls} appearance-none pr-10 min-w-[200px] cursor-pointer font-medium text-xs bg-[#E2DACF]`}
             >
               <option value="all">TẤT CẢ DANH MỤC</option>
-              {hierarchicalCategories.map((c) => (
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.displayName}
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -627,19 +642,17 @@ export default function AdminProducts() {
 
       {/* ── CREATE / EDIT MODAL ── */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-[#332E29]/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-[#F3EFEB] w-full max-w-3xl rounded-[2.5rem] p-6 sm:p-8 max-h-[90vh] overflow-y-auto shadow-[20px_20px_60px_rgba(0,0,0,0.2)] border border-white/60">
+        <AdminModal
+          onClose={handleCloseModal}
+          closeOnBackdrop={!saving}
+          ariaLabelledby="product-form-title"
+          panelClassName="max-w-3xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
+        >
             <div className="flex justify-between items-center border-b border-[#DED9D0]/70 pb-4 mb-6">
-              <h3 className="text-xl font-serif font-bold text-[#332E29]">
+              <h3 id="product-form-title" className="text-xl font-serif font-bold text-[#332E29]">
                 {isEdit ? "Hiệu chỉnh thông số tác phẩm" : "Tạo mới hồ sơ tác phẩm"}
               </h3>
-              <button
-                type="button"
-                onClick={handleCloseModal}
-                className="text-[#A39B8F] hover:text-[#332E29] text-xl font-bold px-2 py-1 cursor-pointer"
-              >
-                ✕
-              </button>
+              <AdminModalCloseButton onClick={handleCloseModal} disabled={saving} />
             </div>
 
             {saveError && (
@@ -668,13 +681,13 @@ export default function AdminProducts() {
                   <div className="relative">
                     <select
                       value={form.categoryId}
-                      onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                      onChange={(e) => handleCategoryChange(e.target.value)}
                       className={`${inputCls} appearance-none pr-10 cursor-pointer`}
                     >
                       <option value="">— Chưa phân loại —</option>
-                      {hierarchicalCategories.map((c) => (
+                      {categories.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.displayName}
+                          {c.name}
                         </option>
                       ))}
                     </select>
@@ -766,14 +779,33 @@ export default function AdminProducts() {
 
               {/* Kích thước & Thời gian hoàn thiện */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InputField label="Kích thước" hint="VD: 16 cm, 21 cm, M, L...">
-                  <input
-                    type="text"
-                    placeholder="VD: 16 cm"
-                    value={form.size}
-                    onChange={(e) => setForm({ ...form, size: e.target.value })}
-                    className={inputCls}
-                  />
+                <InputField label="Kích thước">
+                  <div className="relative">
+                    <select
+                      value={form.sizeOptionId}
+                      onChange={(e) => setForm({ ...form, sizeOptionId: e.target.value })}
+                      disabled={!form.categoryId || sizesLoading || sizeOptions.length === 0}
+                      className={`${inputCls} appearance-none pr-10 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60`}
+                    >
+                      <option value="">
+                        {!form.categoryId
+                          ? "Chọn danh mục trước"
+                          : sizesLoading
+                            ? "Đang tải kích thước..."
+                            : sizeOptions.length === 0
+                              ? "Chưa có kích thước"
+                              : "— Chọn kích thước —"}
+                      </option>
+                      {sizeOptions.map((size) => <option key={size.id} value={size.id}>{size.name}</option>)}
+                    </select>
+                    <ChevronDownIcon />
+                  </div>
+                  {form.categoryId && !sizesLoading && sizeOptions.length === 0 && !sizeError && (
+                    <p className="mt-1.5 text-xs text-[#7A7369]">
+                      Chưa có kích thước cho danh mục này. <Link to="/admin/sizes" className="font-bold text-[#849CA9] hover:underline">Quản lý Kích thước</Link>
+                    </p>
+                  )}
+                  {sizeError && <p className="mt-1.5 text-xs text-rose-700">{sizeError}</p>}
                 </InputField>
 
                 <InputField
@@ -919,17 +951,23 @@ export default function AdminProducts() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AdminModal>
       )}
 
       {/* ── DELETE CONFIRMATION MODAL ── */}
       {deletingProduct && (
-        <div className="fixed inset-0 bg-[#332E29]/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-[#F3EFEB] w-full max-w-md rounded-[2.5rem] p-6 sm:p-8 shadow-[20px_20px_60px_rgba(0,0,0,0.2)] border border-white/60">
+        <AdminModal
+          onClose={handleCloseDelete}
+          closeOnBackdrop={deletingId == null}
+          ariaLabelledby="product-delete-title"
+          panelClassName="max-w-md p-6 sm:p-8"
+        >
+            <div className="mb-3 flex justify-end">
+              <AdminModalCloseButton onClick={handleCloseDelete} disabled={deletingId != null} />
+            </div>
             <div className="text-center space-y-3">
               <AlertCircleIcon size={36} className="mx-auto text-[#D48A7A]" />
-              <h3 className="text-lg font-serif font-bold text-[#332E29]">
+              <h3 id="product-delete-title" className="text-lg font-serif font-bold text-[#332E29]">
                 Xác nhận xóa sản phẩm
               </h3>
               <p className="text-xs text-[#7A7369] leading-relaxed">
@@ -970,8 +1008,7 @@ export default function AdminProducts() {
                 {deletingId != null ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
-          </div>
-        </div>
+        </AdminModal>
       )}
     </div>
   );

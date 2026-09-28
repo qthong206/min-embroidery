@@ -14,14 +14,11 @@ export function createAdminCategoryService(apiClient) {
       const payload = {
         name: typeof data?.name === "string" ? data.name.trim() : "",
         description: typeof data?.description === "string" ? data.description.trim() : "",
-        productType: data?.productType ? String(data.productType).trim() : null,
         trongLuongMacDinh:
-          data?.trongLuongMacDinh != null && !isNaN(Number(data.trongLuongMacDinh))
+          data?.trongLuongMacDinh !== "" && data?.trongLuongMacDinh != null && !isNaN(Number(data.trongLuongMacDinh))
             ? Number(data.trongLuongMacDinh)
-            : 500,
+            : null,
         isNew: Boolean(data?.isNew),
-        parentId:
-          data?.parentId != null && data.parentId !== "" ? Number(data.parentId) : null,
       };
       const response = await apiClient.post("/categories", payload);
       return response.data;
@@ -31,14 +28,11 @@ export function createAdminCategoryService(apiClient) {
       const payload = {
         name: typeof data?.name === "string" ? data.name.trim() : "",
         description: typeof data?.description === "string" ? data.description.trim() : "",
-        productType: data?.productType ? String(data.productType).trim() : null,
         trongLuongMacDinh:
-          data?.trongLuongMacDinh != null && !isNaN(Number(data.trongLuongMacDinh))
+          data?.trongLuongMacDinh !== "" && data?.trongLuongMacDinh != null && !isNaN(Number(data.trongLuongMacDinh))
             ? Number(data.trongLuongMacDinh)
-            : 500,
+            : null,
         isNew: Boolean(data?.isNew),
-        parentId:
-          data?.parentId != null && data.parentId !== "" ? Number(data.parentId) : null,
       };
       const response = await apiClient.put(`/categories/${id}`, payload);
       return response.data;

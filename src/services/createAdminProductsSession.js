@@ -1,19 +1,21 @@
-import { buildCategoryTree } from "./categoryTreeHelper.js";
-
 export function createAdminProductsSession({
   adminProductService,
   adminCategoryService,
+  adminSizeService,
   normalizeError = (err) => ({
     message: err?.message || "Lỗi hệ thống",
     code: err?.response?.data?.code,
   }),
 }) {
   let listRequestId = 0;
+  let sizeRequestId = 0;
 
   let state = {
     products: [],
     categories: [],
-    hierarchicalCategories: [],
+    sizeOptions: [],
+    sizesLoading: false,
+    sizeError: null,
     loading: false,
     error: null,
     isModalOpen: false,
@@ -74,13 +76,35 @@ export function createAdminProductsSession({
     try {
       const data = await adminCategoryService.getCategories();
       const categories = Array.isArray(data) ? data : [];
-      const hierarchicalCategories = buildCategoryTree(categories);
-      publish({
-        categories,
-        hierarchicalCategories,
-      });
+      publish({ categories });
     } catch {
       // Non-critical, ignore or keep existing
+    }
+  }
+
+  async function loadSizeOptions(categoryId) {
+    const currentRequestId = ++sizeRequestId;
+    if (!categoryId || !adminSizeService) {
+      publish({ sizeOptions: [], sizesLoading: false, sizeError: null });
+      return;
+    }
+    publish({ sizeOptions: [], sizesLoading: true, sizeError: null });
+    try {
+      const data = await adminSizeService.getSizes(categoryId);
+      if (currentRequestId !== sizeRequestId) return;
+      publish({
+        sizeOptions: Array.isArray(data) ? data : [],
+        sizesLoading: false,
+        sizeError: null,
+      });
+    } catch (err) {
+      if (currentRequestId !== sizeRequestId) return;
+      const parsed = normalizeError(err);
+      publish({
+        sizeOptions: [],
+        sizesLoading: false,
+        sizeError: parsed.message || "Không thể tải danh sách kích thước.",
+      });
     }
   }
 
@@ -91,6 +115,8 @@ export function createAdminProductsSession({
       editingProduct: null,
       saveError: null,
       successMessage: null,
+      sizeOptions: [],
+      sizeError: null,
     });
   }
 
@@ -110,6 +136,9 @@ export function createAdminProductsSession({
       isEdit: false,
       editingProduct: null,
       saveError: null,
+      sizeOptions: [],
+      sizesLoading: false,
+      sizeError: null,
     });
   }
 
@@ -273,6 +302,7 @@ export function createAdminProductsSession({
     subscribe,
     loadProducts,
     loadCategories,
+    loadSizeOptions,
     openCreate,
     openEdit,
     closeModal,

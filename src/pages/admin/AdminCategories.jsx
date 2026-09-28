@@ -2,69 +2,17 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { adminCategoryApi } from "../../services/adminCategoryApi.js";
 import { apiError } from "../../services/apiError.js";
 import { createAdminCategoriesSession } from "../../services/createAdminCategoriesSession.js";
-import { getDescendantIds } from "../../services/categoryTreeHelper.js";
 import { AlertCircleIcon, CheckIcon, CloseIcon, EditIcon, SparklesIcon, TagIcon, TrashIcon } from "../../components/CustomerIcon.jsx";
-
-const PRODUCT_TYPES = [
-  { value: "", label: "— Kế thừa / Không có size cố định —" },
-  { value: "TRANH", label: "TRANH — 9, 13, 16, 21 cm" },
-  { value: "DONG_HO", label: "ĐỒNG HỒ — 13, 16, 21 cm" },
-  { value: "THIEP", label: "THIỆP — 7, 9, 11 cm" },
-  { value: "BOOKMARK", label: "BOOKMARK — 5x12 cm" },
-  { value: "KEP", label: "KẸP TÓC — 6, 7 cm" },
-];
+import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
-
-function ChevronDownIcon() {
-  return (
-    <svg
-      className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none w-4 h-4 text-[#849CA9]"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2.5}
-        d="M19 9l-7 7-7-7"
-      />
-    </svg>
-  );
-}
-
-function ProductTypeBadge({ type }) {
-  if (!type) {
-    return <span className="text-[#A39B8F] text-[11px] italic">Kế thừa</span>;
-  }
-  const colors = {
-    TRANH: "bg-[#849CA9]/20 text-[#3A606E] border border-[#849CA9]/30",
-    DONG_HO: "bg-[#A39B8F]/20 text-[#544B43] border border-[#A39B8F]/30",
-    THIEP: "bg-[#D48A7A]/20 text-[#8E4738] border border-[#D48A7A]/30",
-    BOOKMARK: "bg-[#7A9B84]/20 text-[#31563B] border border-[#7A9B84]/30",
-    KEP: "bg-[#9B849A]/20 text-[#593E58] border border-[#9B849A]/30",
-  };
-  const label =
-    PRODUCT_TYPES.find((t) => t.value === type)?.label.split("—")[0].trim() || type;
-  return (
-    <span
-      className={`text-[10px] font-bold px-2 py-0.5 rounded-lg tracking-wider ${
-        colors[type] || "bg-[#EBE7E0] text-[#7A7369]"
-      }`}
-    >
-      {label}
-    </span>
-  );
-}
 
 export default function AdminCategories() {
   const sessionRef = useRef(null);
 
   const [state, setState] = useState({
     categories: [],
-    hierarchicalCategories: [],
     loading: true,
     error: null,
     isModalOpen: false,
@@ -80,9 +28,7 @@ export default function AdminCategories() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    parentId: "",
-    productType: "",
-    trongLuongMacDinh: 500,
+    trongLuongMacDinh: "500",
     isNew: false,
   });
 
@@ -107,30 +53,20 @@ export default function AdminCategories() {
     };
   }, []);
 
-  const excludedParentIds = useMemo(() => {
-    if (!state.isEdit || !state.editingCategory?.id) return new Set();
-    const currentId = Number(state.editingCategory.id);
-    const descendants = getDescendantIds(currentId, state.categories);
-    descendants.add(currentId);
-    return descendants;
-  }, [state.isEdit, state.editingCategory, state.categories]);
-
   const filteredCategories = useMemo(() => {
-    if (!searchTerm.trim()) return state.hierarchicalCategories;
+    if (!searchTerm.trim()) return state.categories;
     const term = searchTerm.trim().toLowerCase();
-    return state.hierarchicalCategories.filter((c) =>
+    return state.categories.filter((c) =>
       c.name.toLowerCase().includes(term) ||
       (c.description && c.description.toLowerCase().includes(term))
     );
-  }, [state.hierarchicalCategories, searchTerm]);
+  }, [state.categories, searchTerm]);
 
   const handleOpenAdd = () => {
     setFormData({
       name: "",
       description: "",
-      parentId: "",
-      productType: "",
-      trongLuongMacDinh: 500,
+      trongLuongMacDinh: "500",
       isNew: false,
     });
     sessionRef.current?.openCreate();
@@ -140,9 +76,7 @@ export default function AdminCategories() {
     setFormData({
       name: cat.name || "",
       description: cat.description || "",
-      parentId: cat.parentId != null ? String(cat.parentId) : "",
-      productType: cat.productType || "",
-      trongLuongMacDinh: cat.trongLuongMacDinh != null ? cat.trongLuongMacDinh : 500,
+      trongLuongMacDinh: cat.trongLuongMacDinh != null ? String(cat.trongLuongMacDinh) : "500",
       isNew: Boolean(cat.isNew),
     });
     sessionRef.current?.openEdit(cat);
@@ -196,11 +130,11 @@ export default function AdminCategories() {
           <div className="flex items-center gap-3">
             <TagIcon size={24} className="text-[#849CA9]" />
             <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
-              Cấu trúc Danh mục
+              Danh mục
             </h1>
           </div>
           <p className="text-sm text-[#7A7369] mt-1">
-            Thiết lập danh mục sản phẩm, phân tầng cha / con và phân loại kích thước
+            Quản lý các danh mục sản phẩm độc lập
           </p>
         </div>
 
@@ -274,7 +208,7 @@ export default function AdminCategories() {
       {/* ── CATEGORY TABLE / LIST ── */}
       {loading ? (
         <div className="text-center text-[#A39B8F] py-20 italic font-serif">
-          Đang tải cấu trúc cây danh mục...
+          Đang tải danh sách danh mục...
         </div>
       ) : error ? (
         <div className="p-8 text-center bg-[#F3EFEB] rounded-3xl border border-[#DED9D0] text-rose-700">
@@ -288,15 +222,14 @@ export default function AdminCategories() {
           </button>
         </div>
       ) : (
-        <div className="bg-[#EBE7E0] rounded-[2rem] shadow-[6px_6px_15px_rgba(135,125,110,0.15)] overflow-hidden border border-white/40">
-          <div className="grid grid-cols-[3fr_2fr_1.5fr_1fr_auto] bg-[#849CA9] text-white text-xs font-bold uppercase tracking-wider px-6 py-3.5">
+        <div className="bg-[#EBE7E0] rounded-[2rem] shadow-[6px_6px_15px_rgba(135,125,110,0.15)] overflow-x-auto border border-white/40">
+          <div className="min-w-[640px] grid grid-cols-[3fr_2fr_1fr_auto] bg-[#849CA9] text-white text-xs font-bold uppercase tracking-wider px-6 py-3.5">
             <div>Tên phân loại</div>
             <div>Mô tả</div>
-            <div>Loại size</div>
             <div>Khối lượng (g)</div>
             <div className="text-right pr-2">Thao tác</div>
           </div>
-          <div className="divide-y divide-[#DED9D0]/60">
+          <div className="min-w-[640px] divide-y divide-[#DED9D0]/60">
             {filteredCategories.length === 0 ? (
               <div className="text-center py-12 text-sm italic text-[#A39B8F]">
                 {searchTerm
@@ -307,12 +240,10 @@ export default function AdminCategories() {
               filteredCategories.map((c) => (
                 <div
                   key={c.id}
-                  className={`grid grid-cols-[3fr_2fr_1.5fr_1fr_auto] gap-4 items-center px-6 py-3.5 text-sm transition-colors hover:bg-[#E4DFD6]/60 ${
-                    c.level === 0 ? "font-semibold text-[#332E29]" : "text-[#5C544A]"
-                  }`}
+                  className="grid grid-cols-[3fr_2fr_1fr_auto] gap-4 items-center px-6 py-3.5 text-sm font-semibold text-[#332E29] transition-colors hover:bg-[#E4DFD6]/60"
                 >
                   <div className="font-serif tracking-wide flex items-center gap-1.5 truncate pr-2">
-                    <span className="truncate">{c.displayName}</span>
+                    <span className="truncate">{c.name}</span>
                     {c.isNew && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 flex-shrink-0">
                         Mới
@@ -321,9 +252,6 @@ export default function AdminCategories() {
                   </div>
                   <div className="text-xs text-[#A39B8F] truncate pr-4">
                     {c.description || "—"}
-                  </div>
-                  <div>
-                    <ProductTypeBadge type={c.productType} />
                   </div>
                   <div className="text-xs text-[#7A7369] font-mono">
                     {c.trongLuongMacDinh != null ? `${c.trongLuongMacDinh}g` : "500g"}
@@ -354,12 +282,19 @@ export default function AdminCategories() {
 
       {/* ── CREATE / EDIT MODAL ── */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-[#332E29]/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-[#F3EFEB] w-full max-w-lg rounded-[2.5rem] p-6 sm:p-8 shadow-2xl border border-white/60 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-xl font-serif font-bold text-[#332E29] mb-5 pb-3 border-b border-[#DED9D0]/60 flex items-center gap-2">
-              {isEdit ? <EditIcon size={20} className="text-[#849CA9]" /> : <SparklesIcon size={20} className="text-[#849CA9]" />}
-              <span>{isEdit ? "Cập nhật danh mục" : "Tạo danh mục phân loại mới"}</span>
-            </h3>
+        <AdminModal
+          onClose={handleCloseModal}
+          closeOnBackdrop={!saving}
+          ariaLabelledby="category-form-title"
+          panelClassName="max-w-lg max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
+        >
+            <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#DED9D0]/60 pb-3">
+              <h3 id="category-form-title" className="flex items-center gap-2 text-xl font-serif font-bold text-[#332E29]">
+                {isEdit ? <EditIcon size={20} className="text-[#849CA9]" /> : <SparklesIcon size={20} className="text-[#849CA9]" />}
+                <span>{isEdit ? "Cập nhật danh mục" : "Tạo danh mục phân loại mới"}</span>
+              </h3>
+              <AdminModalCloseButton onClick={handleCloseModal} disabled={saving} />
+            </div>
 
             {saveError && (
               <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -367,7 +302,7 @@ export default function AdminCategories() {
               </div>
             )}
 
-            <form onSubmit={handleFormSubmit} className="space-y-4">
+            <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1.5">
                   Tên danh mục *
@@ -383,77 +318,23 @@ export default function AdminCategories() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1.5">
-                  Thuộc danh mục cha
-                </label>
-                <div className="relative">
-                  <select
-                    value={formData.parentId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, parentId: e.target.value })
-                    }
-                    className={`${inputCls} appearance-none pr-10 cursor-pointer`}
-                  >
-                    <option value="">[Là danh mục gốc lớn nhất]</option>
-                    {state.hierarchicalCategories
-                      .filter((c) => !excludedParentIds.has(Number(c.id)))
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.displayName}
-                        </option>
-                      ))}
-                  </select>
-                  <ChevronDownIcon />
-                </div>
-                {isEdit && (
-                  <p className="text-[10px] text-[#A39B8F] mt-1 pl-1">
-                    * Không thể chọn chính danh mục này hoặc danh mục con của nó làm danh mục cha.
-                  </p>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1.5">
-                    Loại size áp dụng
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={formData.productType}
-                      onChange={(e) =>
-                        setFormData({ ...formData, productType: e.target.value })
-                      }
-                      className={`${inputCls} appearance-none pr-10 cursor-pointer`}
-                    >
-                      {PRODUCT_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDownIcon />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1.5">
-                    Khối lượng mặc định (gram)
+                    Khối lượng mặc định (gram) *
                   </label>
                   <input
                     type="number"
                     min="1"
-                    step="10"
+                    step="1"
                     value={formData.trongLuongMacDinh}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        trongLuongMacDinh: e.target.value ? Number(e.target.value) : 500,
+                        trongLuongMacDinh: e.target.value,
                       })
                     }
                     placeholder="500"
                     className={inputCls}
                   />
-                </div>
               </div>
 
               <div>
@@ -506,18 +387,27 @@ export default function AdminCategories() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </AdminModal>
       )}
 
       {/* ── DELETE CONFIRMATION MODAL ── */}
       {deleteModalTarget && (
-        <div className="fixed inset-0 bg-[#332E29]/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
-          <div className="bg-[#F3EFEB] w-full max-w-md rounded-[2.5rem] p-6 sm:p-8 shadow-2xl border border-white/60">
-            <h3 className="text-lg font-serif font-bold text-[#332E29] mb-3 flex items-center gap-2">
-              <TrashIcon size={20} className="text-[#D48A7A]" />
-              <span>Xác nhận xóa danh mục</span>
-            </h3>
+        <AdminModal
+          onClose={handleCloseDeleteModal}
+          closeOnBackdrop={deletingId !== deleteModalTarget.id}
+          ariaLabelledby="category-delete-title"
+          panelClassName="max-w-md p-6 sm:p-8"
+        >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <h3 id="category-delete-title" className="flex items-center gap-2 text-lg font-serif font-bold text-[#332E29]">
+                <TrashIcon size={20} className="text-[#D48A7A]" />
+                <span>Xác nhận xóa danh mục</span>
+              </h3>
+              <AdminModalCloseButton
+                onClick={handleCloseDeleteModal}
+                disabled={deletingId === deleteModalTarget.id}
+              />
+            </div>
 
             <p className="text-xs text-[#7A7369] leading-relaxed mb-4">
               Bạn có chắc chắn muốn xóa danh mục{" "}
@@ -528,7 +418,7 @@ export default function AdminCategories() {
             </p>
 
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] mb-5">
-              Lưu ý: Hệ thống sẽ từ chối xóa nếu danh mục đang chứa sản phẩm hoặc có danh mục con trực thuộc.
+              Lưu ý: Hệ thống sẽ từ chối xóa nếu danh mục đang chứa sản phẩm hoặc kích thước.
             </div>
 
             {deleteError && (
@@ -554,8 +444,7 @@ export default function AdminCategories() {
                 {deletingId === deleteModalTarget.id ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
-          </div>
-        </div>
+        </AdminModal>
       )}
     </div>
   );

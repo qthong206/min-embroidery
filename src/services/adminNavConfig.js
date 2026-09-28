@@ -33,8 +33,8 @@ export const ADMIN_NAV_ITEMS = [
     path: "/admin/sizes",
     label: "Kích thước",
     icon: "sizes",
-    description: "Cấu hình kích cỡ tiêu chuẩn",
-    implemented: false,
+    description: "Quản lý kích thước theo danh mục",
+    implemented: true,
   },
   {
     path: "/admin/customers",
