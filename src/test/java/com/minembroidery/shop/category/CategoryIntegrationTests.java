@@ -7,6 +7,7 @@ import com.minembroidery.shop.entity.Product;
 import com.minembroidery.shop.entity.User;
 import com.minembroidery.shop.repository.CategoryRepository;
 import com.minembroidery.shop.repository.ProductRepository;
+import com.minembroidery.shop.repository.SizeOptionRepository;
 import com.minembroidery.shop.repository.UserRepository;
 import com.minembroidery.shop.security.MvpJwtService;
 import com.minembroidery.shop.service.GhtkService;
@@ -47,6 +48,7 @@ class CategoryIntegrationTests {
     @Autowired UserRepository userRepository;
     @Autowired CategoryRepository categoryRepository;
     @Autowired ProductRepository productRepository;
+    @Autowired SizeOptionRepository sizeOptionRepository;
     @Autowired MvpJwtService jwt;
     @Autowired ObjectMapper json;
 
@@ -58,6 +60,7 @@ class CategoryIntegrationTests {
     @BeforeEach
     void setUp() {
         productRepository.deleteAll();
+        sizeOptionRepository.deleteAll();
         categoryRepository.deleteAll();
         userRepository.deleteAll();
 
@@ -108,6 +111,7 @@ class CategoryIntegrationTests {
     void test3_userWriteForbidden() throws Exception {
         CategoryRequest req = new CategoryRequest();
         req.setName("Đồng hồ");
+        req.setTrongLuongMacDinh(500);
 
         mvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + tokenUser)
@@ -121,6 +125,7 @@ class CategoryIntegrationTests {
     void test4_anonymousWriteUnauthorized() throws Exception {
         CategoryRequest req = new CategoryRequest();
         req.setName("Đồng hồ");
+        req.setTrongLuongMacDinh(500);
 
         mvc.perform(post("/api/categories")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -134,8 +139,7 @@ class CategoryIntegrationTests {
         CategoryRequest req = new CategoryRequest();
         req.setName("  Đồng hồ thêu  ");
         req.setDescription("Đồng hồ khung tròn thủ công");
-        req.setProductType("DONG_HO");
-        req.setTrongLuongMacDinh(600);
+        req.setTrongLuongMacDinh(504);
         req.setIsNew(true);
 
         mvc.perform(post("/api/categories")
@@ -146,18 +150,25 @@ class CategoryIntegrationTests {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value("Đồng hồ thêu"))
                 .andExpect(jsonPath("$.description").value("Đồng hồ khung tròn thủ công"))
-                .andExpect(jsonPath("$.productType").value("DONG_HO"))
-                .andExpect(jsonPath("$.trongLuongMacDinh").value(600))
-                .andExpect(jsonPath("$.isNew").value(true));
+                .andExpect(jsonPath("$.productType").doesNotExist())
+                .andExpect(jsonPath("$.trongLuongMacDinh").value(504))
+                .andExpect(jsonPath("$.isNew").value(true))
+                .andExpect(jsonPath("$.parentId").doesNotExist())
+                .andExpect(jsonPath("$.parentName").doesNotExist());
 
         assertThat(categoryRepository.findAll()).hasSize(1);
         assertThat(categoryRepository.findAll().get(0).getName()).isEqualTo("Đồng hồ thêu");
+        Long id = categoryRepository.findAll().get(0).getId();
+        mvc.perform(get("/api/categories/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trongLuongMacDinh").value(504));
     }
 
     @Test
     void test6_blankNameRejected() throws Exception {
         CategoryRequest req = new CategoryRequest();
         req.setName("    ");
+        req.setTrongLuongMacDinh(500);
 
         mvc.perform(post("/api/categories")
                         .header("Authorization", "Bearer " + tokenAdmin)
@@ -176,6 +187,7 @@ class CategoryIntegrationTests {
         CategoryRequest req = new CategoryRequest();
         req.setName("Tên mới");
         req.setDescription("Mô tả mới");
+        req.setTrongLuongMacDinh(300);
 
         mvc.perform(put("/api/categories/" + c.getId())
                         .header("Authorization", "Bearer " + tokenAdmin)
@@ -183,16 +195,19 @@ class CategoryIntegrationTests {
                         .content(json.writeValueAsString(req)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Tên mới"))
-                .andExpect(jsonPath("$.description").value("Mô tả mới"));
+                .andExpect(jsonPath("$.description").value("Mô tả mới"))
+                .andExpect(jsonPath("$.trongLuongMacDinh").value(300));
 
         Category updated = categoryRepository.findById(c.getId()).orElseThrow();
         assertThat(updated.getName()).isEqualTo("Tên mới");
+        assertThat(updated.getTrongLuongMacDinh()).isEqualTo(300);
     }
 
     @Test
     void test8_nonexistentUpdateStableError() throws Exception {
         CategoryRequest req = new CategoryRequest();
         req.setName("Tên danh mục");
+        req.setTrongLuongMacDinh(500);
 
         mvc.perform(put("/api/categories/999999")
                         .header("Authorization", "Bearer " + tokenAdmin)
@@ -200,6 +215,43 @@ class CategoryIntegrationTests {
                         .content(json.writeValueAsString(req)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
+    }
+
+    @Test
+    void defaultWeightAcceptsOneGramAndPersistsAfterReload() throws Exception {
+        CategoryRequest req = new CategoryRequest();
+        req.setName("Danh mục nhẹ");
+        req.setTrongLuongMacDinh(1);
+
+        String response = mvc.perform(post("/api/categories")
+                        .header("Authorization", "Bearer " + tokenAdmin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trongLuongMacDinh").value(1))
+                .andReturn().getResponse().getContentAsString();
+
+        Long id = json.readTree(response).get("id").asLong();
+        mvc.perform(get("/api/categories/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trongLuongMacDinh").value(1));
+    }
+
+    @Test
+    void defaultWeightRejectsZeroNegativeAndMissing() throws Exception {
+        for (Integer invalid : new Integer[]{0, -1, null}) {
+            CategoryRequest req = new CategoryRequest();
+            req.setName("Khối lượng lỗi");
+            req.setTrongLuongMacDinh(invalid);
+
+            mvc.perform(post("/api/categories")
+                            .header("Authorization", "Bearer " + tokenAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(req)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
+        assertThat(categoryRepository.findAll()).isEmpty();
     }
 
     @Test
@@ -237,153 +289,11 @@ class CategoryIntegrationTests {
     }
 
     @Test
-    void test11_deleteCategoryWithChildrenRejected() throws Exception {
-        Category parent = new Category();
-        parent.setName("Danh mục cha");
-        parent = categoryRepository.save(parent);
-
-        Category child = new Category();
-        child.setName("Danh mục con");
-        child.setParent(parent);
-        categoryRepository.save(child);
-
-        mvc.perform(delete("/api/categories/" + parent.getId())
-                        .header("Authorization", "Bearer " + tokenAdmin))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("CATEGORY_HAS_CHILDREN"))
-                .andExpect(jsonPath("$.message").value("Không thể xóa danh mục đang có danh mục con."));
-
-        assertThat(categoryRepository.existsById(parent.getId())).isTrue();
-    }
-
-    @Test
-    void test12_selfParentRejected() throws Exception {
-        Category c = new Category();
-        c.setName("Danh mục A");
-        c = categoryRepository.save(c);
-
-        CategoryRequest req = new CategoryRequest();
-        req.setName("Danh mục A");
-        req.setParentId(c.getId());
-
-        mvc.perform(put("/api/categories/" + c.getId())
-                        .header("Authorization", "Bearer " + tokenAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(req)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_PARENT_CATEGORY"))
-                .andExpect(jsonPath("$.message").value("Danh mục cha không hợp lệ vì sẽ tạo vòng lặp phân cấp."));
-
-        Category reload = categoryRepository.findById(c.getId()).orElseThrow();
-        assertThat(reload.getParent()).isNull();
-    }
-
-    @Test
-    void test13_deleteNonexistentStableError() throws Exception {
+    void test11_deleteNonexistentStableError() throws Exception {
         mvc.perform(delete("/api/categories/999999")
                         .header("Authorization", "Bearer " + tokenAdmin))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CATEGORY_NOT_FOUND"));
     }
 
-    @Test
-    void test14_twoLevelCycleRejected() throws Exception {
-        Category a = new Category();
-        a.setName("A");
-        a = categoryRepository.save(a);
-
-        Category b = new Category();
-        b.setName("B");
-        b.setParent(a);
-        b = categoryRepository.save(b);
-
-        CategoryRequest req = new CategoryRequest();
-        req.setName("A updated");
-        req.setParentId(b.getId());
-
-        mvc.perform(put("/api/categories/" + a.getId())
-                        .header("Authorization", "Bearer " + tokenAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(req)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_PARENT_CATEGORY"))
-                .andExpect(jsonPath("$.message").value("Danh mục cha không hợp lệ vì sẽ tạo vòng lặp phân cấp."));
-
-        Category reloadA = categoryRepository.findById(a.getId()).orElseThrow();
-        Category reloadB = categoryRepository.findById(b.getId()).orElseThrow();
-        assertThat(reloadA.getParent()).isNull();
-        assertThat(reloadA.getName()).isEqualTo("A");
-        assertThat(reloadB.getParent().getId()).isEqualTo(a.getId());
-    }
-
-    @Test
-    void test15_threeLevelCycleRejected() throws Exception {
-        Category a = new Category();
-        a.setName("A");
-        a = categoryRepository.save(a);
-
-        Category b = new Category();
-        b.setName("B");
-        b.setParent(a);
-        b = categoryRepository.save(b);
-
-        Category c = new Category();
-        c.setName("C");
-        c.setParent(b);
-        c = categoryRepository.save(c);
-
-        CategoryRequest req = new CategoryRequest();
-        req.setName("A updated");
-        req.setParentId(c.getId());
-
-        mvc.perform(put("/api/categories/" + a.getId())
-                        .header("Authorization", "Bearer " + tokenAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(req)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_PARENT_CATEGORY"))
-                .andExpect(jsonPath("$.message").value("Danh mục cha không hợp lệ vì sẽ tạo vòng lặp phân cấp."));
-
-        Category reloadA = categoryRepository.findById(a.getId()).orElseThrow();
-        Category reloadB = categoryRepository.findById(b.getId()).orElseThrow();
-        Category reloadC = categoryRepository.findById(c.getId()).orElseThrow();
-        assertThat(reloadA.getParent()).isNull();
-        assertThat(reloadA.getName()).isEqualTo("A");
-        assertThat(reloadB.getParent().getId()).isEqualTo(a.getId());
-        assertThat(reloadC.getParent().getId()).isEqualTo(b.getId());
-    }
-
-    @Test
-    void test16_validReParentSucceeds() throws Exception {
-        Category a = new Category();
-        a.setName("A");
-        a = categoryRepository.save(a);
-
-        Category b = new Category();
-        b.setName("B");
-        b = categoryRepository.save(b);
-
-        Category c = new Category();
-        c.setName("C");
-        c.setParent(a);
-        c = categoryRepository.save(c);
-
-        CategoryRequest req = new CategoryRequest();
-        req.setName("C re-parented");
-        req.setParentId(b.getId());
-
-        mvc.perform(put("/api/categories/" + c.getId())
-                        .header("Authorization", "Bearer " + tokenAdmin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(c.getId()))
-                .andExpect(jsonPath("$.name").value("C re-parented"))
-                .andExpect(jsonPath("$.parentId").value(b.getId()))
-                .andExpect(jsonPath("$.parentName").value("B"));
-
-        Category reloadC = categoryRepository.findById(c.getId()).orElseThrow();
-        assertThat(reloadC.getParent().getId()).isEqualTo(b.getId());
-        assertThat(reloadC.getName()).isEqualTo("C re-parented");
-    }
 }

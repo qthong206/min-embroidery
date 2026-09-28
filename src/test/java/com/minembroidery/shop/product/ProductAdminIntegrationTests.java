@@ -72,8 +72,8 @@ class ProductAdminIntegrationTests {
         userBehaviorLogRepository.deleteAll();
         productImageRepository.deleteAll();
         productRepository.deleteAll();
-        categoryRepository.deleteAll();
         sizeOptionRepository.deleteAll();
+        categoryRepository.deleteAll();
         userRepository.deleteAll();
 
         adminUser = createUser("Quản trị viên", "admin-" + UUID.randomUUID() + "@min.test", User.Role.ADMIN);
@@ -280,7 +280,6 @@ class ProductAdminIntegrationTests {
         req.setSubImages(List.of("https://example.com/sub1.jpg", "https://example.com/sub2.jpg"));
         req.setVideoUrl("https://example.com/demo.mp4");
         req.setPrice(850000.0);
-        req.setSize("M");
         req.setCategoryId(cat.getId());
         req.setStock(15);
         req.setTrongLuongRieng(350);
@@ -315,6 +314,11 @@ class ProductAdminIntegrationTests {
         SizeOption sizeOpt = new SizeOption();
         sizeOpt.setName("Size M chuẩn");
         sizeOpt.setProductType("AO_DAI");
+        Category category = new Category();
+        category.setName("Áo dài");
+        category.setProductType("AO_DAI");
+        category = categoryRepository.saveAndFlush(category);
+        sizeOpt.setCategory(category);
         sizeOpt = sizeOptionRepository.saveAndFlush(sizeOpt);
 
         Product p = new Product();
@@ -322,6 +326,7 @@ class ProductAdminIntegrationTests {
         p.setPrice(100000.0);
         p.setStock(5);
         p.setIsActive(true);
+        p.setCategory(category);
         p.setSizeOption(sizeOpt);
         p = productRepository.saveAndFlush(p);
 
@@ -330,7 +335,8 @@ class ProductAdminIntegrationTests {
         updateReq.setPrice(120000.0);
         updateReq.setStock(8);
         updateReq.setIsActive(false);
-        updateReq.setSizeOptionId(null); // Không truyền sizeOption mới -> phải giữ nguyên
+        updateReq.setCategoryId(category.getId());
+        updateReq.setSizeOptionId(sizeOpt.getId());
 
         mvc.perform(put("/api/products/" + p.getId())
                         .header("Authorization", "Bearer " + tokenAdmin)

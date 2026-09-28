@@ -1,6 +1,8 @@
 package com.minembroidery.shop.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,8 +14,9 @@ public class CategoryRequest {
     private String name;
 
     private String description;
-    private String productType;
+
+    @NotNull(message = "Khối lượng mặc định không được để trống")
+    @Positive(message = "Khối lượng mặc định phải là số nguyên dương")
     private Integer trongLuongMacDinh;
     private Boolean isNew;
-    private Long parentId;
 }

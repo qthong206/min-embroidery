@@ -18,7 +18,6 @@ public class ProductRequest {
     private List<String> subImages;   // danh sách URL ảnh phụ
     private String videoUrl;
     private Double price;
-    private String size;
     private Long sizeOptionId;
     private Long categoryId;
     private Integer stock;

@@ -11,9 +11,6 @@ public class CategoryResponse {
     private Long id;
     private String name;
     private String description;
-    private String productType;
     private Integer trongLuongMacDinh;
     private Boolean isNew;
-    private Long parentId;
-    private String parentName;
 }

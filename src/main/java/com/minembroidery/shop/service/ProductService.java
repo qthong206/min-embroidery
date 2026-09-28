@@ -154,6 +154,7 @@ public class ProductService {
     }
 
     private void applyRequest(Product product, ProductRequest request) {
+        Long previousCategoryId = product.getCategory() != null ? product.getCategory().getId() : null;
         String trimmedName = request.getName() != null ? request.getName().trim() : "";
         if (trimmedName.isEmpty()) {
             throw new ProductException(400, "INVALID_PRODUCT_DATA", "Tên sản phẩm không được để trống.");
@@ -183,7 +184,6 @@ public class ProductService {
         product.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         product.setMainImage(request.getMainImage() != null ? request.getMainImage().trim() : null);
         product.setVideoUrl(request.getVideoUrl() != null ? request.getVideoUrl().trim() : null);
-        product.setSize(request.getSize() != null ? request.getSize().trim() : null);
         product.setCompletionTime(request.getCompletionTime() != null ? request.getCompletionTime().trim() : null);
         product.setCustomerNote(request.getCustomerNote() != null ? request.getCustomerNote().trim() : null);
         product.setAdminNote(request.getAdminNote() != null ? request.getAdminNote().trim() : null);
@@ -198,11 +198,23 @@ public class ProductService {
         } else {
             product.setCategory(null);
         }
+        Long nextCategoryId = product.getCategory() != null ? product.getCategory().getId() : null;
+        boolean categoryChanged = !java.util.Objects.equals(previousCategoryId, nextCategoryId);
 
         if (request.getSizeOptionId() != null) {
             SizeOption sizeOption = sizeOptionRepository.findById(request.getSizeOptionId())
-                    .orElseThrow(() -> new ProductException(400, "SIZE_OPTION_NOT_FOUND", "Không tìm thấy size option."));
+                    .orElseThrow(() -> new ProductException(400, "SIZE_OPTION_NOT_FOUND", "Không tìm thấy kích thước."));
+            if (product.getCategory() == null || sizeOption.getCategory() == null
+                    || !product.getCategory().getId().equals(sizeOption.getCategory().getId())) {
+                throw new ProductException(400, "SIZE_CATEGORY_MISMATCH",
+                        "Kích thước không thuộc danh mục đã chọn.");
+            }
             product.setSizeOption(sizeOption);
+        } else {
+            product.setSizeOption(null);
+            if (categoryChanged) {
+                product.setSize(null);
+            }
         }
     }
 
@@ -219,7 +231,7 @@ public class ProductService {
                 subImages,
                 p.getVideoUrl(),
                 p.getPrice(),
-                p.getSize(),
+                p.getSizeOption() != null ? p.getSizeOption().getName() : p.getSize(),
                 p.getSizeOption() != null ? p.getSizeOption().getId() : null,
                 p.getSizeOption() != null ? p.getSizeOption().getName() : null,
                 p.getCategory() != null ? p.getCategory().getId() : null,

@@ -51,6 +51,12 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
     }
 
+    @ExceptionHandler(SizeOptionException.class)
+    public ResponseEntity<ApiErrorResponse> sizeOption(SizeOptionException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(ApiErrorResponse.of(ex.getCode(), ex.getMessage()));
+    }
+
     @ExceptionHandler(ProductException.class)
     public ResponseEntity<ApiErrorResponse> product(ProductException ex) {
         return ResponseEntity.status(ex.getStatus())
