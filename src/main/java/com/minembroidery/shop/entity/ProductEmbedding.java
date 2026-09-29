@@ -20,11 +20,20 @@ public class ProductEmbedding {
     private Product product;
 
     // JSON dạng text — mảng số thực, ví dụ [0.021, -0.153, ...]
-    @Column(nullable = false, columnDefinition = "JSON")
+    @Column(nullable = false, columnDefinition = "LONGTEXT")
     private String embedding;
 
-    @Column(name = "model_name")
+    @Column(name = "model_name", length = 100)
     private String modelName;
+
+    @Column(name = "embedding_version", length = 100)
+    private String embeddingVersion;
+
+    @Column(name = "content_hash", length = 64)
+    private String contentHash;
+
+    @Column(name = "embedding_dimension")
+    private Integer embeddingDimension;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt = LocalDateTime.now();

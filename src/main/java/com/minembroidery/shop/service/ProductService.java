@@ -10,6 +10,7 @@ import com.minembroidery.shop.exception.ProductException;
 import com.minembroidery.shop.repository.*;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class ProductService {
     private final ProductRecommendationRepository productRecommendationRepository;
     private final ProductEmbeddingRepository productEmbeddingRepository;
     private final UserBehaviorLogRepository userBehaviorLogRepository;
+    private final ApplicationEventPublisher events;
 
     public ProductService(ProductRepository productRepository,
                           CategoryRepository categoryRepository,
@@ -37,7 +39,8 @@ public class ProductService {
                           ReviewRepository reviewRepository,
                           ProductRecommendationRepository productRecommendationRepository,
                           ProductEmbeddingRepository productEmbeddingRepository,
-                          UserBehaviorLogRepository userBehaviorLogRepository) {
+                          UserBehaviorLogRepository userBehaviorLogRepository,
+                          ApplicationEventPublisher events) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.sizeOptionRepository = sizeOptionRepository;
@@ -47,6 +50,7 @@ public class ProductService {
         this.productRecommendationRepository = productRecommendationRepository;
         this.productEmbeddingRepository = productEmbeddingRepository;
         this.userBehaviorLogRepository = userBehaviorLogRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -104,6 +108,7 @@ public class ProductService {
             updateSubImages(saved, request.getSubImages());
             saved = productRepository.save(saved);
         }
+        events.publishEvent(new ProductContentChangedEvent(saved.getId()));
         return toResponse(saved);
     }
 
@@ -116,6 +121,7 @@ public class ProductService {
             updateSubImages(product, request.getSubImages());
         }
         Product saved = productRepository.save(product);
+        events.publishEvent(new ProductContentChangedEvent(saved.getId()));
         return toResponse(saved);
     }
 

@@ -8,6 +8,7 @@ import com.minembroidery.shop.repository.CategoryRepository;
 import com.minembroidery.shop.repository.ProductRepository;
 import com.minembroidery.shop.repository.SizeOptionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -19,12 +20,14 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final SizeOptionRepository sizeOptionRepository;
+    private final ApplicationEventPublisher events;
 
     public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository,
-                           SizeOptionRepository sizeOptionRepository) {
+                           SizeOptionRepository sizeOptionRepository, ApplicationEventPublisher events) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.sizeOptionRepository = sizeOptionRepository;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -50,8 +53,13 @@ public class CategoryService {
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new CategoryException(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục."));
+        String previousName = category.getName();
         applyRequest(category, request);
-        return toResponse(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        if (!java.util.Objects.equals(previousName, saved.getName())) {
+            events.publishEvent(new CategoryRenamedEvent(saved.getId()));
+        }
+        return toResponse(saved);
     }
 
     public void delete(Long id) {

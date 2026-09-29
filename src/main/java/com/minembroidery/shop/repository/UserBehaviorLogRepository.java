@@ -16,6 +16,12 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
             UserBehaviorLog.ActionType actionType, LocalDateTime createdAt);
     List<UserBehaviorLog> findTop50ByUserIdAndActionTypeOrderByCreatedAtDescIdDesc(Long userId,
             UserBehaviorLog.ActionType actionType);
+    @Query("select b from UserBehaviorLog b join fetch b.product p left join fetch p.category "
+            + "where b.user.id = :userId and b.actionType = :action and b.createdAt < :cutoff "
+            + "order by b.createdAt desc, b.id desc")
+    List<UserBehaviorLog> findBefore(@Param("userId") Long userId,
+                                     @Param("action") UserBehaviorLog.ActionType action,
+                                     @Param("cutoff") LocalDateTime cutoff, Pageable pageable);
     long countByActionType(UserBehaviorLog.ActionType actionType);
     @Query("select b.product.id, b.product.name, count(b) from UserBehaviorLog b "
             + "where b.actionType = :action group by b.product.id, b.product.name "
