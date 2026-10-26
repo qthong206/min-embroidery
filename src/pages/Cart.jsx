@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { ShoppingCartIcon, TrashIcon } from "../components/CustomerIcon";
+import AdminModal, { AdminModalCloseButton } from "../components/AdminModal";
 
 const Cart = () => {
     const { cart, error: cartError, updateCartItem, removeCartItem, clearCart } = useCart();
@@ -116,25 +117,6 @@ const Cart = () => {
                             <p role="alert" className="text-sm text-[#D48A7A] mb-4 text-center">{error}</p>
                         )}
 
-                        {clearConfirmOpen && (
-                            <div role="alertdialog" aria-labelledby="clear-cart-title"
-                                className="mb-5 rounded-2xl border border-[#D48A7A]/35 bg-[#F3EFEB] p-4 shadow-[4px_5px_12px_rgba(135,125,110,0.12)]">
-                                <p id="clear-cart-title" className="text-sm font-semibold text-[#332E29]">
-                                    Xóa toàn bộ sản phẩm khỏi giỏ hàng?
-                                </p>
-                                <div className="mt-3 flex justify-end gap-2">
-                                    <button type="button" onClick={() => setClearConfirmOpen(false)} disabled={clearing}
-                                        className="px-4 py-2 rounded-xl text-xs font-semibold text-[#7A7369] hover:bg-[#DED9D0]/60 disabled:opacity-50">
-                                        Hủy
-                                    </button>
-                                    <button type="button" onClick={handleClearCart} disabled={clearing}
-                                        className="px-4 py-2 rounded-xl border border-[#D48A7A] text-xs font-semibold text-[#D48A7A] hover:bg-[#D48A7A]/10 disabled:opacity-50">
-                                        {clearing ? "Đang xóa..." : "Xóa tất cả"}
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
                         {/* Item cards */}
                         <div className="space-y-4">
                             {items.map((item) => (
@@ -145,7 +127,8 @@ const Cart = () => {
                                         transition-opacity duration-200 ${updatingId === item.id ? "opacity-50" : "opacity-100"}`}
                                 >
                                     {/* Image niche */}
-                                    <div className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 rounded-2xl bg-[#E9E4DB] p-2
+                                    <button type="button" onClick={() => navigate(`/product/${item.productId}`)} aria-label={`Xem ${item.productName}`}
+                                      className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 rounded-2xl bg-[#E9E4DB] p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9]
                                         shadow-[inset_5px_5px_10px_rgba(125,115,100,0.3),_inset_-3px_-3px_8px_rgba(255,255,255,0.8)]">
                                         <img
                                             src={item.productImage}
@@ -153,13 +136,14 @@ const Cart = () => {
                                             className="w-full h-full object-cover rounded-xl shadow-sm"
                                             onError={(e) => { e.target.src = "https://placehold.co/100x100?text=MIN+EMBROIDERY"; }}
                                         />
-                                    </div>
+                                    </button>
 
                                     {/* Info */}
                                     <div className="flex-1 flex flex-col justify-center text-center sm:text-left min-w-0">
-                                        <h3 className="font-serif text-base sm:text-lg text-[#332E29] mb-1 line-clamp-2">
+                                        <button type="button" onClick={() => navigate(`/product/${item.productId}`)}
+                                          className="mb-1 line-clamp-2 text-center font-serif text-base text-[#332E29] hover:text-[#849CA9] focus-visible:outline-none focus-visible:underline sm:text-left sm:text-lg">
                                             {item.productName}
-                                        </h3>
+                                        </button>
                                         <p className="text-[#849CA9] font-bold text-sm">
                                             {item.productPrice.toLocaleString("vi-VN")}đ
                                         </p>
@@ -227,11 +211,6 @@ const Cart = () => {
                                     <span>Tạm tính:</span>
                                     <span>{cart.totalAmount.toLocaleString("vi-VN")}đ</span>
                                 </div>
-                                <div className="flex justify-between text-sm text-[#7A7369]">
-                                    <span>Vận chuyển:</span>
-                                    <span className="text-[#A39B8F] italic text-xs">Tính ở bước thanh toán</span>
-                                </div>
-
                                 {/* Divider */}
                                 <div className="w-full h-px bg-gradient-to-r from-transparent via-[#DED9D0] to-transparent my-2" />
 
@@ -264,6 +243,26 @@ const Cart = () => {
                     </div>
 
             </div>
+            {clearConfirmOpen && (
+                <AdminModal onClose={() => !clearing && setClearConfirmOpen(false)} closeOnBackdrop={!clearing}
+                  ariaLabelledby="clear-cart-title" role="alertdialog" panelClassName="max-w-md p-6 sm:p-7">
+                    <div className="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 id="clear-cart-title" className="font-serif text-2xl text-[#332E29]">Xóa toàn bộ giỏ hàng?</h2>
+                            <p className="mt-2 text-sm leading-6 text-[#7A7369]">Bạn có chắc chắn muốn xóa tất cả sản phẩm khỏi giỏ hàng?</p>
+                        </div>
+                        <AdminModalCloseButton onClick={() => setClearConfirmOpen(false)} disabled={clearing} />
+                    </div>
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button type="button" onClick={() => setClearConfirmOpen(false)} disabled={clearing}
+                          className="rounded-xl border border-[#D5C9B9] px-4 py-2.5 text-sm font-semibold text-[#7A7369] hover:bg-[#EBE7E0] disabled:opacity-50">Hủy</button>
+                        <button type="button" onClick={handleClearCart} disabled={clearing}
+                          className="rounded-xl bg-[#D48A7A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#C27969] disabled:opacity-50">
+                            {clearing ? "Đang xóa..." : "Xóa tất cả"}
+                        </button>
+                    </div>
+                </AdminModal>
+            )}
         </div>
     );
 };

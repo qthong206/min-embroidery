@@ -8,11 +8,14 @@ const source = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('cart clear-all is a destructive action with explicit confirmation', async () => {
   const cart = await source('../src/pages/Cart.jsx');
-  assert.match(cart, /Xóa toàn bộ sản phẩm khỏi giỏ hàng\?/);
+  assert.match(cart, /Xóa toàn bộ giỏ hàng\?/);
+  assert.match(cart, /Bạn có chắc chắn muốn xóa tất cả sản phẩm khỏi giỏ hàng\?/);
   assert.match(cart, /role="alertdialog"/);
-  assert.match(cart, /\sHủy\s/);
+  assert.match(cart, />Hủy<\/button>/);
   assert.match(cart, /"Xóa tất cả"/);
-  assert.match(cart, /Tính ở bước thanh toán/);
+  assert.doesNotMatch(cart, /Tính ở bước thanh toán/);
+  assert.match(cart, /navigate\(`\/product\/\$\{item\.productId\}`\)/);
+  assert.match(cart, /<AdminModal/);
   assert.doesNotMatch(cart, /🛒/);
 });
 
