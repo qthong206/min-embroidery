@@ -375,6 +375,9 @@ public class OrderService {
         }
 
         order.setStatus(targetStatus);
+        if ("COMPLETED".equals(targetStatus) && order.getCompletedAt() == null) {
+            order.setCompletedAt(LocalDateTime.now());
+        }
         Order savedOrder = orderRepository.save(order);
         notifyStatusChange(savedOrder, targetStatus);
         return toResponse(savedOrder);
@@ -433,6 +436,7 @@ public class OrderService {
         order.setShippingStatusDescription(trimTo(result.description(), 500));
         order.setShipmentCreatedAt(now);
         order.setShippingLastSyncedAt(now);
+
         // Creating a provider order is not proof that GHTK has physically received it.
         return toResponse(orderRepository.save(order));
     }
@@ -459,6 +463,7 @@ public class OrderService {
             order.setStatus("SHIPPING");
         } else if (normalized == Order.ShippingStatus.DELIVERED && "SHIPPING".equals(order.getStatus())) {
             order.setStatus("COMPLETED");
+            if (order.getCompletedAt() == null) order.setCompletedAt(LocalDateTime.now());
         }
         Order savedOrder = orderRepository.save(order);
         if (!Objects.equals(previousStatus, savedOrder.getStatus())) {
@@ -598,10 +603,10 @@ public class OrderService {
             products.add(new GhtkShipmentRequest.Product(
                     product.getName(), grams / 1000.0, item.getQuantity(), price));
         }
-
         long codAmount = "COD".equalsIgnoreCase(order.getPaymentMethod())
                 && order.getPaymentStatus() != Order.PaymentStatus.PAID
                 ? Math.round(order.getTotalAmount()) : 0L;
+        System.out.println("Declared value for shipment: " + declaredValue);
         return new GhtkShipmentRequest(products, new GhtkShipmentRequest.ShipmentOrder(
                 "MIN-ORDER-" + order.getId(), order.getCustomerName(), order.getCustomerPhone(),
                 order.getSnapDetailAddress(), order.getSnapProvince(), order.getSnapDistrict(), order.getSnapWard(),
@@ -644,7 +649,7 @@ public class OrderService {
                 order.getShippingProvider(), order.getTrackingCode(),
                 order.getShippingStatus() != null ? order.getShippingStatus().name() : null,
                 order.getShippingStatusDescription(), order.getShipmentCreatedAt(), order.getShippingLastSyncedAt(),
-                order.getCustomerName(), order.getCustomerPhone(),
+                order.getCustomerName(), order.getCustomerPhone(), order.getCustomerNote(),
                 order.getShippingAddress(), order.getPaymentMethod(), order.getQrCodeData(),
                 order.getShippingFee(), order.getIsExpressShipping(), order.getTotalAmount(),
                 order.getCreatedAt(), items

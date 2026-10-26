@@ -163,12 +163,14 @@ class OrderInventoryIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.customerName").value("User A"))
+                .andExpect(jsonPath("$.customerNote").value("Giao gio hanh chinh"))
                 .andExpect(jsonPath("$.shippingFee").value(30000.0))
                 .andExpect(jsonPath("$.totalAmount").value(330000.0))
                 .andExpect(jsonPath("$.items[0].productId").value(product.getId()))
                 .andExpect(jsonPath("$.items[0].quantity").value(2));
 
         assertThat(orderRepository.count()).isEqualTo(1);
+        assertThat(orderRepository.findAll().getFirst().getCustomerNote()).isEqualTo("Giao gio hanh chinh");
     }
 
     @Test

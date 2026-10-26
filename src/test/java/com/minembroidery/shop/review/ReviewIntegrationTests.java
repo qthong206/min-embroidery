@@ -86,6 +86,45 @@ class ReviewIntegrationTests {
     }
 
     @Test
+    void adminWhoOwnsCompletedOrderCanReviewButOtherAccountsCannot() throws Exception {
+        userA.setRole(User.Role.ADMIN);
+        users.saveAndFlush(userA);
+        tokenA = jwt.issue(userA);
+        completedPurchase(userA, product);
+
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(true))
+                .andExpect(jsonPath("$.review").value(org.hamcrest.Matchers.nullValue()));
+
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenB)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false));
+
+        String reviewId = mvc.perform(post("/api/reviews/product/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":5,\"comment\":\"Đẹp\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productId").value(product.getId()))
+                .andReturn().getResponse().getContentAsString();
+        Long id = new com.fasterxml.jackson.databind.ObjectMapper().readTree(reviewId).get("id").asLong();
+
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.review.id").value(id));
+
+        mvc.perform(put("/api/reviews/{id}", id)
+                        .header("Authorization", bearer(tokenB))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":1}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void anonymousCreateIsRejected() throws Exception {
         mvc.perform(post("/api/reviews/product/{id}", product.getId())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -239,6 +278,32 @@ class ReviewIntegrationTests {
         mvc.perform(get("/api/reviews/me").header("Authorization", bearer(tokenB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void eligibilityRequiresCurrentUsersCompletedPurchase() throws Exception {
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false));
+
+        purchase(userA, product, "PROCESSING");
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false));
+
+        completedPurchase(userB, product);
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false));
+
+        completedPurchase(userA, product);
+        mvc.perform(get("/api/reviews/eligibility/{id}", product.getId())
+                        .header("Authorization", bearer(tokenA)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(true));
     }
 
     private User user(String name) {

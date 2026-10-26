@@ -72,7 +72,7 @@ public class ReviewService {
     @Transactional(readOnly = true)
     public ReviewEligibilityResponse eligibility(Long userId, Long productId) {
         requireProduct(productId);
-        User user = requireReviewUser(userId);
+        User user = requireReviewAccount(userId);
         boolean eligible = completedPurchaseExists(user.getId(), productId);
         ReviewResponse existing = reviews.findByUserIdAndProductId(userId, productId)
                 .map(this::toResponse).orElse(null);
@@ -81,7 +81,7 @@ public class ReviewService {
 
     @Transactional
     public ReviewResponse create(Long userId, Long productId, ReviewRequest request) {
-        User user = requireReviewUser(userId);
+        User user = requireReviewAccount(userId);
         var product = requireProduct(productId);
         if (!completedPurchaseExists(userId, productId)) {
             throw new ReviewException(403, "REVIEW_NOT_ELIGIBLE",
@@ -127,13 +127,9 @@ public class ReviewService {
                 .orElseThrow(() -> new ReviewException(404, "REVIEW_NOT_FOUND", "Không tìm thấy đánh giá."));
     }
 
-    private User requireReviewUser(Long userId) {
-        User user = users.findById(userId)
+    private User requireReviewAccount(Long userId) {
+        return users.findById(userId)
                 .orElseThrow(() -> new ReviewException(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản."));
-        if (user.getRole() != User.Role.USER) {
-            throw new ReviewException(403, "REVIEW_NOT_ALLOWED", "Chỉ khách hàng mới có thể đánh giá sản phẩm.");
-        }
-        return user;
     }
 
     private com.minembroidery.shop.entity.Product requireProduct(Long productId) {

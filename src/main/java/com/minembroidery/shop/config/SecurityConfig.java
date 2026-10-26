@@ -66,12 +66,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/products", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/products", "/api/products/**").hasRole("ADMIN")
 
-                        // Review — danh sách/tổng hợp công khai; thao tác cá nhân chỉ USER.
+                        // Review — quyền viết dựa trên đơn hàng COMPLETED của chính tài khoản.
                         .requestMatchers(HttpMethod.GET, "/api/reviews/me", "/api/reviews/eligibility/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/reviews/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.PUT, "/api/reviews/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").hasRole("USER")
+                        .requestMatchers(HttpMethod.POST, "/api/reviews/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/reviews/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/reviews/**").authenticated()
 
                         // Shipping — ai đăng nhập cũng tra được phí ship
                         .requestMatchers(HttpMethod.POST, "/api/shipping/calculate").authenticated()

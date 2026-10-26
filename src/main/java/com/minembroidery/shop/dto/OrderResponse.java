@@ -22,6 +22,7 @@ public class OrderResponse {
     private LocalDateTime shippingLastSyncedAt;
     private String customerName;
     private String customerPhone;
+    private String customerNote;
     private String shippingAddress;
     private String paymentMethod;
     private String qrCodeData;

@@ -172,6 +172,7 @@ class OrderStateTransitionAndRestockTests {
 
         Order reloaded = orderRepository.findById(orderId).orElseThrow();
         assertThat(reloaded.getStatus()).isEqualTo("PROCESSING");
+        assertThat(reloaded.getCompletedAt()).isNull();
     }
 
     @Test
@@ -225,6 +226,7 @@ class OrderStateTransitionAndRestockTests {
 
         Order reloaded = orderRepository.findById(orderId).orElseThrow();
         assertThat(reloaded.getStatus()).isEqualTo("COMPLETED");
+        assertThat(reloaded.getCompletedAt()).isNotNull();
     }
 
     @Test

@@ -97,6 +97,7 @@ class OrderEmailHooksTests {
 
         service.updateStatus(42L, "PROCESSING");
         verify(emails).sendOrderProcessing(order);
+        assertThat(order.getCompletedAt()).isNull();
 
         assertThatThrownBy(() -> service.updateStatus(42L, "PROCESSING"))
                 .isInstanceOf(OrderException.class);
@@ -114,6 +115,12 @@ class OrderEmailHooksTests {
         when(orders.findByIdWithLock(2L)).thenReturn(Optional.of(completed));
         service.updateStatus(2L, "COMPLETED");
         verify(emails).sendOrderCompleted(completed);
+        assertThat(completed.getCompletedAt()).isNotNull();
+
+        var completedAt = completed.getCompletedAt();
+        assertThatThrownBy(() -> service.updateStatus(2L, "COMPLETED"))
+                .isInstanceOf(OrderException.class);
+        assertThat(completed.getCompletedAt()).isEqualTo(completedAt);
 
         Order cancelled = order("PENDING");
         when(orders.findByIdWithLock(3L)).thenReturn(Optional.of(cancelled));
@@ -153,6 +160,26 @@ class OrderEmailHooksTests {
 
         verify(emails).sendOrderShipping(moving);
         assertThat(moving.getPaymentStatus()).isEqualTo(Order.PaymentStatus.PAID);
+    }
+
+    @Test
+    void deliveredTrackingSetsCompletionTimeOnceWithoutChangingPayment() {
+        Order order = order("SHIPPING");
+        order.setTrackingCode("TRACK-DELIVERED");
+        order.setPaymentStatus(Order.PaymentStatus.UNCONFIRMED);
+        when(orders.findByIdWithLock(42L)).thenReturn(Optional.of(order));
+        when(ghtk.trackShipment("TRACK-DELIVERED")).thenReturn(new GhtkTrackingResult(
+                "TRACK-DELIVERED", "5", "Đã giao", Order.ShippingStatus.DELIVERED));
+
+        service.refreshShipment(42L);
+        var completedAt = order.getCompletedAt();
+        assertThat(order.getStatus()).isEqualTo("COMPLETED");
+        assertThat(completedAt).isNotNull();
+        assertThat(order.getPaymentStatus()).isEqualTo(Order.PaymentStatus.UNCONFIRMED);
+
+        service.refreshShipment(42L);
+        assertThat(order.getCompletedAt()).isEqualTo(completedAt);
+        verify(emails, times(1)).sendOrderCompleted(order);
     }
 
     private static User user() {
