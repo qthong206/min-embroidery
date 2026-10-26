@@ -5,12 +5,13 @@ import api from "../services/api";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../contexts/AuthContext";
 import { recommendationApi } from "../services/recommendationApi";
+import { selectHomeProducts } from "./homeProductSelection";
 
 const Home = () => {
     const navigate = useNavigate();
     const { status: authStatus, user } = useAuth();
     const [categories, setCategories] = useState([]);
-    const [featuredProducts, setFeaturedProducts] = useState([]);
+    const [catalogProducts, setCatalogProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [failedHeroImage, setFailedHeroImage] = useState(null);
     const [recommendationRetry, setRecommendationRetry] = useState(0);
@@ -24,9 +25,7 @@ const Home = () => {
         Promise.all([api.get("/categories"), api.get("/products")])
             .then(([catRes, prodRes]) => {
                 setCategories(catRes.data || []);
-                const products = prodRes.data || [];
-                const newOnes = products.filter((product) => product.isNew);
-                setFeaturedProducts((newOnes.length >= 8 ? newOnes : products).slice(0, 8));
+                setCatalogProducts(prodRes.data || []);
             })
             .catch((error) => console.error("Lỗi tải dữ liệu trang chủ:", apiError(error).code))
             .finally(() => setLoading(false));
@@ -41,9 +40,8 @@ const Home = () => {
         return () => controller.abort();
     }, [authStatus, user?.id, recommendationKey]);
 
+    const { featuredProducts, recommendedProducts } = selectHomeProducts(catalogProducts, recommendations);
     const heroProduct = featuredProducts.find((product) => product?.mainImage) || featuredProducts[0];
-    const featuredIds = new Set(featuredProducts.map((product) => product.id));
-    const uniqueRecommendations = recommendations.filter((product) => product?.id && !featuredIds.has(product.id)).slice(0, 4);
 
     return (
         <main className="catalogue-page craft-paper mx-auto flex w-full max-w-[96rem] flex-col gap-20 px-4 pb-24 pt-28 sm:px-6 lg:gap-28 lg:px-10">
@@ -180,11 +178,11 @@ const Home = () => {
                         Chưa thể tải gợi ý lúc này.
                         <button type="button" onClick={() => setRecommendationRetry((value) => value + 1)} className="ml-3 font-semibold text-[#849CA9] underline underline-offset-4">Thử lại</button>
                     </div>
-                ) : uniqueRecommendations.length === 0 ? (
+                ) : recommendedProducts.length === 0 ? (
                     <p className="rounded-3xl border border-dashed border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">Chưa có thêm sản phẩm phù hợp để gợi ý.</p>
                 ) : (
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:gap-8">
-                        {uniqueRecommendations.map((product) => <ProductCard key={product.id} product={product} />)}
+                        {recommendedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                     </div>
                 )}
             </section>

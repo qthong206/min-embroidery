@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRecommendationService } from "../src/services/createRecommendationService.js";
+import { selectHomeProducts } from "../src/pages/homeProductSelection.js";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -43,12 +44,42 @@ test("authenticated product view uses the dedicated behavior endpoint", async ()
   assert.equal(called, "/recommendations/views/9");
 });
 
-test("Home renders recommended products without repeating featured products", async () => {
+test("Home renders API recommendations before selecting non-overlapping featured products", async () => {
   const home = await source("../src/pages/Home.jsx");
   assert.match(home, /Dành cho bạn/);
-  assert.match(home, /featuredIds\.has\(product\.id\)/);
-  assert.match(home, /uniqueRecommendations\.map\(\(product\) => <ProductCard/);
+  assert.match(home, /selectHomeProducts\(catalogProducts, recommendations\)/);
+  assert.match(home, /recommendedProducts\.map\(\(product\) => <ProductCard/);
   assert.match(home, /recommendationApi\.home/);
+});
+
+test("Home keeps the API's first four recommendations for responses of 10 or 6", () => {
+  const catalog = Array.from({ length: 12 }, (_, index) => ({ id: index + 1, isNew: true }));
+  for (const count of [10, 6]) {
+    const { recommendedProducts, featuredProducts } = selectHomeProducts(catalog, catalog.slice(0, count));
+    assert.deepEqual(recommendedProducts.map(({ id }) => id), [1, 2, 3, 4]);
+    assert.deepEqual(featuredProducts.map(({ id }) => id), [5, 6, 7, 8, 9, 10, 11, 12]);
+  }
+});
+
+test("Home shows only two recommendations when the API returns two", () => {
+  const catalog = Array.from({ length: 12 }, (_, index) => ({ id: index + 1 }));
+  const { recommendedProducts, featuredProducts } = selectHomeProducts(catalog, catalog.slice(0, 2));
+  assert.deepEqual(recommendedProducts.map(({ id }) => id), [1, 2]);
+  assert.deepEqual(featuredProducts.map(({ id }) => id), [3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
+test("Home never fills an empty recommendation response from the catalog", () => {
+  const catalog = Array.from({ length: 10 }, (_, index) => ({ id: index + 1 }));
+  const { recommendedProducts, featuredProducts } = selectHomeProducts(catalog, []);
+  assert.deepEqual(recommendedProducts, []);
+  assert.deepEqual(featuredProducts.map(({ id }) => id), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+test("Home preserves isNew priority and supplements featured products without overlap", () => {
+  const catalog = Array.from({ length: 14 }, (_, index) => ({ id: index + 1, isNew: index < 8 }));
+  const { recommendedProducts, featuredProducts } = selectHomeProducts(catalog, catalog.slice(0, 4));
+  assert.deepEqual(featuredProducts.map(({ id }) => id), [5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.equal(new Set([...recommendedProducts, ...featuredProducts].map(({ id }) => id)).size, 12);
 });
 
 test("Home recommendation loading, error and empty states cannot break featured catalog", async () => {
@@ -58,6 +89,7 @@ test("Home recommendation loading, error and empty states cannot break featured 
   assert.match(home, /Chưa có thêm sản phẩm phù hợp để gợi ý/);
   assert.match(home, /controller\.abort\(\)/);
   assert.match(home, /featuredProducts\.filter/);
+  assert.match(home, /grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4/);
 });
 
 test("Product Detail shows related ProductCards and retains reviews and add-to-cart", async () => {
