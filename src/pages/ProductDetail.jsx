@@ -59,10 +59,16 @@ const ProductDetail = () => {
     }, [id]);
 
     useEffect(() => {
+        if (!loading && product && location.hash === "#product-reviews") {
+            requestAnimationFrame(() => document.getElementById("product-reviews")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }
+    }, [loading, product, location.hash]);
+
+    useEffect(() => {
         const unsubscribe = reviewSession.subscribe(() => setReviewState(reviewSession.getSnapshot()));
-        reviewSession.load(id, status === "authenticated" && user?.role === "USER");
+        reviewSession.load(id, status === "authenticated");
         return unsubscribe;
-    }, [id, status, user?.role, reviewSession]);
+    }, [id, status, reviewSession]);
 
     useEffect(() => {
         if (status === "initializing") return;
@@ -256,7 +262,7 @@ const ProductDetail = () => {
                             <div className="rounded-3xl border border-[#D48A7A]/25 bg-[#F3EFEB]/55 px-6 py-10 text-center">
                                 <p className="font-serif text-xl text-[#332E29]">Chưa thể tải đánh giá</p>
                                 <p className="mt-2 text-sm text-[#7A7369]">Vui lòng kiểm tra kết nối và thử lại.</p>
-                                <button type="button" onClick={() => reviewSession.load(id, status === "authenticated" && user?.role === "USER")} className="mt-5 rounded-full border border-[#849CA9]/55 px-5 py-2.5 text-sm font-semibold text-[#849CA9] hover:bg-[#849CA9] hover:text-white">Thử lại</button>
+                                <button type="button" onClick={() => reviewSession.load(id, status === "authenticated")} className="mt-5 rounded-full border border-[#849CA9]/55 px-5 py-2.5 text-sm font-semibold text-[#849CA9] hover:bg-[#849CA9] hover:text-white">Thử lại</button>
                             </div>
                         )}
 

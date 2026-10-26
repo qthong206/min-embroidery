@@ -41,7 +41,7 @@ export default function ReviewEditor({ productId, productName, existingReview, o
     <form onSubmit={submit} className="space-y-4" data-review-editor>
       <div>
         <p className="font-serif text-[#332E29] font-semibold">
-          {existingReview ? "Sửa đánh giá" : "Đánh giá"} {productName ? `— ${productName}` : "sản phẩm"}
+          {existingReview ? "Sửa đánh giá" : "Viết đánh giá"} {productName ? `— ${productName}` : "sản phẩm"}
         </p>
         <div className="flex gap-1 mt-2" role="radiogroup" aria-label="Số sao">
           {[1, 2, 3, 4, 5].map((star) => (

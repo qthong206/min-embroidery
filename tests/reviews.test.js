@@ -162,12 +162,16 @@ test("ProductDetail renders review text through React without raw HTML", async (
   assert.match(source, /Chưa thể tải đánh giá/);
   assert.match(source, /review\.comment/);
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
+  assert.match(source, /reviewSession\.load\(id, status === "authenticated"\)/);
+  assert.doesNotMatch(source, /status === "authenticated" && user\?\.role === "USER"/);
 });
 
-test("MyOrders gates review action to COMPLETED and backend eligibility", async () => {
-  const source = await readFile(new URL("../src/pages/MyOrders.jsx", import.meta.url), "utf8");
-  assert.match(source, /orderStatus === "COMPLETED"/);
-  assert.match(source, /reviewApi\.getEligibility/);
-  assert.match(source, /reviewEligibility\.eligible \|\| reviewEligibility\.review/);
+test("OrderDetail gates review action to COMPLETED and backend eligibility", async () => {
+  const source = await readFile(new URL("../src/pages/OrderDetail.jsx", import.meta.url), "utf8");
+  assert.match(source, /order\.status === "COMPLETED"/);
+  assert.match(source, /loadProductReviewEligibility/);
+  assert.match(source, /reviewState\?\.eligible === true/);
   assert.match(source, /Sửa đánh giá/);
+  assert.match(source, /Đánh giá sản phẩm/);
+  assert.match(source, /#product-reviews/);
 });
