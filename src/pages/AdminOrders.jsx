@@ -218,6 +218,13 @@ function OrderDetailModal({
                 <p className="text-[#332E29]">{order.shippingAddress}</p>
               </div>
 
+              {order.customerNote && (
+                <div className="p-4 rounded-2xl bg-[#ECE8E1] text-xs shadow-inner space-y-1">
+                  <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Ghi chú đơn hàng</p>
+                  <p className="whitespace-pre-wrap text-[#332E29]">{order.customerNote}</p>
+                </div>
+              )}
+
               {/* GHTK shipment is separate from fulfillment status. */}
               <div className="p-4 rounded-2xl bg-[#EBE7E0] border border-[#DED9D0] space-y-3 text-xs">
                 <div className="flex items-start justify-between gap-3 flex-wrap">

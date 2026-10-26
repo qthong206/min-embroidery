@@ -107,7 +107,7 @@ export default function Header() {
                       onClick={() => { navigate("/orders"); setDropdownOpen(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
                     >
-                      <PackageIcon className="text-[#849CA9] flex-shrink-0" /> Đơn hàng của tôi
+                      <PackageIcon className="text-[#849CA9] flex-shrink-0" /> Lịch sử mua hàng
                     </button>
                     {user.role === "ADMIN" && (
                       <button

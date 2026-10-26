@@ -5,7 +5,7 @@ import { MapPinIcon, PackageIcon, UserIcon } from "./CustomerIcon";
 const ACCOUNT_ITEMS = [
   { to: "/profile", label: "Thông tin tài khoản", Icon: UserIcon },
   { to: "/addresses", label: "Địa chỉ giao hàng", Icon: MapPinIcon },
-  { to: "/orders", label: "Đơn hàng của tôi", Icon: PackageIcon },
+  { to: "/orders", label: "Lịch sử mua hàng", Icon: PackageIcon },
 ];
 
 export default function AccountCenterShell({ children }) {

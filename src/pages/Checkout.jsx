@@ -183,7 +183,7 @@ export default function Checkout() {
                   shadow-[inset_2px_2px_4px_rgba(255,255,255,0.3),_4px_6px_15px_rgba(132,156,169,0.4)]
                   hover:bg-[#708A96] transition-all text-center"
               >
-                Xem đơn hàng của tôi
+                Xem lịch sử mua hàng
               </button>
               <button
                 type="button"

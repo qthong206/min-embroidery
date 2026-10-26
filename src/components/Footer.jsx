@@ -37,7 +37,7 @@ export default function Footer() {
             {isAuthenticated ? (
               <>
                 <Link to="/cart" className={linkClass}>Giỏ hàng</Link>
-                <Link to="/orders" className={linkClass}>Đơn hàng của tôi</Link>
+                <Link to="/orders" className={linkClass}>Lịch sử mua hàng</Link>
                 <Link to="/addresses" className={linkClass}>Địa chỉ giao hàng</Link>
                 <Link to="/profile" className={linkClass}>Thông tin tài khoản</Link>
               </>

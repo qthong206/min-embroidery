@@ -12,11 +12,12 @@ test("AdminOrders exposes create, confirmation, refresh and tracking fields", as
   assert.match(jsx, /shippingLastSyncedAt/);
 });
 
-test("MyOrders displays shipment data without admin shipment actions", async () => {
-  const jsx = await source("../src/pages/MyOrders.jsx");
-  assert.match(jsx, /Giao Hàng Tiết Kiệm/);
-  assert.match(jsx, /trackingCode/);
-  assert.match(jsx, /Đơn hàng chưa được bàn giao cho đơn vị vận chuyển/);
-  assert.doesNotMatch(jsx, /Tạo vận đơn GHTK/);
-  assert.doesNotMatch(jsx, /Làm mới trạng thái vận chuyển/);
+test("Customer order pages omit shipment tracking while admin retains it", async () => {
+  const history = await source("../src/pages/MyOrders.jsx");
+  const detail = await source("../src/pages/OrderDetail.jsx");
+  for (const jsx of [history, detail]) {
+    assert.doesNotMatch(jsx, /Theo dõi giao hàng/i);
+    assert.doesNotMatch(jsx, /trackingCode/);
+    assert.doesNotMatch(jsx, /Đơn hàng chưa được bàn giao/);
+  }
 });

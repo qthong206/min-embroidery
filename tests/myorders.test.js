@@ -13,9 +13,9 @@ import {
 } from "../src/services/orderStatusConfig.js";
 import { apiError } from "../src/services/apiError.js";
 
-test("customer order UI uses outline icons instead of emoji", async () => {
+test("customer order history uses outline icons instead of emoji", async () => {
   const source = await readFile(new URL("../src/pages/MyOrders.jsx", import.meta.url), "utf8");
-  for (const icon of ["UserIcon", "CreditCardIcon", "TruckIcon", "PackageIcon", "AlertCircleIcon", "RefreshIcon"]) {
+  for (const icon of ["CreditCardIcon", "TruckIcon", "PackageIcon", "AlertCircleIcon"]) {
     assert.match(source, new RegExp(`<${icon}`));
   }
   assert.doesNotMatch(source, /[👤💳🚚📦⏳😕]/u);
