@@ -16,7 +16,7 @@ import static org.mockito.Mockito.*;
 class GeminiEmbeddingProviderTests {
     private final ObjectMapper mapper = new ObjectMapper();
     private final RecommendationProperties properties = new RecommendationProperties(
-            "gemini", "gemini-embedding-001", "v1", 1, 3, 30, 0.85, 0.15);
+            "gemini", "gemini-embedding-001", "v1", 1, 3, 30, 0.85, 0.15, 0.90);
 
     @Test
     void callsRealEmbeddingContractAndParsesFiniteVector() throws Exception {

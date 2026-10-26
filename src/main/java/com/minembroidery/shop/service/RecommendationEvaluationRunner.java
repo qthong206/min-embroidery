@@ -36,7 +36,8 @@ public class RecommendationEvaluationRunner implements ApplicationRunner {
         Path parent = output.getParent();
         if (parent != null) Files.createDirectories(parent);
         mapper.writerWithDefaultPrettyPrinter().writeValue(output.toFile(), report);
-        LOG.info("Recommendation evaluation written to {} (eligiblePersonalizedSamples={}, coldStartSamples={}, K={})",
-                output, report.eligiblePersonalizedSamples(), report.coldStartSamples(), report.k());
+        LOG.info("Recommendation evaluation written to {} (eligiblePersonalizedSamples={}, coldStartSamples={}, unknownCompletionSamples={}, K={})",
+                output, report.eligiblePersonalizedSamples(), report.coldStartSamples(),
+                report.unknownCompletionSamples(), report.k());
     }
 }

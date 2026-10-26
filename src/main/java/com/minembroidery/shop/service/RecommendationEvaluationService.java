@@ -53,16 +53,21 @@ public class RecommendationEvaluationService {
         int totalGroundTruthCandidates = 0;
         int eligiblePersonalizedSamples = 0;
         int coldStartSamples = 0;
+        int unknownCompletionSamples = 0;
 
-        for (Object[] row : orderItems.allCompletedPurchaseEvents()) {
+        for (Object[] row : orderItems.allCompletedPurchaseEventsForTemporalEvaluation()) {
             Long userId = (Long) row[0];
             Long targetId = (Long) row[1];
             LocalDateTime cutoff = (LocalDateTime) row[2];
-            if (userId == null || cutoff == null || !eligibleIds.contains(targetId)) continue;
+            if (userId == null || !eligibleIds.contains(targetId)) continue;
             totalGroundTruthCandidates++;
+            if (cutoff == null) {
+                unknownCompletionSamples++;
+                continue;
+            }
 
-            var simple = preferences.simpleAverage(userId, cutoff);
-            var weighted = preferences.weighted(userId, cutoff);
+            var simple = preferences.simpleAverageTemporal(userId, cutoff);
+            var weighted = preferences.weightedTemporal(userId, cutoff);
             if (simple.isEmpty() || weighted.isEmpty()) {
                 coldStartSamples++;
                 continue;
@@ -71,13 +76,13 @@ public class RecommendationEvaluationService {
             users.add(userId);
             eligiblePersonalizedSamples++;
             evaluateOne(accumulators.get("BASELINE"), targetId,
-                    baseline.rank(userId, null, catalog, cutoff, k));
+                    baseline.rankTemporal(userId, null, catalog, cutoff, k));
             evaluateOne(accumulators.get("EMBEDDING_ONLY"), targetId,
                     ranking.rankEmbeddingOnly(simple.get(), catalog, catalogEmbeddings, k));
             evaluateOne(accumulators.get("HYBRID_AI"), targetId,
                     ranking.rankForUser(weighted.get(), catalog, catalogEmbeddings,
-                            popularity.normalized(catalog, cutoff),
-                            preferences.purchasedProductIds(userId, cutoff), k));
+                            popularity.normalizedTemporal(catalog, cutoff),
+                            preferences.purchasedProductIdsTemporal(userId, cutoff), k));
         }
 
         List<ConfigurationResult> configurations = accumulators.entrySet().stream()
@@ -86,13 +91,14 @@ public class RecommendationEvaluationService {
                 ? "INSUFFICIENT PERSONALIZED EVALUATION DATA"
                 : "PERSONALIZED MODEL COMPARISON";
         return new EvaluationReport("personalized exploratory evaluation", "PURCHASE", status, k,
-                totalGroundTruthCandidates, eligiblePersonalizedSamples, coldStartSamples,
+                totalGroundTruthCandidates, eligiblePersonalizedSamples, coldStartSamples, unknownCompletionSamples,
                 totalGroundTruthCandidates, 0, users.size(),
                 "A sample is eligible only when positive interactions strictly before the ground-truth cutoff "
                         + "produce both simple and weighted preference vectors from valid persisted embeddings.",
                 properties.provider(), properties.model(), properties.version(),
                 properties.alpha(), properties.beta(), properties.viewWeight(), properties.purchaseWeight(),
-                properties.halfLifeDays(), "orders.status=COMPLETED; event time=orders.created_at; quantity is purchase count",
+                properties.halfLifeDays(), "orders.status=COMPLETED; event time=orders.completed_at; "
+                        + "legacy NULL completion timestamps excluded; quantity is purchase count",
                 "Current product metadata/embeddings are used because historical metadata snapshots do not exist.",
                 configurations);
     }
@@ -112,6 +118,7 @@ public class RecommendationEvaluationService {
 
     public record EvaluationReport(String scope, String groundTruthType, String evaluationStatus, int k,
             int totalGroundTruthCandidates, int eligiblePersonalizedSamples, int coldStartSamples,
+            int unknownCompletionSamples,
             int purchaseSamples, int viewSamples, int usersEvaluated, String eligibilityRule,
             String embeddingProvider, String embeddingModel, String embeddingVersion,
             double alpha, double beta, double viewWeight, double purchaseWeight, double halfLifeDays,

@@ -1,5 +1,6 @@
 package com.minembroidery.shop.service;
 
+import com.minembroidery.shop.config.RecommendationProperties;
 import com.minembroidery.shop.dto.ProductResponse;
 import com.minembroidery.shop.entity.Product;
 import com.minembroidery.shop.entity.UserBehaviorLog;
@@ -29,12 +30,15 @@ public class RecommendationService {
     private final PopularityService popularity;
     private final RecommendationRankingService ranking;
     private final RuleBasedRecommendationBaseline baseline;
+    private final PurchaseHistoryProfileService purchaseProfiles;
+    private final RecommendationProperties properties;
 
     public RecommendationService(ProductRepository products, UserBehaviorLogRepository behaviorLogs,
                                  UserRepository users, ProductService productService,
                                  RecommendationCandidateService candidates, ProductEmbeddingService embeddings,
                                  UserPreferenceService preferences, PopularityService popularity,
-                                 RecommendationRankingService ranking, RuleBasedRecommendationBaseline baseline) {
+                                 RecommendationRankingService ranking, RuleBasedRecommendationBaseline baseline,
+                                 PurchaseHistoryProfileService purchaseProfiles, RecommendationProperties properties) {
         this.products = products;
         this.behaviorLogs = behaviorLogs;
         this.users = users;
@@ -45,6 +49,8 @@ public class RecommendationService {
         this.popularity = popularity;
         this.ranking = ranking;
         this.baseline = baseline;
+        this.purchaseProfiles = purchaseProfiles;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
@@ -69,16 +75,24 @@ public class RecommendationService {
                 ranked = baseline.rank(userId, current, candidateList, now, limit);
             }
         } else {
-            var context = preferences.weighted(userId, now);
-            if (context.isPresent()) {
+            var purchaseProfile = purchaseProfiles.build(userId, now);
+            if (purchaseProfile.status() == PurchaseHistoryProfileService.Status.ELIGIBLE) {
                 var candidateVectors = embeddings.loadValid(candidateList);
-                LOG.debug("Recommendation engine=HYBRID_AI context=HOME candidates={} embedded={}",
-                        candidateList.size(), candidateVectors.size());
-                ranked = ranking.rankForUser(context.get(), candidateList, candidateVectors,
+                double threshold = properties.purchaseMinimumSimilarity();
+                List<Product> passed = candidateList.stream()
+                        .filter(product -> {
+                            double similarity = VectorMath.normalizedCosine(purchaseProfile.vector(),
+                                    candidateVectors.get(product.getId()));
+                            return Double.isFinite(similarity) && similarity >= threshold;
+                        }).toList();
+                LOG.debug("Recommendation engine=HYBRID_AI context=HOME candidates={} passed={} threshold={}",
+                        candidateList.size(), passed.size(), threshold);
+                double[] rankingContext = preferences.weighted(userId, now).orElse(purchaseProfile.vector());
+                ranked = ranking.rankForUser(rankingContext, passed, candidateVectors,
                         popularity.normalized(candidateList, now), preferences.purchasedProductIds(userId, now), limit);
             } else {
-                LOG.debug("Recommendation engine=RULE_BASED_FALLBACK context=HOME reason=no_usable_preference_vector");
-                ranked = baseline.rank(userId, null, candidateList, now, limit);
+                LOG.debug("Recommendation engine=POPULAR_FALLBACK context=HOME reason={}", purchaseProfile.status());
+                ranked = popularity.rankPopular(candidateList, now, limit);
             }
         }
         return ranked.stream().map(productService::toResponse).toList();

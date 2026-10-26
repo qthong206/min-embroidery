@@ -27,7 +27,7 @@ class RecommendationRankingTests {
         assertThat(VectorMath.cosine(new double[]{Double.NaN}, new double[]{1})).isNaN();
 
         var ranking = new RecommendationRankingService(new RecommendationProperties(
-                "openai", "model", "v1", 1, 3, 30, 0.85, 0.15));
+                "openai", "model", "v1", 1, 3, 30, 0.85, 0.15, 0.90));
         Product a = product(1L, true, 1);
         Product b = product(2L, true, 1);
         Map<Long, double[]> vectors = Map.of(1L, new double[]{1, 0}, 2L, new double[]{0, 1});
@@ -40,7 +40,7 @@ class RecommendationRankingTests {
     @Test
     void missingSingleCandidateEmbeddingDoesNotBreakHybridList() {
         var ranking = new RecommendationRankingService(new RecommendationProperties(
-                "gemini", "gemini-embedding-001", "v1", 1, 3, 30, 0.85, 0.15));
+                "gemini", "gemini-embedding-001", "v1", 1, 3, 30, 0.85, 0.15, 0.90));
         Product embedded = product(1L, true, 1);
         Product missing = product(2L, true, 1);
 

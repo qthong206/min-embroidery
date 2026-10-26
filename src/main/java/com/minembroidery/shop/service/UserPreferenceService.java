@@ -32,29 +32,51 @@ public class UserPreferenceService {
     }
 
     public Optional<double[]> weighted(Long userId, LocalDateTime cutoffExclusive) {
-        return aggregate(userId, cutoffExclusive, true);
+        return aggregate(userId, cutoffExclusive, true, false);
     }
 
     public Optional<double[]> simpleAverage(Long userId, LocalDateTime cutoffExclusive) {
-        return aggregate(userId, cutoffExclusive, false);
+        return aggregate(userId, cutoffExclusive, false, false);
+    }
+
+    public Optional<double[]> weightedTemporal(Long userId, LocalDateTime cutoffExclusive) {
+        return aggregate(userId, cutoffExclusive, true, true);
+    }
+
+    public Optional<double[]> simpleAverageTemporal(Long userId, LocalDateTime cutoffExclusive) {
+        return aggregate(userId, cutoffExclusive, false, true);
     }
 
     public Set<Long> purchasedProductIds(Long userId, LocalDateTime cutoffExclusive) {
+        return purchasedProductIds(userId, cutoffExclusive, false);
+    }
+
+    public Set<Long> purchasedProductIdsTemporal(Long userId, LocalDateTime cutoffExclusive) {
+        return purchasedProductIds(userId, cutoffExclusive, true);
+    }
+
+    private Set<Long> purchasedProductIds(Long userId, LocalDateTime cutoffExclusive, boolean temporal) {
         Set<Long> result = new LinkedHashSet<>();
-        for (Object[] row : orderItems.completedPurchaseEventsBefore(userId, cutoffExclusive)) {
+        List<Object[]> rows = temporal
+                ? orderItems.temporalCompletedPurchaseEventsBefore(userId, cutoffExclusive)
+                : orderItems.completedPurchaseEventsBefore(userId, cutoffExclusive);
+        for (Object[] row : rows) {
             result.add(((Product) row[0]).getId());
         }
         return result;
     }
 
-    private Optional<double[]> aggregate(Long userId, LocalDateTime cutoff, boolean weighted) {
+    private Optional<double[]> aggregate(Long userId, LocalDateTime cutoff, boolean weighted, boolean temporal) {
         if (userId == null) return Optional.empty();
         List<Event> events = new ArrayList<>();
         for (UserBehaviorLog view : behaviorLogs.findBefore(userId, UserBehaviorLog.ActionType.VIEW,
                 cutoff, PageRequest.of(0, 500))) {
             events.add(new Event(view.getProduct(), view.getCreatedAt(), properties.viewWeight(), 1));
         }
-        for (Object[] row : orderItems.completedPurchaseEventsBefore(userId, cutoff)) {
+        List<Object[]> purchaseRows = temporal
+                ? orderItems.temporalCompletedPurchaseEventsBefore(userId, cutoff)
+                : orderItems.completedPurchaseEventsBefore(userId, cutoff);
+        for (Object[] row : purchaseRows) {
             events.add(new Event((Product) row[0], (LocalDateTime) row[1], properties.purchaseWeight(),
                     ((Number) row[2]).intValue()));
         }

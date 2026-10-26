@@ -42,6 +42,9 @@ public class GeminiEmbeddingProvider implements EmbeddingProvider {
         this.http = http;
     }
 
+    /**
+     * Gửi text đến Gemini embedContent API, đọc embedding.values và trả về vector double[].
+     */
     @Override
     public double[] embed(String text) {
         if (!"gemini".equalsIgnoreCase(properties.provider())

@@ -99,6 +99,9 @@ public class ProductService {
         return toResponse(product);
     }
 
+    /**
+     * Tạo sản phẩm và phát sự kiện để embedding được sinh sau khi transaction commit thành công.
+     */
     public ProductResponse create(ProductRequest request) {
         Product product = new Product();
         applyRequest(product, request);
@@ -108,10 +111,15 @@ public class ProductService {
             updateSubImages(saved, request.getSubImages());
             saved = productRepository.save(saved);
         }
+        // Handler AFTER_COMMIT sẽ kiểm tra/tạo embedding; không gọi Gemini trong transaction lưu Product.
         events.publishEvent(new ProductContentChangedEvent(saved.getId()));
         return toResponse(saved);
     }
 
+    /**
+     * Cập nhật sản phẩm và yêu cầu kiểm tra lại embedding sau khi transaction commit.
+     * ProductEmbeddingService sẽ bỏ qua việc gọi provider nếu nội dung semantic không đổi.
+     */
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductException(404, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
@@ -121,6 +129,7 @@ public class ProductService {
             updateSubImages(product, request.getSubImages());
         }
         Product saved = productRepository.save(product);
+        // Chỉ gửi productId; việc so hash và sinh vector thuộc ProductEmbeddingService.
         events.publishEvent(new ProductContentChangedEvent(saved.getId()));
         return toResponse(saved);
     }

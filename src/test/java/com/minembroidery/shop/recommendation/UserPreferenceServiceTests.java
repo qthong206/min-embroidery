@@ -16,6 +16,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 class UserPreferenceServiceTests {
@@ -23,7 +25,7 @@ class UserPreferenceServiceTests {
     private final OrderItemRepository orders = mock(OrderItemRepository.class);
     private final ProductEmbeddingService embeddings = mock(ProductEmbeddingService.class);
     private final RecommendationProperties properties = new RecommendationProperties(
-            "openai", "model", "v1", 1, 3, 30, 0.85, 0.15);
+            "openai", "model", "v1", 1, 3, 30, 0.85, 0.15, 0.90);
     private final UserPreferenceService service = new UserPreferenceService(behaviors, orders, embeddings, properties);
 
     @Test
@@ -54,6 +56,26 @@ class UserPreferenceServiceTests {
 
         when(embeddings.loadValid(anyCollection())).thenReturn(Map.of(1L, new double[]{0, 0}));
         assertThat(service.weighted(8L, cutoff)).isEmpty();
+    }
+
+    @Test
+    void temporalProfileUsesOnlyCompletionTimeQueriesWithoutChangingRuntimeProfile() {
+        LocalDateTime cutoff = LocalDateTime.of(2026, 7, 1, 12, 0);
+        Product prior = product(1L);
+        Product futureCompletion = product(2L);
+        when(orders.temporalCompletedPurchaseEventsBefore(7L, cutoff))
+                .thenReturn(List.<Object[]>of(new Object[]{prior, cutoff.minusDays(1), 1}));
+        when(orders.completedPurchaseEventsBefore(7L, cutoff))
+                .thenReturn(List.<Object[]>of(new Object[]{futureCompletion, cutoff.minusDays(2), 1}));
+        when(embeddings.loadValid(anyCollection()))
+                .thenReturn(Map.of(1L, new double[]{1, 0}, 2L, new double[]{0, 1}));
+
+        assertThat(service.weightedTemporal(7L, cutoff).orElseThrow()).containsExactly(1.0, 0.0);
+        assertThat(service.purchasedProductIdsTemporal(7L, cutoff)).containsExactly(1L);
+        verify(orders, never()).completedPurchaseEventsBefore(7L, cutoff);
+
+        assertThat(service.weighted(7L, cutoff).orElseThrow()).containsExactly(0.0, 1.0);
+        verify(orders).completedPurchaseEventsBefore(7L, cutoff);
     }
 
     private Product product(Long id) {

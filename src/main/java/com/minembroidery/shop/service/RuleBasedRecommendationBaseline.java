@@ -26,8 +26,21 @@ public class RuleBasedRecommendationBaseline {
 
     public List<Product> rank(Long userId, Product current, List<Product> candidates,
                               LocalDateTime cutoffExclusive, int limit) {
+        return rank(userId, current, candidates, cutoffExclusive, limit, false);
+    }
+
+    public List<Product> rankTemporal(Long userId, Product current, List<Product> candidates,
+                                      LocalDateTime cutoffExclusive, int limit) {
+        return rank(userId, current, candidates, cutoffExclusive, limit, true);
+    }
+
+    private List<Product> rank(Long userId, Product current, List<Product> candidates,
+                               LocalDateTime cutoffExclusive, int limit, boolean temporal) {
         Map<Long, Long> popularity = new HashMap<>();
-        for (Object[] row : orderItems.completedPurchaseCountsBefore(cutoffExclusive)) {
+        List<Object[]> popularityRows = temporal
+                ? orderItems.temporalCompletedPurchaseCountsBefore(cutoffExclusive)
+                : orderItems.completedPurchaseCountsBefore(cutoffExclusive);
+        for (Object[] row : popularityRows) {
             popularity.put((Long) row[0], ((Number) row[1]).longValue());
         }
         Map<Long, Long> purchasedCategories = new HashMap<>();
@@ -35,7 +48,10 @@ public class RuleBasedRecommendationBaseline {
         Map<Long, Long> viewedCategories = new HashMap<>();
         Map<Long, Long> viewedProducts = new HashMap<>();
         if (userId != null) {
-            for (Object[] row : orderItems.completedPurchasesByUserBefore(userId, cutoffExclusive)) {
+            List<Object[]> purchaseRows = temporal
+                    ? orderItems.temporalCompletedPurchasesByUserBefore(userId, cutoffExclusive)
+                    : orderItems.completedPurchasesByUserBefore(userId, cutoffExclusive);
+            for (Object[] row : purchaseRows) {
                 long quantity = ((Number) row[2]).longValue();
                 purchasedProducts.merge((Long) row[0], quantity, Long::sum);
                 if (row[1] != null) purchasedCategories.merge((Long) row[1], quantity, Long::sum);

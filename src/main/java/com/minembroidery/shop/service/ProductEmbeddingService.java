@@ -43,12 +43,18 @@ public class ProductEmbeddingService {
         this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    /**
+     * Tạo nội dung ổn định từ name, category và description để gửi provider và tính hash.
+     */
     public String canonicalContent(Product product) {
         return "name: " + normalize(product.getName()) + "\n"
                 + "category: " + normalize(product.getCategory() == null ? null : product.getCategory().getName()) + "\n"
                 + "description: " + normalize(product.getDescription());
     }
 
+    /**
+     * Tạo SHA-256 của canonical content để nhận biết embedding còn khớp nội dung Product hay không.
+     */
     public String contentHash(Product product) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
@@ -58,15 +64,21 @@ public class ProductEmbeddingService {
         }
     }
 
+    /** Chuẩn hóa null, Unicode, khoảng trắng đầu/cuối và khoảng trắng liên tiếp. */
     private String normalize(String value) {
         if (value == null) return "";
         return Normalizer.normalize(value, Normalizer.Form.NFC).strip().replaceAll("\\s+", " ");
     }
 
+    /** Đọc vector hợp lệ của một Product từ database; method này không gọi provider. */
     public Optional<double[]> loadValid(Product product) {
         return loadValid(List.of(product)).values().stream().findFirst();
     }
 
+    /**
+     * Đọc hàng loạt vector từ database và chỉ trả các vector đúng hash, model, version và dimension.
+     * Key của kết quả là productId, value là vector tương ứng.
+     */
     public Map<Long, double[]> loadValid(Collection<Product> productList) {
         if (productList == null || productList.isEmpty()) return Map.of();
         Map<Long, Product> byId = new LinkedHashMap<>();
@@ -83,7 +95,10 @@ public class ProductEmbeddingService {
         return result;
     }
 
-    /** Generates only when missing/stale. The provider call happens outside the database transaction. */
+    /**
+     * Đảm bảo Product có embedding hợp lệ: giữ nguyên nếu còn valid, nếu thiếu/stale thì gọi provider.
+     * Provider được gọi ngoài transaction ghi database để không giữ lock trong lúc chờ mạng.
+     */
     public GenerationResult ensureEmbedding(Long productId) {
         Snapshot snapshot = products.findByIdWithCategory(productId)
                 .map(p -> new Snapshot(p.getId(), canonicalContent(p), contentHash(p)))
@@ -97,6 +112,10 @@ public class ProductEmbeddingService {
         return transactions.execute(status -> persistIfCurrent(snapshot, generated));
     }
 
+    /**
+     * Chỉ lưu vector nếu content hash hiện tại vẫn giống snapshot đã gửi provider.
+     * Check này ngăn response cũ ghi đè embedding của Product vừa được cập nhật lần nữa.
+     */
     private GenerationResult persistIfCurrent(Snapshot requested, double[] vector) {
         Product current = products.findByIdWithLock(requested.productId()).orElse(null);
         if (current == null) return GenerationResult.NOT_FOUND;
@@ -115,6 +134,7 @@ public class ProductEmbeddingService {
         return GenerationResult.GENERATED;
     }
 
+    /** Kiểm tra toàn bộ Product đang active/còn hàng và chỉ tạo embedding còn thiếu hoặc stale. */
     public BackfillResult backfill() {
         int generated = 0, alreadyValid = 0, failed = 0, stale = 0;
         List<Product> eligibleProducts = products.findRecommendable();
@@ -131,12 +151,14 @@ public class ProductEmbeddingService {
         return new BackfillResult(eligibleProducts.size(), generated, alreadyValid, stale, failed);
     }
 
+    /** Kiểm tra đồng thời metadata, JSON vector, dimension và tính hợp lệ toán học của vector. */
     private boolean isStoredVectorValid(ProductEmbedding stored, String hash) {
         if (!isMetadataValid(stored, hash)) return false;
         double[] vector = parse(stored.getEmbedding());
         return VectorMath.isValid(vector) && stored.getEmbeddingDimension() == vector.length;
     }
 
+    /** Kiểm tra hash, model, version và dimension metadata có khớp config hiện tại không. */
     private boolean isMetadataValid(ProductEmbedding stored, String hash) {
         return hash.equals(stored.getContentHash())
                 && properties.model().equals(stored.getModelName())
@@ -144,6 +166,7 @@ public class ProductEmbeddingService {
                 && stored.getEmbeddingDimension() != null && stored.getEmbeddingDimension() > 0;
     }
 
+    /** Chuyển JSON trong product_embeddings thành vector; dữ liệu lỗi được xem là không hợp lệ. */
     private double[] parse(String json) {
         try {
             return mapper.readValue(json, double[].class);
@@ -152,6 +175,7 @@ public class ProductEmbeddingService {
         }
     }
 
+    /** Serialize vector thành JSON text để lưu trong cột embedding. */
     private String write(double[] vector) {
         try {
             return mapper.writeValueAsString(vector);

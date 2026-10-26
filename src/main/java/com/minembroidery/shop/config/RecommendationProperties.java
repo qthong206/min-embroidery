@@ -13,6 +13,7 @@ public class RecommendationProperties {
     private final double halfLifeDays;
     private final double alpha;
     private final double beta;
+    private final double purchaseMinimumSimilarity;
 
     public RecommendationProperties(
             @Value("${recommendation.embedding.provider:gemini}") String provider,
@@ -22,7 +23,8 @@ public class RecommendationProperties {
             @Value("${recommendation.preference.purchase-weight:3.0}") double purchaseWeight,
             @Value("${recommendation.preference.half-life-days:30.0}") double halfLifeDays,
             @Value("${recommendation.ranking.alpha:0.85}") double alpha,
-            @Value("${recommendation.ranking.beta:0.15}") double beta) {
+            @Value("${recommendation.ranking.beta:0.15}") double beta,
+            @Value("${recommendation.purchase-similarity.minimum:0.90}") double purchaseMinimumSimilarity) {
         this.provider = requireText(provider, "recommendation.embedding.provider");
         this.model = requireText(model, "recommendation.embedding.model");
         this.version = requireText(version, "recommendation.embedding.version");
@@ -37,11 +39,16 @@ public class RecommendationProperties {
         if (!Double.isFinite(alpha) || alpha < 0 || !Double.isFinite(beta) || beta < 0 || alpha + beta <= 0) {
             throw new IllegalArgumentException("Recommendation ranking weights must be finite, non-negative and not both zero");
         }
+        if (!Double.isFinite(purchaseMinimumSimilarity)
+                || purchaseMinimumSimilarity < 0 || purchaseMinimumSimilarity > 1) {
+            throw new IllegalArgumentException("recommendation.purchase-similarity.minimum must be within [0,1]");
+        }
         this.viewWeight = viewWeight;
         this.purchaseWeight = purchaseWeight;
         this.halfLifeDays = halfLifeDays;
         this.alpha = alpha / (alpha + beta);
         this.beta = beta / (alpha + beta);
+        this.purchaseMinimumSimilarity = purchaseMinimumSimilarity;
     }
 
     private String requireText(String value, String property) {
@@ -57,4 +64,5 @@ public class RecommendationProperties {
     public double halfLifeDays() { return halfLifeDays; }
     public double alpha() { return alpha; }
     public double beta() { return beta; }
+    public double purchaseMinimumSimilarity() { return purchaseMinimumSimilarity; }
 }

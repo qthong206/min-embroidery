@@ -5,6 +5,7 @@ import com.minembroidery.shop.entity.*;
 import com.minembroidery.shop.repository.*;
 import com.minembroidery.shop.security.MvpJwtService;
 import com.minembroidery.shop.service.GhtkService;
+import com.minembroidery.shop.service.ProductEmbeddingService;
 import com.minembroidery.shop.service.VerificationEmailSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,8 @@ class RecommendationIntegrationTests {
     @Autowired ProductRepository products;
     @Autowired OrderRepository orders;
     @Autowired OrderItemRepository orderItems;
+    @Autowired ProductEmbeddingRepository storedEmbeddings;
+    @Autowired ProductEmbeddingService embeddingService;
     @Autowired UserBehaviorLogRepository behaviorLogs;
     @Autowired MvpJwtService jwt;
 
@@ -53,6 +56,7 @@ class RecommendationIntegrationTests {
         behaviorLogs.deleteAll();
         orderItems.deleteAll();
         orders.deleteAll();
+        storedEmbeddings.deleteAll();
         products.deleteAll();
         categories.deleteAll();
         users.deleteAll();
@@ -94,10 +98,10 @@ class RecommendationIntegrationTests {
     }
 
     @Test
-    void recentViewRaisesCategoryPreferenceAndDuplicateViewsAreThrottled() throws Exception {
+    void viewOnlyUserGetsPopularFallbackAndDuplicateViewsAreThrottled() throws Exception {
         Product viewed = product("Viewed embroidery", embroidery, true, 3);
         Product similar = product("Similar embroidery", embroidery, true, 3);
-        product("Unrelated card", cards, true, 3);
+        Product newest = product("Unrelated card", cards, true, 3);
         for (int i = 0; i < 2; i++) {
             mvc.perform(post("/api/recommendations/views/{id}", viewed.getId())
                             .header("Authorization", "Bearer " + token))
@@ -106,7 +110,7 @@ class RecommendationIntegrationTests {
         assertThat(behaviorLogs.count()).isEqualTo(1);
         mvc.perform(get("/api/recommendations").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].categoryId").value(embroidery.getId()));
+                .andExpect(jsonPath("$[0].id").value(newest.getId()));
         mvc.perform(get("/api/products/{id}/recommendations", viewed.getId())
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -114,14 +118,32 @@ class RecommendationIntegrationTests {
     }
 
     @Test
-    void completedPurchaseRaisesCategoryPreferenceWithoutRepeatingBoughtProductFirst() throws Exception {
+    void completedPurchaseWithoutUsableEmbeddingFallsBackToPopularity() throws Exception {
         Product bought = product("Bought embroidery", embroidery, true, 3);
-        Product similar = product("Similar embroidery", embroidery, true, 3);
+        product("Similar embroidery", embroidery, true, 3);
         product("Card", cards, true, 3);
         purchase(user, bought, "COMPLETED", 1);
         mvc.perform(get("/api/recommendations").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(similar.getId()));
+                .andExpect(jsonPath("$[0].id").value(bought.getId()));
+    }
+
+    @Test
+    void homeApiAppliesPurchaseThresholdWithoutChangingResponseContract() throws Exception {
+        Product bought = product("Bought", embroidery, true, 3);
+        Product accepted = product("Accepted", embroidery, true, 3);
+        Product rejected = product("Rejected", cards, true, 3);
+        purchase(user, bought, "COMPLETED", 1);
+        storedVector(bought, 1, 0);
+        storedVector(accepted, 0.8, 0.6); // normalized cosine = 0.90
+        storedVector(rejected, 0.78, Math.sqrt(1 - 0.78 * 0.78)); // 0.89
+
+        mvc.perform(get("/api/recommendations").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].score").doesNotExist())
+                .andExpect(jsonPath("$[?(@.id == " + accepted.getId() + ")]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.id == " + rejected.getId() + ")]").isEmpty());
     }
 
     @Test
@@ -231,5 +253,16 @@ class RecommendationIntegrationTests {
         item.setQuantity(quantity);
         item.setPrice(100_000D);
         orderItems.saveAndFlush(item);
+    }
+
+    private void storedVector(Product product, double first, double second) {
+        ProductEmbedding stored = new ProductEmbedding();
+        stored.setProduct(product);
+        stored.setEmbedding("[" + first + "," + second + "]");
+        stored.setModelName("gemini-embedding-001");
+        stored.setEmbeddingVersion("v1");
+        stored.setContentHash(embeddingService.contentHash(product));
+        stored.setEmbeddingDimension(2);
+        storedEmbeddings.saveAndFlush(stored);
     }
 }
