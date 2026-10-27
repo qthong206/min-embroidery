@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { chatApi } from "../services/chatApi";
+import { chatErrorMessage } from "../services/chatErrors";
 
 const suggestions = ["Gợi ý quà dưới 300.000đ", "Tìm tranh thêu", "Tôi cần quà sinh nhật"];
 const unavailable = "Trợ lý đang tạm thời không khả dụng. Vui lòng thử lại sau.";
@@ -56,13 +57,13 @@ function ChatWidgetSession({ storageKey }) {
 
   async function send(value = draft) {
     const text = value.trim();
-    if (!text || loading || historyLoading || sending.current || text.length > 1000) return;
+    if (loading || historyLoading || sending.current) return;
+    if (!text || value.length > 500) { setError("Vui lòng nhập tin nhắn không quá 500 ký tự."); return; }
     sending.current = true;
     const optimisticId = `pending-${++pendingId.current}`;
     setMessages((current) => [...current, { id: optimisticId, role: "USER", content: text }]);
     setLoading(true);
     setError(false);
-    setDraft("");
     try {
       const reply = await chatApi.send(text, conversation?.id, conversation?.token);
       const cards = Array.isArray(reply.recommendedProducts) ? reply.recommendedProducts.slice(0, 4) : [];
@@ -76,13 +77,10 @@ function ChatWidgetSession({ storageKey }) {
         sessionStorage.setItem(`${storageKey}-cards`, JSON.stringify(cardsByMessage.current));
       }
       setMessages((current) => [...current, { ...reply.assistantMessage, recommendedProducts: cards }]);
+      setDraft((current) => current === value ? "" : current);
     } catch (failure) {
       setMessages((current) => current.filter((message) => message.id !== optimisticId));
-      setDraft(text);
-      const code = failure?.response?.data?.code;
-      setError(code === "CHAT_RATE_LIMITED" ? "Bạn gửi tin nhắn quá nhanh. Vui lòng thử lại sau."
-        : code === "CHAT_SENSITIVE_CONTENT" ? "Vui lòng không gửi thông tin cá nhân hoặc bảo mật trong chat."
-          : unavailable);
+      setError(chatErrorMessage(failure));
     } finally {
       sending.current = false;
       setLoading(false);
@@ -119,7 +117,7 @@ function ChatWidgetSession({ storageKey }) {
           <div ref={end} />
         </div>
         <form onSubmit={(event) => { event.preventDefault(); send(); }} className="flex gap-2 border-t border-[#D5C9B9] bg-[#F3EFEB] p-3">
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1000} placeholder="Nhập câu hỏi của bạn…" aria-label="Tin nhắn" className="min-w-0 flex-1 rounded-full border border-[#D5C9B9] bg-white px-4 py-2 text-sm outline-none focus:border-[#849CA9]" />
+          <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={500} placeholder="Nhập câu hỏi của bạn…" aria-label="Tin nhắn" className="min-w-0 flex-1 rounded-full border border-[#D5C9B9] bg-white px-4 py-2 text-sm outline-none focus:border-[#849CA9]" />
           <button type="submit" disabled={loading || historyLoading || !draft.trim()} aria-label="Gửi tin nhắn" className="rounded-full bg-[#849CA9] px-4 py-2 text-white disabled:opacity-50">Gửi</button>
         </form>
       </section>}

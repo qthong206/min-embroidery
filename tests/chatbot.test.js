@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createChatService } from "../src/services/createChatService.js";
+import { chatErrorMessage } from "../src/services/chatErrors.js";
 
 const source = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
@@ -45,12 +46,21 @@ test("product mini cards use only backend DTO and navigate to real details", asy
   assert.match(widget, /setOpen\(false\)/);
 });
 
-test("outgoing message is visible before the API reply and failure restores the draft", async () => {
+test("outgoing message is visible before the API reply and draft survives failures", async () => {
   const widget = await source("../src/components/ChatWidget.jsx");
   assert.ok(widget.indexOf("setMessages((current) => [...current, { id: optimisticId")
     < widget.indexOf("await chatApi.send(text"));
   assert.match(widget, /current\.filter\(\(message\) => message\.id !== optimisticId\)/);
-  assert.match(widget, /setDraft\(text\)/);
+  assert.match(widget, /setDraft\(\(current\) => current === value \? "" : current\)/);
+  assert.doesNotMatch(widget.slice(widget.indexOf("} catch (failure)"), widget.indexOf("} finally")), /setDraft/);
+  assert.match(widget, /maxLength=\{500\}/);
+});
+
+test("chat errors give friendly messages for invalid input and rate limits", () => {
+  assert.match(chatErrorMessage({ response: { status: 400, data: { code: "CHAT_MESSAGE_INVALID" } } }), /500 ký tự/);
+  assert.match(chatErrorMessage({ response: { status: 400 } }), /chưa hợp lệ/);
+  assert.match(chatErrorMessage({ response: { status: 429 } }), /quá nhanh/);
+  assert.match(chatErrorMessage({ response: { status: 400, data: { code: "CHAT_SENSITIVE_CONTENT" } } }), /thông tin cá nhân/);
 });
 
 test("product suggestions remain attached to each assistant turn and hydrate after reload", async () => {

@@ -31,3 +31,7 @@ dist-ssr
 *.pem
 *.key
 /config/
+
+# Local progress and audit notes
+PROGRESS.md
+AUDIT_ADMIN_AI*.md

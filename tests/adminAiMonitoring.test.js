@@ -17,6 +17,33 @@ test("Admin AI service uses read-only endpoints and validates conversation ID", 
   assert.deepEqual(calls, ["/admin/ai/overview", "/admin/ai/conversations/12"]);
 });
 
+test("Admin AI service reads and updates chatbot settings", async () => {
+  const calls = [];
+  const api = {
+    get: async (path) => { calls.push(["GET", path]); return { data: { enabled: true } }; },
+    put: async (path, body) => { calls.push(["PUT", path, body]); return { data: body }; },
+  };
+  const service = createAdminAiMonitoringService(api);
+  assert.deepEqual(await service.getSettings(), { enabled: true });
+  assert.deepEqual(await service.updateSettings({ enabled: false }), { enabled: false });
+  assert.deepEqual(calls, [["GET", "/admin/ai/settings"], ["PUT", "/admin/ai/settings", { enabled: false }]]);
+});
+
+test("searchConversations sends page, size and search params", async () => {
+  const calls = [];
+  const api = { get: async (path) => { calls.push(path); return { data: { content: [] } }; } };
+  const service = createAdminAiMonitoringService(api);
+  await service.searchConversations({ page: 2, size: 10, search: "tranh" });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /\/admin\/ai\/conversations\?/);
+  assert.match(calls[0], /page=2/);
+  assert.match(calls[0], /size=10/);
+  assert.match(calls[0], /search=tranh/);
+  // Without search
+  await service.searchConversations({ page: 0, size: 5 });
+  assert.doesNotMatch(calls[1], /search=/);
+});
+
 test("Admin navigation exposes one implemented monitoring page", () => {
   const item = ADMIN_NAV_ITEMS.find((entry) => entry.path === "/admin/ai");
   assert.equal(item?.label, "AI & Trợ lý");
@@ -24,33 +51,70 @@ test("Admin navigation exposes one implemented monitoring page", () => {
   assert.equal(ADMIN_NAV_ITEMS.some((entry) => entry.path === "/admin/chatbot"), false);
 });
 
-test("Admin AI view renders summary, list, detail, empty, loading and errors", async () => {
+test("Admin AI view renders two-column layout with search, pagination and chat bubbles", async () => {
   const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, appType: "custom" });
   try {
     const { AdminAiMonitoringView } = await vite.ssrLoadModule("/src/pages/admin/AdminAiMonitoring.jsx");
+    const noop = () => {};
     const render = (props) => renderToString(React.createElement(MemoryRouter, null,
-      React.createElement(AdminAiMonitoringView, { onRetryOverview() {}, onOpenConversation() {}, onCloseConversation() {}, ...props })));
+      React.createElement(AdminAiMonitoringView, {
+        onRetryOverview: noop, onOpenConversation: noop, onCloseConversation: noop,
+        onSearchInput: noop, onPageChange: noop, onRetryConversations: noop, ...props,
+      })));
+
+    // Loading state
     assert.match(render({ loading: true }), /Đang tải dữ liệu theo dõi/);
+
+    // Error state
     assert.match(render({ error: "Không thể kết nối" }), /Thử lại/);
-    const empty = render({ loading: false, overview: { recentConversations: [], topSuggestedProducts: [], topViewedProducts: [], topViewedCategories: [] } });
-    assert.match(empty, /Chưa có cuộc hội thoại nào/);
-    assert.match(empty, /Chưa có dữ liệu/);
-    const populated = render({ loading: false, selectedId: 5, overview: {
-      conversationCount: 1, registeredConversationCount: 1, guestConversationCount: 0,
-      userMessageCount: 1, suggestedProductCount: 1, productViewCount: 1,
-      topSuggestedProducts: [{ id: 7, name: "Thiệp hoa", count: 1 }],
-      topViewedProducts: [{ id: 7, name: "Thiệp hoa", count: 1 }],
-      topViewedCategories: [{ id: 2, name: "Thiệp", count: 1 }],
-      recentConversations: [{ id: 5, userName: "Khách", messageCount: 2, latestQuestion: "Tìm thiệp" }],
-    }, detail: { messages: [
-      { id: 1, role: "USER", content: "Tìm thiệp", recommendedProducts: [] },
-      { id: 2, role: "ASSISTANT", content: "Mời xem", recommendedProducts: [{ id: 7, name: "Thiệp hoa" }] },
-    ] } });
-    assert.match(populated, /Hội thoại gần đây/);
-    assert.match(populated, /Chi tiết hội thoại/);
+
+    // Empty conversation list
+    const emptyConv = render({
+      loading: false,
+      overview: { topSuggestedProducts: [], topViewedProducts: [], topViewedCategories: [] },
+      convPage: { content: [], totalPages: 0, totalElements: 0 },
+      convLoading: false,
+    });
+    assert.match(emptyConv, /Chưa có hội thoại nào/);
+    assert.match(emptyConv, /Chọn một hội thoại để xem/);
+
+    // Populated with selected conversation — chat bubbles
+    const populated = render({
+      loading: false, selectedId: 5, page: 0, searchInput: "",
+      overview: {
+        conversationCount: 1, registeredConversationCount: 1, guestConversationCount: 0,
+        userMessageCount: 1, suggestedProductCount: 1, productViewCount: 1, totalTokensUsed: 1234,
+        topSuggestedProducts: [{ id: 7, name: "Thiệp hoa", count: 1 }],
+        topViewedProducts: [{ id: 7, name: "Thiệp hoa", count: 1 }],
+        topViewedCategories: [{ id: 2, name: "Thiệp", count: 1 }],
+      },
+      convPage: {
+        content: [{ id: 5, userName: "Khách", messageCount: 2, latestQuestion: "Tìm thiệp", status: "ACTIVE", startedAt: "2026-01-01T00:00:00" }],
+        totalPages: 1, totalElements: 1,
+      },
+      convLoading: false,
+      detail: { userName: "Khách", guest: true, startedAt: "2026-01-01T00:00:00", messages: [
+        { id: 1, role: "USER", content: "Tìm thiệp", recommendedProducts: [] },
+        { id: 2, role: "ASSISTANT", content: "Mời xem", recommendedProducts: [{ id: 7, name: "Thiệp hoa" }] },
+      ] },
+    });
+    // Conversation list renders status badge
+    assert.match(populated, /Đang mở/);
+    assert.match(populated, /Tổng token đã dùng/);
+    assert.match(populated, /1[.,]234/);
+    // Chat detail renders
+    assert.match(populated, /Khách hàng/);
+    assert.match(populated, /Trợ lý AI/);
     assert.match(populated, /Sản phẩm đã gợi ý/);
     assert.match(populated, /product\/7/);
+    // USER messages aligned right (justify-end)
+    assert.match(populated, /justify-end/);
+    // ASSISTANT messages aligned left (justify-start)
+    assert.match(populated, /justify-start/);
+    // No SYSTEM messages leak through
     assert.doesNotMatch(populated, /OFFERED_PRODUCT/);
+    // Search input exists
+    assert.match(populated, /Tìm theo tên hoặc nội dung/);
   } finally {
     await vite.close();
   }
