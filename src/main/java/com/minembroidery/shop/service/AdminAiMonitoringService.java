@@ -9,12 +9,13 @@ import com.minembroidery.shop.exception.ChatbotException;
 import com.minembroidery.shop.repository.ChatbotConversationRepository;
 import com.minembroidery.shop.repository.ChatbotMessageRepository;
 import com.minembroidery.shop.repository.UserBehaviorLogRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -33,17 +34,55 @@ public class AdminAiMonitoringService {
     }
 
     public AdminAiMonitoringResponse.Overview overview() {
-        var recent = conversations.findByOrderByStartedAtDescIdDesc(PageRequest.of(0, 20)).stream()
-                .map(this::summary).toList();
         return new AdminAiMonitoringResponse.Overview(
                 conversations.count(), conversations.countByUserIsNotNull(), conversations.countByUserIsNull(),
                 messages.countByRole(ChatbotMessage.Role.USER),
                 messages.countByRoleAndContentAndReferencedProductIsNotNull(ChatbotMessage.Role.SYSTEM, OFFERED_PRODUCT),
                 behaviorLogs.countByActionType(UserBehaviorLog.ActionType.VIEW),
+                messages.sumTokensByRole(ChatbotMessage.Role.ASSISTANT),
                 metrics(messages.topSuggestedProducts(ChatbotMessage.Role.SYSTEM, OFFERED_PRODUCT, PageRequest.of(0, 5))),
                 metrics(behaviorLogs.topViewedProducts(UserBehaviorLog.ActionType.VIEW, PageRequest.of(0, 5))),
-                metrics(behaviorLogs.topViewedCategories(UserBehaviorLog.ActionType.VIEW, PageRequest.of(0, 5))),
-                recent);
+                metrics(behaviorLogs.topViewedCategories(UserBehaviorLog.ActionType.VIEW, PageRequest.of(0, 5))));
+    }
+
+    public AdminAiMonitoringResponse.ConversationPage searchConversations(int page, int size, String search) {
+        String trimmed = (search != null && !search.isBlank()) ? search.trim() : null;
+        Page<ChatbotConversation> result = conversations.searchConversations(trimmed,
+                PageRequest.of(page, size, Sort.by(Sort.Order.desc("startedAt"), Sort.Order.desc("id"))));
+
+        List<Long> ids = result.getContent().stream().map(ChatbotConversation::getId).toList();
+        Map<Long, long[]> statsMap = new HashMap<>(); // [visibleCount, firstUserId, latestUserId]
+        if (!ids.isEmpty()) {
+            for (Object[] row : conversations.batchConversationStats(ids)) {
+                long convId = ((Number) row[0]).longValue();
+                long visible = row[1] != null ? ((Number) row[1]).longValue() : 0;
+                long firstId = row[2] != null ? ((Number) row[2]).longValue() : 0;
+                long latestId = row[3] != null ? ((Number) row[3]).longValue() : 0;
+                statsMap.put(convId, new long[]{visible, firstId, latestId});
+            }
+        }
+
+        // Collect all message IDs we need to fetch content for
+        Set<Long> messageIds = new HashSet<>();
+        for (long[] stat : statsMap.values()) {
+            if (stat[1] > 0) messageIds.add(stat[1]);
+            if (stat[2] > 0) messageIds.add(stat[2]);
+        }
+        Map<Long, String> contentMap = new HashMap<>();
+        if (!messageIds.isEmpty()) {
+            messages.findAllById(messageIds).forEach(m -> contentMap.put(m.getId(), m.getContent()));
+        }
+
+        List<AdminAiMonitoringResponse.ConversationSummary> summaries = result.getContent().stream().map(c -> {
+            long[] stat = statsMap.getOrDefault(c.getId(), new long[]{0, 0, 0});
+            String first = stat[1] > 0 ? contentMap.get(stat[1]) : null;
+            String latest = stat[2] > 0 ? contentMap.get(stat[2]) : null;
+            return new AdminAiMonitoringResponse.ConversationSummary(c.getId(), c.getStartedAt(),
+                    userName(c), c.getUser() == null, stat[0], first, latest, c.getStatus().name());
+        }).toList();
+
+        return new AdminAiMonitoringResponse.ConversationPage(summaries, result.getNumber(),
+                result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 
     public AdminAiMonitoringResponse.ConversationDetail conversation(Long id) {
@@ -68,18 +107,6 @@ public class AdminAiMonitoringService {
         }
         return new AdminAiMonitoringResponse.ConversationDetail(conversation.getId(), conversation.getStartedAt(),
                 userName(conversation), conversation.getUser() == null, visible);
-    }
-
-    private AdminAiMonitoringResponse.ConversationSummary summary(ChatbotConversation conversation) {
-        Long id = conversation.getId();
-        long visibleCount = messages.countByConversationIdAndRoleIn(id,
-                List.of(ChatbotMessage.Role.USER, ChatbotMessage.Role.ASSISTANT));
-        String first = messages.findTop1ByConversationIdAndRoleOrderByIdAsc(id, ChatbotMessage.Role.USER)
-                .map(ChatbotMessage::getContent).orElse(null);
-        String latest = messages.findTop1ByConversationIdAndRoleOrderByIdDesc(id, ChatbotMessage.Role.USER)
-                .map(ChatbotMessage::getContent).orElse(null);
-        return new AdminAiMonitoringResponse.ConversationSummary(conversation.getId(), conversation.getStartedAt(),
-                userName(conversation), conversation.getUser() == null, visibleCount, first, latest);
     }
 
     private String userName(ChatbotConversation conversation) {

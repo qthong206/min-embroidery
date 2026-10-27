@@ -46,3 +46,7 @@ src/main/resources/firebase-service-account.json
 /database/backups/
 /database/snapshots/
 /uploads/
+
+# Local progress and audit notes
+PROGRESS.md
+AUDIT_ADMIN_AI*.md

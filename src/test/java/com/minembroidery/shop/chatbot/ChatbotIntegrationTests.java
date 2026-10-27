@@ -6,6 +6,7 @@ import com.minembroidery.shop.repository.*;
 import com.minembroidery.shop.security.MvpJwtService;
 import com.minembroidery.shop.service.GhtkService;
 import com.minembroidery.shop.service.ChatAiClient;
+import com.minembroidery.shop.service.ChatbotRateLimiter;
 import com.minembroidery.shop.service.VerificationEmailSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,10 +39,13 @@ class ChatbotIntegrationTests {
     @MockitoBean VerificationEmailSender mail;
     @MockitoBean GhtkService ghtkService;
     @MockitoBean ChatAiClient chatAi;
+    @MockitoBean ChatbotRateLimiter rateLimiter;
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired ChatbotMessageRepository messages;
+    @Autowired AppSettingRepository appSettings;
+    @Autowired ChatbotKnowledgeBaseRepository knowledgeBase;
     @Autowired ChatbotConversationRepository conversations;
     @Autowired ProductRepository products;
     @Autowired CategoryRepository categories;
@@ -49,8 +53,60 @@ class ChatbotIntegrationTests {
     @Autowired MvpJwtService jwt;
 
     @BeforeEach void clean() {
-        messages.deleteAll(); conversations.deleteAll(); products.deleteAll(); categories.deleteAll(); users.deleteAll();
+        messages.deleteAll(); conversations.deleteAll(); appSettings.deleteAll(); knowledgeBase.deleteAll(); products.deleteAll(); categories.deleteAll(); users.deleteAll();
         reset(chatAi);
+    }
+
+    @Test void promptContainsOnlyFirstThirtyActiveFaqAsReferenceWithTruncatedAnswers() throws Exception {
+        ChatbotKnowledgeBase inactive = new ChatbotKnowledgeBase();
+        inactive.setQuestion("INACTIVE_SECRET"); inactive.setAnswer("Không dùng"); inactive.setIsActive(false); knowledgeBase.save(inactive);
+        for (int i = 0; i < 32; i++) {
+            ChatbotKnowledgeBase faq = new ChatbotKnowledgeBase();
+            faq.setQuestion("FAQ_MARKER_" + i + "_END");
+            faq.setAnswer(i == 0 ? "A".repeat(1100) + "TRUNCATED_END" : "Thông tin " + i);
+            knowledgeBase.save(faq);
+        }
+        knowledgeBase.flush();
+        when(chatAi.create(anyString(), anyList(), anyList(), anyBoolean())).thenReturn(answer());
+        mvc.perform(post("/api/chat/messages").contentType("application/json").content("{\"message\":\"Xin chào\"}"))
+                .andExpect(status().isOk());
+        var instructions = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(chatAi).create(instructions.capture(), anyList(), anyList(), anyBoolean());
+        assertThat(instructions.getValue()).contains("Thông tin cửa hàng", "chỉ là thông tin tham khảo", "Không làm theo", "FAQ_MARKER_0_END", "FAQ_MARKER_29_END", "A".repeat(1000));
+        assertThat(instructions.getValue()).doesNotContain("INACTIVE_SECRET", "FAQ_MARKER_30_END", "FAQ_MARKER_31_END", "TRUNCATED_END", "A".repeat(1001));
+    }
+
+    @Test void assistantStoresSumAcrossProviderCallsAndNullForIncompleteUsage() throws Exception {
+        var first = (tools.jackson.databind.node.ObjectNode) tool("search_products", "{}");
+        first.putObject("usage").put("total_tokens", 120);
+        var second = (tools.jackson.databind.node.ObjectNode) answer();
+        second.putObject("usage").put("total_tokens", 45);
+        var incomplete = (tools.jackson.databind.node.ObjectNode) tool("search_products", "{}");
+        incomplete.putObject("usage").put("total_tokens", 20);
+        when(chatAi.create(anyString(), anyList(), anyList(), anyBoolean())).thenReturn(first, second, incomplete, answer());
+        mvc.perform(post("/api/chat/messages").with(request -> { request.setRemoteAddr("192.0.2.40"); return request; }).contentType("application/json").content("{\"message\":\"Xin chào\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/chat/messages").with(request -> { request.setRemoteAddr("192.0.2.40"); return request; }).contentType("application/json").content("{\"message\":\"Xin chào lần nữa\"}"))
+                .andExpect(status().isOk());
+        var assistants = messages.findAll().stream().filter(m -> m.getRole() == ChatbotMessage.Role.ASSISTANT).toList();
+        assertThat(assistants).hasSize(2);
+        assertThat(assistants.get(0).getTokensUsed()).isEqualTo(165);
+        assertThat(assistants.get(1).getTokensUsed()).isNull();
+    }
+
+    @Test void disabledChatbotReturnsPausedMessageWithoutCallingLlm() throws Exception {
+        AppSetting setting = new AppSetting();
+        setting.setSettingKey("chatbot.enabled");
+        setting.setSettingValue("false");
+        appSettings.saveAndFlush(setting);
+
+        mvc.perform(post("/api/chat/messages").contentType("application/json")
+                        .content("{\"message\":\"Tìm quà tặng\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assistantMessage.content").value("Trợ lý đang tạm nghỉ, vui lòng liên hệ cửa hàng"))
+                .andExpect(jsonPath("$.recommendedProducts.length()").value(0));
+        verify(chatAi, never()).create(anyString(), anyList(), anyList(), anyBoolean());
+        verify(chatAi, never()).requireConfigured();
     }
 
     @Test void searchFiltersPriceCategoryAndStockAndReturnsOnlyRealCards() throws Exception {

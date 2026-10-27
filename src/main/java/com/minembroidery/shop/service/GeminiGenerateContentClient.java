@@ -105,7 +105,13 @@ public class GeminiGenerateContentClient {
         }
         List<?> output = !calls.isEmpty() ? calls : List.of(Map.of("type", "message",
                 "content", List.of(Map.of("type", "output_text", "text", text.toString()))));
-        return mapper.readTree(mapper.writeValueAsString(Map.of("status", "completed", "output", output)));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("status", "completed");
+        result.put("output", output);
+        JsonNode total = response.path("usageMetadata").path("totalTokenCount");
+        if (total.isIntegralNumber() && total.canConvertToInt() && total.asInt() >= 0)
+            result.put("usage", Map.of("total_tokens", total.asInt()));
+        return mapper.readTree(mapper.writeValueAsString(result));
     }
 
     private List<Map<String, Object>> declarations(List<Map<String, Object>> tools) {

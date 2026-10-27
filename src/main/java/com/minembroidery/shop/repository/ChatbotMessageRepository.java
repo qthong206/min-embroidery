@@ -18,6 +18,8 @@ public interface ChatbotMessageRepository extends JpaRepository<ChatbotMessage, 
     Optional<ChatbotMessage> findTop1ByConversationIdAndRoleAndContentStartingWithOrderByIdDesc(
             Long conversationId, ChatbotMessage.Role role, String contentPrefix);
     long countByRole(ChatbotMessage.Role role);
+    @Query("select coalesce(sum(m.tokensUsed), 0) from ChatbotMessage m where m.role = :role")
+    long sumTokensByRole(@Param("role") ChatbotMessage.Role role);
     List<ChatbotMessage> findByConversationIdOrderByIdAsc(Long conversationId);
     long countByConversationIdAndRoleIn(Long conversationId, List<ChatbotMessage.Role> roles);
     Optional<ChatbotMessage> findTop1ByConversationIdAndRoleOrderByIdAsc(Long conversationId, ChatbotMessage.Role role);

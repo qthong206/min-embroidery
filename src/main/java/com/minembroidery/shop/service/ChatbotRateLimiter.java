@@ -2,31 +2,41 @@ package com.minembroidery.shop.service;
 
 import com.minembroidery.shop.exception.ChatbotException;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
-/** Small per-process guard against accidental/spam provider spend; no user data is logged. */
+/** Per-process sliding window keyed by the remote address; no user data is logged. */
 @Component
 public class ChatbotRateLimiter {
     private static final int LIMIT = 20;
     private static final long WINDOW_MILLIS = 60_000;
     private static final int MAX_KEYS = 10_000;
-    private final Map<String, Window> windows = new HashMap<>();
+    private final Map<String, Deque<Long>> windows = new HashMap<>();
+    private final LongSupplier clock;
 
-    private static class Window { long endsAt; int count; Window(long endsAt) { this.endsAt = endsAt; } }
+    @Autowired
+    public ChatbotRateLimiter() { this(System::currentTimeMillis); }
+
+    public ChatbotRateLimiter(LongSupplier clock) { this.clock = clock; }
 
     public synchronized void acquire(String key) {
-        long now = System.currentTimeMillis();
-        windows.entrySet().removeIf(entry -> entry.getValue().endsAt <= now);
-        Window window = windows.get(key);
+        long now = clock.getAsLong();
+        long cutoff = now - WINDOW_MILLIS;
+        windows.entrySet().removeIf(entry -> entry.getValue().peekLast() <= cutoff);
+        Deque<Long> window = windows.get(key);
         if (window == null) {
             if (windows.size() >= MAX_KEYS) throw limited();
-            window = new Window(now + WINDOW_MILLIS);
+            window = new ArrayDeque<>();
             windows.put(key, window);
         }
-        if (window.count >= LIMIT) throw limited();
-        window.count++;
+        while (!window.isEmpty() && window.peekFirst() <= cutoff) window.removeFirst();
+        if (window.size() >= LIMIT) throw limited();
+        window.addLast(now);
     }
 
     private ChatbotException limited() {

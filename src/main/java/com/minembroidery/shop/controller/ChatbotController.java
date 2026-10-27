@@ -25,7 +25,7 @@ public class ChatbotController {
     @PostMapping("/messages")
     public ChatReply send(@RequestBody ChatRequest request, Authentication authentication, HttpServletRequest servletRequest) {
         Long userId = userId(authentication);
-        limits.acquire(userId == null ? "guest:" + servletRequest.getRemoteAddr() : "user:" + userId);
+        limits.acquire(servletRequest.getRemoteAddr());
         return service.send(userId, request);
     }
 

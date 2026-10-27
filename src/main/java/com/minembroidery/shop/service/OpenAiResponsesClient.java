@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.minembroidery.shop.exception.ChatbotException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -19,16 +20,22 @@ import java.util.Map;
 public class OpenAiResponsesClient {
     private static final String UNAVAILABLE = "Trợ lý đang tạm thời không khả dụng. Vui lòng thử lại sau.";
     private final ObjectMapper mapper;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient http;
     private final String apiKey;
     private final String model;
 
+    @Autowired
     public OpenAiResponsesClient(ObjectMapper mapper,
                                  @Value("${OPENAI_API_KEY:}") String apiKey,
                                  @Value("${OPENAI_MODEL:gpt-5.6-terra}") String model) {
+        this(mapper, apiKey, model, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+    }
+
+    public OpenAiResponsesClient(ObjectMapper mapper, String apiKey, String model, HttpClient http) {
         this.mapper = mapper;
         this.apiKey = apiKey;
         this.model = model;
+        this.http = http;
     }
 
     public JsonNode create(String instructions, List<Object> input, List<Map<String, Object>> tools,

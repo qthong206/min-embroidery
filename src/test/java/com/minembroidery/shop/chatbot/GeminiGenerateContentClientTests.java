@@ -22,6 +22,19 @@ import static org.mockito.Mockito.*;
 class GeminiGenerateContentClientTests {
     private final ObjectMapper mapper = new ObjectMapper();
 
+    @Test void normalizesTotalTokenCountAndLeavesMissingUsageAbsent() throws Exception {
+        HttpClient http = mock(HttpClient.class);
+        HttpResponse<String> reply = mock(HttpResponse.class);
+        when(reply.statusCode()).thenReturn(200);
+        when(reply.body()).thenReturn(
+                "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Xin chào\"}]}}],\"usageMetadata\":{\"promptTokenCount\":75,\"candidatesTokenCount\":25,\"totalTokenCount\":100}}",
+                "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Xin chào\"}]}}]}");
+        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(reply);
+        var client = new GeminiGenerateContentClient(mapper, "test-key", "test-model", http);
+        assertThat(client.create("rules", List.of(), List.of(), false).path("usage").path("total_tokens").asInt()).isEqualTo(100);
+        assertThat(client.create("rules", List.of(), List.of(), false).path("usage").isMissingNode()).isTrue();
+    }
+
     @Test void toolRoundPreservesCallIdAndProviderPartWithoutCallingGoogle() throws Exception {
         List<HttpRequest> sent = new ArrayList<>();
         AtomicInteger round = new AtomicInteger();
