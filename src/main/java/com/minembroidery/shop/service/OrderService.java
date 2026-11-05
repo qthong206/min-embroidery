@@ -130,13 +130,13 @@ public class OrderService {
             }
 
             int requestedQuantity = requestedQuantities.getOrDefault(productId, 0);
-            int availableStock = product.getStock() != null ? product.getStock() : 0;
-            if (requestedQuantity > availableStock) {
+            // Evaluate availability and deduct against the current database row atomically.
+            if (productRepository.deductStockIfAvailable(productId, requestedQuantity) != 1) {
                 throw new CartException(400, "OUT_OF_STOCK", "Số lượng yêu cầu vượt quá số lượng tồn kho khả dụng.");
             }
 
-            product.setStock(availableStock - requestedQuantity);
-            productRepository.save(product);
+            // This transaction sees its own UPDATE; refresh also resets Hibernate's managed snapshot.
+            entityManager.refresh(product);
         }
 
         // Tạo Order, snapshot thông tin địa chỉ tại thời điểm đặt hàng
@@ -549,9 +549,10 @@ public class OrderService {
         for (Long productId : productIds) {
             Product product = lockedProducts.get(productId);
             int addQty = restockQuantities.getOrDefault(productId, 0);
-            int currentStock = product.getStock() != null ? product.getStock() : 0;
-            product.setStock(currentStock + addQty);
-            productRepository.save(product);
+            if (productRepository.restoreStock(productId, addQty) != 1) {
+                throw new IllegalArgumentException("Không thể hoàn lại số lượng tồn kho cho sản phẩm");
+            }
+            entityManager.refresh(product);
         }
     }
 

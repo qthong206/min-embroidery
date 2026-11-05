@@ -134,6 +134,11 @@ public class ProductEmbeddingService {
         return GenerationResult.GENERATED;
     }
 
+    /** Read-only monitoring uses exactly the same validity check as embedding generation. */
+    public boolean isValidForCurrentProduct(Product product, ProductEmbedding stored) {
+        return stored != null && isStoredVectorValid(stored, contentHash(product));
+    }
+
     /** Kiểm tra toàn bộ Product đang active/còn hàng và chỉ tạo embedding còn thiếu hoặc stale. */
     public BackfillResult backfill() {
         int generated = 0, alreadyValid = 0, failed = 0, stale = 0;

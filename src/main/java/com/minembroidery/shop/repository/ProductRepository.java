@@ -3,6 +3,7 @@ package com.minembroidery.shop.repository;
 import com.minembroidery.shop.entity.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
 import java.util.List;
 
@@ -25,6 +26,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     java.util.Optional<Product> findByIdWithLock(@Param("id") Long id);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE products SET stock = stock - :quantity "
+            + "WHERE id = :id AND is_active = true AND stock >= :quantity AND :quantity > 0", nativeQuery = true)
+    int deductStockIfAvailable(@Param("id") Long id, @Param("quantity") int quantity);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE products SET stock = COALESCE(stock, 0) + :quantity "
+            + "WHERE id = :id AND :quantity > 0", nativeQuery = true)
+    int restoreStock(@Param("id") Long id, @Param("quantity") int quantity);
 
     // Customer search: always active-only and combines keyword with category.
     @Query("SELECT p FROM Product p LEFT JOIN p.category c " +

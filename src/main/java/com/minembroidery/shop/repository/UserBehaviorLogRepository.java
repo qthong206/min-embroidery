@@ -22,6 +22,26 @@ public interface UserBehaviorLogRepository extends JpaRepository<UserBehaviorLog
     List<UserBehaviorLog> findBefore(@Param("userId") Long userId,
                                      @Param("action") UserBehaviorLog.ActionType action,
                                      @Param("cutoff") LocalDateTime cutoff, Pageable pageable);
+    @Query("select b.actionType, count(b) from UserBehaviorLog b "
+            + "where b.createdAt >= :from and b.createdAt < :until group by b.actionType")
+    List<Object[]> countsInPeriod(@Param("from") LocalDateTime from, @Param("until") LocalDateTime until);
+
+    @Query("select b.actionType, count(b) from UserBehaviorLog b group by b.actionType")
+    List<Object[]> countsAllTime();
+
+    @Query("select count(distinct b.user.id) from UserBehaviorLog b "
+            + "where b.createdAt >= :from and b.createdAt < :until")
+    long distinctUsersInPeriod(@Param("from") LocalDateTime from, @Param("until") LocalDateTime until);
+
+    @Query("select count(distinct b.user.id) from UserBehaviorLog b")
+    long distinctUsersAllTime();
+
+    @Query("select b.product.id, b.product.name, count(b) from UserBehaviorLog b "
+            + "where b.actionType = :action and b.createdAt >= :from and b.createdAt < :until "
+            + "group by b.product.id, b.product.name order by count(b) desc, b.product.id asc")
+    List<Object[]> topViewedInPeriod(@Param("action") UserBehaviorLog.ActionType action,
+            @Param("from") LocalDateTime from, @Param("until") LocalDateTime until, Pageable pageable);
+
     long countByActionType(UserBehaviorLog.ActionType actionType);
     @Query("select b.product.id, b.product.name, count(b) from UserBehaviorLog b "
             + "where b.actionType = :action group by b.product.id, b.product.name "

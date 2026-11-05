@@ -15,6 +15,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.status = 'COMPLETED' AND o.completedAt >= :from AND o.completedAt < :until")
+    long countCompletedInPeriod(@Param("from") LocalDateTime from, @Param("until") LocalDateTime until);
+
+    long countByStatus(String status);
+
     List<Order> findByUserIdOrderByCreatedAtDesc(Long userId);
     List<Order> findByStatus(String status);
     List<Order> findAllByOrderByCreatedAtDesc();

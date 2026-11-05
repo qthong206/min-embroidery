@@ -2,6 +2,7 @@ package com.minembroidery.shop.controller;
 
 import com.minembroidery.shop.dto.AdminAiMonitoringResponse;
 import com.minembroidery.shop.service.AdminAiMonitoringService;
+import com.minembroidery.shop.service.AdminRecommendationMonitoringService;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -9,8 +10,19 @@ import org.springframework.web.bind.annotation.*;
 public class AdminAiMonitoringController {
     private final AdminAiMonitoringService service;
 
-    public AdminAiMonitoringController(AdminAiMonitoringService service) {
+    private final AdminRecommendationMonitoringService recommendations;
+
+    public AdminAiMonitoringController(AdminAiMonitoringService service,
+            AdminRecommendationMonitoringService recommendations) {
         this.service = service;
+        this.recommendations = recommendations;
+    }
+
+    @GetMapping("/recommendations/overview")
+    public AdminAiMonitoringResponse.RecommendationOverview recommendations(
+            @RequestParam(defaultValue = "30") int days,
+            @RequestParam(defaultValue = "10") int top) {
+        return recommendations.overview(days, top);
     }
 
     @GetMapping("/overview")

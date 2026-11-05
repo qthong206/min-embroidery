@@ -64,6 +64,7 @@ class OrderEmailHooksTests {
         when(cartItems.findByCartId(7L)).thenReturn(List.of(cartItem));
         when(addresses.findById(9L)).thenReturn(Optional.of(address));
         when(products.findByIdWithLock(3L)).thenReturn(Optional.of(product));
+        when(products.deductStockIfAvailable(3L, 2)).thenReturn(1);
         when(ghtk.calculateFee(anyString(), nullable(String.class), anyString(), anyInt(), anyBoolean()))
                 .thenReturn(30_000D);
         when(orders.save(any(Order.class))).thenAnswer(invocation -> {

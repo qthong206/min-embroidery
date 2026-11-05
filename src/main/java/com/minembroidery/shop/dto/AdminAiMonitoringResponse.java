@@ -20,6 +20,17 @@ public final class AdminAiMonitoringResponse {
                            List<MetricItem> topSuggestedProducts, List<MetricItem> topViewedProducts,
                            List<MetricItem> topViewedCategories) { }
 
+    public record BehaviorCounts(long views, long purchases, long distinctUsers) { }
+    public record EmbeddingStatus(long activeProducts, long valid, long stale, long missing) { }
+    public record CompletedOrderCounts(long period, long allTime) { }
+    public record RecommendationConfig(String provider, String model, String version,
+            double purchaseMinimumSimilarity, double alpha, double beta,
+            double viewWeight, double purchaseWeight, double halfLifeDays) { }
+    public record RecommendationOverview(int days, int top, LocalDateTime from, LocalDateTime until,
+            BehaviorCounts period, BehaviorCounts allTime, EmbeddingStatus embeddings,
+            List<MetricItem> topViewedProducts, RecommendationConfig config,
+            CompletedOrderCounts completedOrders) { }
+
     public record ProductReference(Long id, String name) { }
 
     public record Message(Long id, String role, String content, LocalDateTime createdAt,
