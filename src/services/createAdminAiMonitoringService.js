@@ -1,5 +1,13 @@
 export function createAdminAiMonitoringService(apiClient) {
   return {
+    async getRecommendationOverview({ days = 30, top = 10 } = {}) {
+      if (!Number.isInteger(days) || days < 1 || days > 365
+          || !Number.isInteger(top) || top < 1 || top > 50) {
+        throw new Error("Khoảng thời gian hoặc số sản phẩm không hợp lệ.");
+      }
+      const response = await apiClient.get(`/admin/ai/recommendations/overview?days=${days}&top=${top}`);
+      return response.data;
+    },
     async getOverview() {
       const response = await apiClient.get("/admin/ai/overview");
       return response.data;

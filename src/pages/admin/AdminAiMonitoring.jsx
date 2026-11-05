@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { adminAiMonitoringApi } from "../../services/adminAiMonitoringApi";
 import { apiError } from "../../services/apiError";
 import AdminFaq from "./AdminFaq";
+import AdminRecommendations from "./AdminRecommendations";
 
 const number = (value) => Number(value || 0).toLocaleString("vi-VN");
 const dateTime = (value) => value ? new Date(value).toLocaleString("vi-VN", {
@@ -167,7 +168,14 @@ export function AdminAiMonitoringView({
   onRetryOverview, onOpenConversation, onCloseConversation, onSearchInput,
   onPageChange, onRetryConversations, onToggleChatbot = () => {},
 }) {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = ["faq", "recommendations"].includes(requestedTab) ? requestedTab : "overview";
+  const setActiveTab = (tab) => setSearchParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (tab === "overview") next.delete("tab"); else next.set("tab", tab);
+    return next;
+  });
   return (
     <div className="space-y-7 min-w-0 text-[#332E29]">
       <header>
@@ -191,9 +199,10 @@ export function AdminAiMonitoringView({
       </section>
 
       <div role="tablist" aria-label="Nội dung AI và trợ lý" className="flex gap-2 border-b border-[#D5C9B9]">
-        {[['overview', 'Tổng quan'], ['faq', 'FAQ']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className={`px-4 py-2 text-sm font-semibold ${activeTab === id ? "border-b-2 border-[#607F91] text-[#607F91]" : "text-[#7A7369]"}`}>{label}</button>)}
+        {[['overview', 'Tổng quan'], ['faq', 'FAQ'], ['recommendations', 'Gợi ý']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className={`px-4 py-2 text-sm font-semibold ${activeTab === id ? "border-b-2 border-[#607F91] text-[#607F91]" : "text-[#7A7369]"}`}>{label}</button>)}
       </div>
       {activeTab === "faq" && <AdminFaq />}
+      {activeTab === "recommendations" && <AdminRecommendations />}
       {activeTab === "overview" && loading && <p role="status" className="rounded-2xl bg-[#F8F5F0] p-5 text-[#7A7369]">Đang tải dữ liệu theo dõi...</p>}
       {activeTab === "overview" && error && <div role="alert" className="rounded-2xl border border-[#D48A7A] bg-[#F8F5F0] p-5 text-[#7A7369]">{error} <button type="button" className="ml-2 font-semibold text-[#607F91] underline" onClick={onRetryOverview}>Thử lại</button></div>}
       {activeTab === "overview" && !loading && overview && <>

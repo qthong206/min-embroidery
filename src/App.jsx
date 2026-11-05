@@ -62,7 +62,7 @@ function App() {
           <Route path="expenses" element={<AdminExpenses />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="ai" element={<AdminAiMonitoring />} />
-          <Route path="recommendations" element={<Navigate to="/admin/ai" replace />} />
+          <Route path="recommendations" element={<Navigate to="/admin/ai?tab=recommendations" replace />} />
           <Route path="chatbot" element={<Navigate to="/admin/ai" replace />} />
         </Route>
       </Route>
