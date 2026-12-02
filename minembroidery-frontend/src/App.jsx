@@ -1,0 +1,73 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+import RequireAuth from "./components/RequireAuth";
+import RequireAdmin from "./components/RequireAdmin";
+import StorefrontLayout from "./components/StorefrontLayout";
+import AdminLayout from "./pages/admin/AdminLayout";
+import Home from "./pages/Home";
+import ProductList from "./pages/ProductList";
+import ProductDetail from "./pages/ProductDetail";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import MyOrders from "./pages/MyOrders";
+import OrderDetail from "./pages/OrderDetail";
+import Profile from "./pages/Profile";
+import Addresses from "./pages/Addresses";
+import AdminOrders from "./pages/AdminOrders";
+import AdminProducts from "./pages/admin/AdminProducts";
+import AdminCategories from "./pages/admin/AdminCategories";
+import AdminSizes from "./pages/admin/AdminSizes";
+import AdminCustomers from "./pages/admin/AdminCustomers";
+import AdminExpenses from "./pages/admin/AdminExpenses";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminAiMonitoring from "./pages/admin/AdminAiMonitoring";
+
+function App() {
+  return (
+    <Routes>
+      {/* ── STOREFRONT (CUSTOMER & PUBLIC) ── */}
+      <Route element={<StorefrontLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/products" element={<ProductList />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/orders" element={<MyOrders />} />
+          <Route path="/account/orders/:id" element={<OrderDetail />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/addresses" element={<Addresses />} />
+        </Route>
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="*" element={<div className="pt-28 p-6 text-center text-[#7A7369]">Không tìm thấy trang.</div>} />
+      </Route>
+
+      {/* ── ADMIN PORTAL (REQUIRES ADMIN ROLE) ── */}
+      <Route element={<RequireAdmin />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="/admin/orders" replace />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="sizes" element={<AdminSizes />} />
+          <Route path="customers" element={<AdminCustomers />} />
+          <Route path="expenses" element={<AdminExpenses />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="ai" element={<AdminAiMonitoring />} />
+          <Route path="recommendations" element={<Navigate to="/admin/ai?tab=recommendations" replace />} />
+          <Route path="chatbot" element={<Navigate to="/admin/ai" replace />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;

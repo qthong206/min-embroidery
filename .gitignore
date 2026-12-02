@@ -1,0 +1,25 @@
+# Only project source and selected documentation belong at repository root.
+/*
+!/.gitignore
+!/README.md
+!/docs/
+!/recommendation-evidence/
+!/minembroidery-backend/
+!/minembroidery-frontend/
+
+# Local credentials, environment, generated files and editor state.
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+application-local.properties
+*.log
+.idea/
+.vscode/
+node_modules/
+dist/
+dist-ssr/
+target/

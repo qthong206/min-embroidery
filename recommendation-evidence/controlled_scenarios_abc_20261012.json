@@ -1,0 +1,1185 @@
+{
+  "protocol": "CONTROLLED_PRODUCT_VECTOR_SCENARIOS",
+  "dataSource": "Persisted dev catalog embeddings from pre-migration-007 backup; dev COMPLETED-order popularity from prior exported CSV; not a live DB query",
+  "sourceFiles": [
+    {
+      "path": "/private/tmp/min_embroidery_dev_007_20261012_eaQaaf/dev_before_007.sql",
+      "sha256": "59cf270340f01bbeeccd71f50c3fcac9d1189378f5e417cadb732ef50b91f0ec"
+    },
+    {
+      "path": "/private/tmp/min_embroidery_eval_20261011/popularity_before_after.csv",
+      "sha256": "b655dc5e244b50507e099f380b5a028b2bb164cd8cf96a1aa8325669666047a4"
+    }
+  ],
+  "model": "gemini-embedding-001",
+  "version": "v1",
+  "dimension": 3072,
+  "eligibleCatalogSize": 49,
+  "scenarioIds": [
+    56,
+    15,
+    13,
+    48,
+    50,
+    54
+  ],
+  "method": "Sample product vector versus 48 other eligible product vectors; score=alpha*clamp((cosine+1)/2,0,1)+beta*log1p(completedQuantity)/maxCatalogLog1p; no purchased penalty because simulated scenarios have no user purchase history; ties by product ID descending",
+  "configurations": [
+    {
+      "name": "A",
+      "alpha": 0.85,
+      "beta": 0.15
+    },
+    {
+      "name": "B",
+      "alpha": 0.95,
+      "beta": 0.05
+    },
+    {
+      "name": "C",
+      "alpha": 1,
+      "beta": 0
+    }
+  ],
+  "summaries": [
+    {
+      "scenarioProductId": 56,
+      "scenarioProductName": "Kẹp tóc thêu hoa pastel",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.86176255922322,
+      "averageSimilarityAt5Percent": 94.06721609667619,
+      "liftVsCatalogPoints": 7.205453537452968,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.885188499902233,
+          "normalizedSimilarityPercent": 94.25942499511166,
+          "popularityNorm": 1,
+          "hybridScore": 0.9512051124584491
+        },
+        {
+          "rank": 2,
+          "productId": 60,
+          "productName": "Kẹp tóc thêu hoa cam và lá xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8745769548365857,
+          "normalizedSimilarityPercent": 93.72884774182928,
+          "popularityNorm": 0.43067655807339306,
+          "hybridScore": 0.8612966895165578
+        },
+        {
+          "rank": 3,
+          "productId": 59,
+          "productName": "Kẹp tóc thêu hoa tím",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.9065416541644414,
+          "normalizedSimilarityPercent": 95.32708270822208,
+          "popularityNorm": 0,
+          "hybridScore": 0.8102802030198877
+        },
+        {
+          "rank": 4,
+          "productId": 58,
+          "productName": "Kẹp tóc thêu hoa hồng trắng",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8723438223399119,
+          "normalizedSimilarityPercent": 93.6171911169956,
+          "popularityNorm": 0,
+          "hybridScore": 0.7957461244944626
+        },
+        {
+          "rank": 5,
+          "productId": 55,
+          "productName": "Kẹp tóc thêu bó hoa và ly xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8680706784244476,
+          "normalizedSimilarityPercent": 93.40353392122238,
+          "popularityNorm": 0,
+          "hybridScore": 0.7939300383303902
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 56,
+      "scenarioProductName": "Kẹp tóc thêu hoa pastel",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.86176255922322,
+      "averageSimilarityAt5Percent": 94.06721609667619,
+      "liftVsCatalogPoints": 7.205453537452968,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.885188499902233,
+          "normalizedSimilarityPercent": 94.25942499511166,
+          "popularityNorm": 1,
+          "hybridScore": 0.9454645374535607
+        },
+        {
+          "rank": 2,
+          "productId": 60,
+          "productName": "Kẹp tóc thêu hoa cam và lá xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8745769548365857,
+          "normalizedSimilarityPercent": 93.72884774182928,
+          "popularityNorm": 0.43067655807339306,
+          "hybridScore": 0.9119578814510477
+        },
+        {
+          "rank": 3,
+          "productId": 59,
+          "productName": "Kẹp tóc thêu hoa tím",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.9065416541644414,
+          "normalizedSimilarityPercent": 95.32708270822208,
+          "popularityNorm": 0,
+          "hybridScore": 0.9056072857281097
+        },
+        {
+          "rank": 4,
+          "productId": 58,
+          "productName": "Kẹp tóc thêu hoa hồng trắng",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8723438223399119,
+          "normalizedSimilarityPercent": 93.6171911169956,
+          "popularityNorm": 0,
+          "hybridScore": 0.8893633156114582
+        },
+        {
+          "rank": 5,
+          "productId": 55,
+          "productName": "Kẹp tóc thêu bó hoa và ly xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8680706784244476,
+          "normalizedSimilarityPercent": 93.40353392122238,
+          "popularityNorm": 0,
+          "hybridScore": 0.8873335722516126
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 56,
+      "scenarioProductName": "Kẹp tóc thêu hoa pastel",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.86176255922322,
+      "averageSimilarityAt5Percent": 94.06721609667619,
+      "liftVsCatalogPoints": 7.205453537452968,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 59,
+          "productName": "Kẹp tóc thêu hoa tím",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.9065416541644414,
+          "normalizedSimilarityPercent": 95.32708270822208,
+          "popularityNorm": 0,
+          "hybridScore": 0.9532708270822208
+        },
+        {
+          "rank": 2,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.885188499902233,
+          "normalizedSimilarityPercent": 94.25942499511166,
+          "popularityNorm": 1,
+          "hybridScore": 0.9425942499511165
+        },
+        {
+          "rank": 3,
+          "productId": 60,
+          "productName": "Kẹp tóc thêu hoa cam và lá xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8745769548365857,
+          "normalizedSimilarityPercent": 93.72884774182928,
+          "popularityNorm": 0.43067655807339306,
+          "hybridScore": 0.9372884774182928
+        },
+        {
+          "rank": 4,
+          "productId": 58,
+          "productName": "Kẹp tóc thêu hoa hồng trắng",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8723438223399119,
+          "normalizedSimilarityPercent": 93.6171911169956,
+          "popularityNorm": 0,
+          "hybridScore": 0.936171911169956
+        },
+        {
+          "rank": 5,
+          "productId": 55,
+          "productName": "Kẹp tóc thêu bó hoa và ly xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.8680706784244476,
+          "normalizedSimilarityPercent": 93.40353392122238,
+          "popularityNorm": 0,
+          "hybridScore": 0.9340353392122238
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 15,
+      "scenarioProductName": "Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.43973937736247,
+      "averageSimilarityAt5Percent": 93.35652311036861,
+      "liftVsCatalogPoints": 2.9167837330061417,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.668366673319776,
+          "normalizedSimilarityPercent": 83.4183336659888,
+          "popularityNorm": 1,
+          "hybridScore": 0.8590558361609048
+        },
+        {
+          "rank": 2,
+          "productId": 21,
+          "productName": "Tranh thêu Đức Mẹ ôm hoa hồng viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9363299532551745,
+          "normalizedSimilarityPercent": 96.81649766275872,
+          "popularityNorm": 0,
+          "hybridScore": 0.8229402301334492
+        },
+        {
+          "rank": 3,
+          "productId": 41,
+          "productName": "Tranh thêu Đức Mẹ cầu nguyện viền lá xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.922145081293033,
+          "normalizedSimilarityPercent": 96.10725406465164,
+          "popularityNorm": 0,
+          "hybridScore": 0.816911659549539
+        },
+        {
+          "rank": 4,
+          "productId": 34,
+          "productName": "Tranh thêu Đức Mẹ nét xanh và hoa nhỏ",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9125958501155028,
+          "normalizedSimilarityPercent": 95.62979250577514,
+          "popularityNorm": 0,
+          "hybridScore": 0.8128532362990887
+        },
+        {
+          "rank": 5,
+          "productId": 38,
+          "productName": "Tranh thêu Chúa Giêsu ôm chiên viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8962147530533742,
+          "normalizedSimilarityPercent": 94.8107376526687,
+          "popularityNorm": 0,
+          "hybridScore": 0.805891270047684
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 15,
+      "scenarioProductName": "Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.43973937736247,
+      "averageSimilarityAt5Percent": 95.5984244475957,
+      "liftVsCatalogPoints": 5.158685070233233,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 21,
+          "productName": "Tranh thêu Đức Mẹ ôm hoa hồng viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9363299532551745,
+          "normalizedSimilarityPercent": 96.81649766275872,
+          "popularityNorm": 0,
+          "hybridScore": 0.9197567277962079
+        },
+        {
+          "rank": 2,
+          "productId": 41,
+          "productName": "Tranh thêu Đức Mẹ cầu nguyện viền lá xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.922145081293033,
+          "normalizedSimilarityPercent": 96.10725406465164,
+          "popularityNorm": 0,
+          "hybridScore": 0.9130189136141906
+        },
+        {
+          "rank": 3,
+          "productId": 34,
+          "productName": "Tranh thêu Đức Mẹ nét xanh và hoa nhỏ",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9125958501155028,
+          "normalizedSimilarityPercent": 95.62979250577514,
+          "popularityNorm": 0,
+          "hybridScore": 0.9084830288048639
+        },
+        {
+          "rank": 4,
+          "productId": 38,
+          "productName": "Tranh thêu Chúa Giêsu ôm chiên viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8962147530533742,
+          "normalizedSimilarityPercent": 94.8107376526687,
+          "popularityNorm": 0,
+          "hybridScore": 0.9007020077003527
+        },
+        {
+          "rank": 5,
+          "productId": 30,
+          "productName": "Tranh thêu chân dung Đức Mẹ nét thanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8925568070424855,
+          "normalizedSimilarityPercent": 94.62784035212428,
+          "popularityNorm": 0,
+          "hybridScore": 0.8989644833451806
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 15,
+      "scenarioProductName": "Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.43973937736247,
+      "averageSimilarityAt5Percent": 95.5984244475957,
+      "liftVsCatalogPoints": 5.158685070233233,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 21,
+          "productName": "Tranh thêu Đức Mẹ ôm hoa hồng viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9363299532551745,
+          "normalizedSimilarityPercent": 96.81649766275872,
+          "popularityNorm": 0,
+          "hybridScore": 0.9681649766275873
+        },
+        {
+          "rank": 2,
+          "productId": 41,
+          "productName": "Tranh thêu Đức Mẹ cầu nguyện viền lá xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.922145081293033,
+          "normalizedSimilarityPercent": 96.10725406465164,
+          "popularityNorm": 0,
+          "hybridScore": 0.9610725406465165
+        },
+        {
+          "rank": 3,
+          "productId": 34,
+          "productName": "Tranh thêu Đức Mẹ nét xanh và hoa nhỏ",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9125958501155028,
+          "normalizedSimilarityPercent": 95.62979250577514,
+          "popularityNorm": 0,
+          "hybridScore": 0.9562979250577515
+        },
+        {
+          "rank": 4,
+          "productId": 38,
+          "productName": "Tranh thêu Chúa Giêsu ôm chiên viền xanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8962147530533742,
+          "normalizedSimilarityPercent": 94.8107376526687,
+          "popularityNorm": 0,
+          "hybridScore": 0.9481073765266871
+        },
+        {
+          "rank": 5,
+          "productId": 30,
+          "productName": "Tranh thêu chân dung Đức Mẹ nét thanh",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8925568070424855,
+          "normalizedSimilarityPercent": 94.62784035212428,
+          "popularityNorm": 0,
+          "hybridScore": 0.9462784035212428
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 13,
+      "scenarioProductName": "Tranh thêu thánh giá hoa hồng",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.68770866146427,
+      "averageSimilarityAt5Percent": 94.03460952361203,
+      "liftVsCatalogPoints": 3.3469008621477627,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.7185685024349504,
+          "normalizedSimilarityPercent": 85.92842512174752,
+          "popularityNorm": 1,
+          "hybridScore": 0.880391613534854
+        },
+        {
+          "rank": 2,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9393271918389565,
+          "normalizedSimilarityPercent": 96.96635959194782,
+          "popularityNorm": 0,
+          "hybridScore": 0.8242140565315565
+        },
+        {
+          "rank": 3,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9319383676088243,
+          "normalizedSimilarityPercent": 96.59691838044122,
+          "popularityNorm": 0,
+          "hybridScore": 0.8210738062337504
+        },
+        {
+          "rank": 4,
+          "productId": 45,
+          "productName": "Tranh thêu thánh giá hoa hồng trắng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9143096091172865,
+          "normalizedSimilarityPercent": 95.71548045586434,
+          "popularityNorm": 0,
+          "hybridScore": 0.8135815838748468
+        },
+        {
+          "rank": 5,
+          "productId": 48,
+          "productName": "Đồng hồ thêu thánh giá hoa hồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.8072098445785032
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 13,
+      "scenarioProductName": "Tranh thêu thánh giá hoa hồng",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.68770866146427,
+      "averageSimilarityAt5Percent": 95.72368417754225,
+      "liftVsCatalogPoints": 5.035975516077983,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9393271918389565,
+          "normalizedSimilarityPercent": 96.96635959194782,
+          "popularityNorm": 0,
+          "hybridScore": 0.9211804161235043
+        },
+        {
+          "rank": 2,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9319383676088243,
+          "normalizedSimilarityPercent": 96.59691838044122,
+          "popularityNorm": 0,
+          "hybridScore": 0.9176707246141915
+        },
+        {
+          "rank": 3,
+          "productId": 45,
+          "productName": "Tranh thêu thánh giá hoa hồng trắng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9143096091172865,
+          "normalizedSimilarityPercent": 95.71548045586434,
+          "popularityNorm": 0,
+          "hybridScore": 0.9092970643307111
+        },
+        {
+          "rank": 4,
+          "productId": 48,
+          "productName": "Đồng hồ thêu thánh giá hoa hồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.9021757086465624
+        },
+        {
+          "rank": 5,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8874759678279751,
+          "normalizedSimilarityPercent": 94.37379839139875,
+          "popularityNorm": 0,
+          "hybridScore": 0.8965510847182881
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 13,
+      "scenarioProductName": "Tranh thêu thánh giá hoa hồng",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 90.68770866146427,
+      "averageSimilarityAt5Percent": 95.72368417754225,
+      "liftVsCatalogPoints": 5.035975516077983,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9393271918389565,
+          "normalizedSimilarityPercent": 96.96635959194782,
+          "popularityNorm": 0,
+          "hybridScore": 0.9696635959194783
+        },
+        {
+          "rank": 2,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9319383676088243,
+          "normalizedSimilarityPercent": 96.59691838044122,
+          "popularityNorm": 0,
+          "hybridScore": 0.9659691838044122
+        },
+        {
+          "rank": 3,
+          "productId": 45,
+          "productName": "Tranh thêu thánh giá hoa hồng trắng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.9143096091172865,
+          "normalizedSimilarityPercent": 95.71548045586434,
+          "popularityNorm": 0,
+          "hybridScore": 0.9571548045586433
+        },
+        {
+          "rank": 4,
+          "productId": 48,
+          "productName": "Đồng hồ thêu thánh giá hoa hồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.949658640680592
+        },
+        {
+          "rank": 5,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8874759678279751,
+          "normalizedSimilarityPercent": 94.37379839139875,
+          "popularityNorm": 0,
+          "hybridScore": 0.9437379839139876
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 48,
+      "scenarioProductName": "Đồng hồ thêu thánh giá hoa hồng",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.1171180890566,
+      "averageSimilarityAt5Percent": 92.66915187982558,
+      "liftVsCatalogPoints": 3.5520337907689736,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.7300576868005512,
+          "normalizedSimilarityPercent": 86.50288434002755,
+          "popularityNorm": 1,
+          "hybridScore": 0.8852745168902342
+        },
+        {
+          "rank": 2,
+          "productId": 13,
+          "productName": "Tranh thêu thánh giá hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.8072098445785032
+        },
+        {
+          "rank": 3,
+          "productId": 49,
+          "productName": "Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8907121926358403,
+          "normalizedSimilarityPercent": 94.53560963179201,
+          "popularityNorm": 0,
+          "hybridScore": 0.8035526818702321
+        },
+        {
+          "rank": 4,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8764578335384282,
+          "normalizedSimilarityPercent": 93.82289167692142,
+          "popularityNorm": 0,
+          "hybridScore": 0.797494579253832
+        },
+        {
+          "rank": 5,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8703701936465544,
+          "normalizedSimilarityPercent": 93.51850968232772,
+          "popularityNorm": 0,
+          "hybridScore": 0.7949073322997856
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 48,
+      "scenarioProductName": "Đồng hồ thêu thánh giá hoa hồng",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.1171180890566,
+      "averageSimilarityAt5Percent": 94.01660093911086,
+      "liftVsCatalogPoints": 4.899482850054255,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 13,
+          "productName": "Tranh thêu thánh giá hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.9021757086465624
+        },
+        {
+          "rank": 2,
+          "productId": 49,
+          "productName": "Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8907121926358403,
+          "normalizedSimilarityPercent": 94.53560963179201,
+          "popularityNorm": 0,
+          "hybridScore": 0.8980882915020241
+        },
+        {
+          "rank": 3,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8764578335384282,
+          "normalizedSimilarityPercent": 93.82289167692142,
+          "popularityNorm": 0,
+          "hybridScore": 0.8913174709307534
+        },
+        {
+          "rank": 4,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8703701936465544,
+          "normalizedSimilarityPercent": 93.51850968232772,
+          "popularityNorm": 0,
+          "hybridScore": 0.8884258419821133
+        },
+        {
+          "rank": 5,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8648025927290794,
+          "normalizedSimilarityPercent": 93.24012963645397,
+          "popularityNorm": 0,
+          "hybridScore": 0.8857812315463127
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 48,
+      "scenarioProductName": "Đồng hồ thêu thánh giá hoa hồng",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.1171180890566,
+      "averageSimilarityAt5Percent": 94.01660093911086,
+      "liftVsCatalogPoints": 4.899482850054255,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 13,
+          "productName": "Tranh thêu thánh giá hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8993172813611839,
+          "normalizedSimilarityPercent": 94.9658640680592,
+          "popularityNorm": 0,
+          "hybridScore": 0.949658640680592
+        },
+        {
+          "rank": 2,
+          "productId": 49,
+          "productName": "Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng",
+          "category": "Đồng hồ",
+          "rawCosine": 0.8907121926358403,
+          "normalizedSimilarityPercent": 94.53560963179201,
+          "popularityNorm": 0,
+          "hybridScore": 0.9453560963179202
+        },
+        {
+          "rank": 3,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8764578335384282,
+          "normalizedSimilarityPercent": 93.82289167692142,
+          "popularityNorm": 0,
+          "hybridScore": 0.9382289167692142
+        },
+        {
+          "rank": 4,
+          "productId": 19,
+          "productName": "Tranh thêu thánh giá hoa hồng nơ hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8703701936465544,
+          "normalizedSimilarityPercent": 93.51850968232772,
+          "popularityNorm": 0,
+          "hybridScore": 0.9351850968232772
+        },
+        {
+          "rank": 5,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8648025927290794,
+          "normalizedSimilarityPercent": 93.24012963645397,
+          "popularityNorm": 0,
+          "hybridScore": 0.9324012963645397
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 50,
+      "scenarioProductName": "Thiệp thêu thánh giá và hoa nhỏ",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.35939659140108,
+      "averageSimilarityAt5Percent": 91.79683592775636,
+      "liftVsCatalogPoints": 2.4374393363552826,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.7316520650743462,
+          "normalizedSimilarityPercent": 86.58260325371731,
+          "popularityNorm": 1,
+          "hybridScore": 0.8859521276565971
+        },
+        {
+          "rank": 2,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.9432584838530493,
+          "normalizedSimilarityPercent": 97.16292419265247,
+          "popularityNorm": 0,
+          "hybridScore": 0.825884855637546
+        },
+        {
+          "rank": 3,
+          "productId": 60,
+          "productName": "Kẹp tóc thêu hoa cam và lá xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.7527930582935096,
+          "normalizedSimilarityPercent": 87.63965291467548,
+          "popularityNorm": 0.43067655807339306,
+          "hybridScore": 0.8095385334857506
+        },
+        {
+          "rank": 4,
+          "productId": 51,
+          "productName": "Thiệp thêu trái tim hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8887792718816511,
+          "normalizedSimilarityPercent": 94.43896359408255,
+          "popularityNorm": 0,
+          "hybridScore": 0.8027311905497017
+        },
+        {
+          "rank": 5,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8632007136730789,
+          "normalizedSimilarityPercent": 93.16003568365394,
+          "popularityNorm": 0,
+          "hybridScore": 0.7918603033110585
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 50,
+      "scenarioProductName": "Thiệp thêu thánh giá và hoa nhỏ",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.35939659140108,
+      "averageSimilarityAt5Percent": 93.87065796607536,
+      "liftVsCatalogPoints": 4.511261374674277,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.9432584838530493,
+          "normalizedSimilarityPercent": 97.16292419265247,
+          "popularityNorm": 0,
+          "hybridScore": 0.9230477798301984
+        },
+        {
+          "rank": 2,
+          "productId": 51,
+          "productName": "Thiệp thêu trái tim hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8887792718816511,
+          "normalizedSimilarityPercent": 94.43896359408255,
+          "popularityNorm": 0,
+          "hybridScore": 0.8971701541437842
+        },
+        {
+          "rank": 3,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8632007136730789,
+          "normalizedSimilarityPercent": 93.16003568365394,
+          "popularityNorm": 0,
+          "hybridScore": 0.8850203389947124
+        },
+        {
+          "rank": 4,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.849267182052487,
+          "normalizedSimilarityPercent": 92.46335910262435,
+          "popularityNorm": 0,
+          "hybridScore": 0.8784019114749313
+        },
+        {
+          "rank": 5,
+          "productId": 18,
+          "productName": "Tranh thêu thánh giá và hoa hướng dương",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8425601451472697,
+          "normalizedSimilarityPercent": 92.12800725736349,
+          "popularityNorm": 0,
+          "hybridScore": 0.8752160689449531
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 50,
+      "scenarioProductName": "Thiệp thêu thánh giá và hoa nhỏ",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 89.35939659140108,
+      "averageSimilarityAt5Percent": 93.87065796607536,
+      "liftVsCatalogPoints": 4.511261374674277,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.9432584838530493,
+          "normalizedSimilarityPercent": 97.16292419265247,
+          "popularityNorm": 0,
+          "hybridScore": 0.9716292419265247
+        },
+        {
+          "rank": 2,
+          "productId": 51,
+          "productName": "Thiệp thêu trái tim hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8887792718816511,
+          "normalizedSimilarityPercent": 94.43896359408255,
+          "popularityNorm": 0,
+          "hybridScore": 0.9443896359408255
+        },
+        {
+          "rank": 3,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8632007136730789,
+          "normalizedSimilarityPercent": 93.16003568365394,
+          "popularityNorm": 0,
+          "hybridScore": 0.9316003568365394
+        },
+        {
+          "rank": 4,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.849267182052487,
+          "normalizedSimilarityPercent": 92.46335910262435,
+          "popularityNorm": 0,
+          "hybridScore": 0.9246335910262435
+        },
+        {
+          "rank": 5,
+          "productId": 18,
+          "productName": "Tranh thêu thánh giá và hoa hướng dương",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8425601451472697,
+          "normalizedSimilarityPercent": 92.12800725736349,
+          "popularityNorm": 0,
+          "hybridScore": 0.9212800725736349
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 54,
+      "scenarioProductName": "Bookmark thêu thánh giá và lời nhắn",
+      "config": "A",
+      "alpha": 0.85,
+      "beta": 0.15,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.9449508365493,
+      "averageSimilarityAt5Percent": 88.43827212685312,
+      "liftVsCatalogPoints": 1.4933212903038253,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.6927462531112845,
+          "normalizedSimilarityPercent": 84.63731265556422,
+          "popularityNorm": 1,
+          "hybridScore": 0.8694171575722959
+        },
+        {
+          "rank": 2,
+          "productId": 60,
+          "productName": "Kẹp tóc thêu hoa cam và lá xanh",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.702822033833616,
+          "normalizedSimilarityPercent": 85.1411016916808,
+          "popularityNorm": 0.43067655807339306,
+          "hybridScore": 0.7883008480902957
+        },
+        {
+          "rank": 3,
+          "productId": 50,
+          "productName": "Thiệp thêu thánh giá và hoa nhỏ",
+          "category": "Thiệp",
+          "rawCosine": 0.8292950284530947,
+          "normalizedSimilarityPercent": 91.46475142265473,
+          "popularityNorm": 0,
+          "hybridScore": 0.7774503870925652
+        },
+        {
+          "rank": 4,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8169693872490739,
+          "normalizedSimilarityPercent": 90.8484693624537,
+          "popularityNorm": 0,
+          "hybridScore": 0.7722119895808565
+        },
+        {
+          "rank": 5,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8019945100382434,
+          "normalizedSimilarityPercent": 90.09972550191216,
+          "popularityNorm": 0,
+          "hybridScore": 0.7658476667662534
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 54,
+      "scenarioProductName": "Bookmark thêu thánh giá và lời nhắn",
+      "config": "B",
+      "alpha": 0.95,
+      "beta": 0.05,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.9449508365493,
+      "averageSimilarityAt5Percent": 89.40815468721985,
+      "liftVsCatalogPoints": 2.4632038506705527,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 50,
+          "productName": "Thiệp thêu thánh giá và hoa nhỏ",
+          "category": "Thiệp",
+          "rawCosine": 0.8292950284530947,
+          "normalizedSimilarityPercent": 91.46475142265473,
+          "popularityNorm": 0,
+          "hybridScore": 0.86891513851522
+        },
+        {
+          "rank": 2,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8169693872490739,
+          "normalizedSimilarityPercent": 90.8484693624537,
+          "popularityNorm": 0,
+          "hybridScore": 0.8630604589433101
+        },
+        {
+          "rank": 3,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8019945100382434,
+          "normalizedSimilarityPercent": 90.09972550191216,
+          "popularityNorm": 0,
+          "hybridScore": 0.8559473922681655
+        },
+        {
+          "rank": 4,
+          "productId": 18,
+          "productName": "Tranh thêu thánh giá và hoa hướng dương",
+          "category": "Tranh thêu",
+          "rawCosine": 0.7998102898702882,
+          "normalizedSimilarityPercent": 89.99051449351441,
+          "popularityNorm": 0,
+          "hybridScore": 0.8549098876883868
+        },
+        {
+          "rank": 5,
+          "productId": 61,
+          "productName": "Kẹp tóc thêu hồng và hoa cam",
+          "category": "Kẹp tóc",
+          "rawCosine": 0.6927462531112845,
+          "normalizedSimilarityPercent": 84.63731265556422,
+          "popularityNorm": 1,
+          "hybridScore": 0.8540544702278601
+        }
+      ]
+    },
+    {
+      "scenarioProductId": 54,
+      "scenarioProductName": "Bookmark thêu thánh giá và lời nhắn",
+      "config": "C",
+      "alpha": 1,
+      "beta": 0,
+      "candidateCount": 48,
+      "catalogAverageSimilarityPercent": 86.9449508365493,
+      "averageSimilarityAt5Percent": 90.39368189413754,
+      "liftVsCatalogPoints": 3.4487310575882475,
+      "top5": [
+        {
+          "rank": 1,
+          "productId": 50,
+          "productName": "Thiệp thêu thánh giá và hoa nhỏ",
+          "category": "Thiệp",
+          "rawCosine": 0.8292950284530947,
+          "normalizedSimilarityPercent": 91.46475142265473,
+          "popularityNorm": 0,
+          "hybridScore": 0.9146475142265473
+        },
+        {
+          "rank": 2,
+          "productId": 52,
+          "productName": "Thiệp thêu thánh giá hoa hồng",
+          "category": "Thiệp",
+          "rawCosine": 0.8169693872490739,
+          "normalizedSimilarityPercent": 90.8484693624537,
+          "popularityNorm": 0,
+          "hybridScore": 0.908484693624537
+        },
+        {
+          "rank": 3,
+          "productId": 47,
+          "productName": "Tranh thêu thánh giá trên nền đỏ rượu",
+          "category": "Tranh thêu",
+          "rawCosine": 0.8019945100382434,
+          "normalizedSimilarityPercent": 90.09972550191216,
+          "popularityNorm": 0,
+          "hybridScore": 0.9009972550191216
+        },
+        {
+          "rank": 4,
+          "productId": 18,
+          "productName": "Tranh thêu thánh giá và hoa hướng dương",
+          "category": "Tranh thêu",
+          "rawCosine": 0.7998102898702882,
+          "normalizedSimilarityPercent": 89.99051449351441,
+          "popularityNorm": 0,
+          "hybridScore": 0.8999051449351441
+        },
+        {
+          "rank": 5,
+          "productId": 44,
+          "productName": "Tranh thêu thánh giá giữa vòng hoa hồng",
+          "category": "Tranh thêu",
+          "rawCosine": 0.7912989738030549,
+          "normalizedSimilarityPercent": 89.56494869015275,
+          "popularityNorm": 0,
+          "hybridScore": 0.8956494869015275
+        }
+      ]
+    }
+  ],
+  "comparisonWithPreviousReport": {
+    "toleranceForRoundedPercent": 0.011,
+    "differences": [],
+    "status": "MATCHES_PREVIOUS_ROUNDED_TABLE_AND_TOP5"
+  }
+}

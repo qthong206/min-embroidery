@@ -1,0 +1,91 @@
+scenario_product_id,scenario_product_name,config,alpha,beta,rank,product_id,product_name,category,raw_cosine,normalized_similarity_percent,popularity_norm,hybrid_score
+56,Kẹp tóc thêu hoa pastel,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.885188499902233,94.25942499511166,1,0.9512051124584491
+56,Kẹp tóc thêu hoa pastel,A,0.85,0.15,2,60,Kẹp tóc thêu hoa cam và lá xanh,Kẹp tóc,0.8745769548365857,93.72884774182928,0.43067655807339306,0.8612966895165578
+56,Kẹp tóc thêu hoa pastel,A,0.85,0.15,3,59,Kẹp tóc thêu hoa tím,Kẹp tóc,0.9065416541644414,95.32708270822208,0,0.8102802030198877
+56,Kẹp tóc thêu hoa pastel,A,0.85,0.15,4,58,Kẹp tóc thêu hoa hồng trắng,Kẹp tóc,0.8723438223399119,93.6171911169956,0,0.7957461244944626
+56,Kẹp tóc thêu hoa pastel,A,0.85,0.15,5,55,Kẹp tóc thêu bó hoa và ly xanh,Kẹp tóc,0.8680706784244476,93.40353392122238,0,0.7939300383303902
+56,Kẹp tóc thêu hoa pastel,B,0.95,0.05,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.885188499902233,94.25942499511166,1,0.9454645374535607
+56,Kẹp tóc thêu hoa pastel,B,0.95,0.05,2,60,Kẹp tóc thêu hoa cam và lá xanh,Kẹp tóc,0.8745769548365857,93.72884774182928,0.43067655807339306,0.9119578814510477
+56,Kẹp tóc thêu hoa pastel,B,0.95,0.05,3,59,Kẹp tóc thêu hoa tím,Kẹp tóc,0.9065416541644414,95.32708270822208,0,0.9056072857281097
+56,Kẹp tóc thêu hoa pastel,B,0.95,0.05,4,58,Kẹp tóc thêu hoa hồng trắng,Kẹp tóc,0.8723438223399119,93.6171911169956,0,0.8893633156114582
+56,Kẹp tóc thêu hoa pastel,B,0.95,0.05,5,55,Kẹp tóc thêu bó hoa và ly xanh,Kẹp tóc,0.8680706784244476,93.40353392122238,0,0.8873335722516126
+56,Kẹp tóc thêu hoa pastel,C,1,0,1,59,Kẹp tóc thêu hoa tím,Kẹp tóc,0.9065416541644414,95.32708270822208,0,0.9532708270822208
+56,Kẹp tóc thêu hoa pastel,C,1,0,2,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.885188499902233,94.25942499511166,1,0.9425942499511165
+56,Kẹp tóc thêu hoa pastel,C,1,0,3,60,Kẹp tóc thêu hoa cam và lá xanh,Kẹp tóc,0.8745769548365857,93.72884774182928,0.43067655807339306,0.9372884774182928
+56,Kẹp tóc thêu hoa pastel,C,1,0,4,58,Kẹp tóc thêu hoa hồng trắng,Kẹp tóc,0.8723438223399119,93.6171911169956,0,0.936171911169956
+56,Kẹp tóc thêu hoa pastel,C,1,0,5,55,Kẹp tóc thêu bó hoa và ly xanh,Kẹp tóc,0.8680706784244476,93.40353392122238,0,0.9340353392122238
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.668366673319776,83.4183336659888,1,0.8590558361609048
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,A,0.85,0.15,2,21,Tranh thêu Đức Mẹ ôm hoa hồng viền xanh,Tranh thêu,0.9363299532551745,96.81649766275872,0,0.8229402301334492
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,A,0.85,0.15,3,41,Tranh thêu Đức Mẹ cầu nguyện viền lá xanh,Tranh thêu,0.922145081293033,96.10725406465164,0,0.816911659549539
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,A,0.85,0.15,4,34,Tranh thêu Đức Mẹ nét xanh và hoa nhỏ,Tranh thêu,0.9125958501155028,95.62979250577514,0,0.8128532362990887
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,A,0.85,0.15,5,38,Tranh thêu Chúa Giêsu ôm chiên viền xanh,Tranh thêu,0.8962147530533742,94.8107376526687,0,0.805891270047684
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,B,0.95,0.05,1,21,Tranh thêu Đức Mẹ ôm hoa hồng viền xanh,Tranh thêu,0.9363299532551745,96.81649766275872,0,0.9197567277962079
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,B,0.95,0.05,2,41,Tranh thêu Đức Mẹ cầu nguyện viền lá xanh,Tranh thêu,0.922145081293033,96.10725406465164,0,0.9130189136141906
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,B,0.95,0.05,3,34,Tranh thêu Đức Mẹ nét xanh và hoa nhỏ,Tranh thêu,0.9125958501155028,95.62979250577514,0,0.9084830288048639
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,B,0.95,0.05,4,38,Tranh thêu Chúa Giêsu ôm chiên viền xanh,Tranh thêu,0.8962147530533742,94.8107376526687,0,0.9007020077003527
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,B,0.95,0.05,5,30,Tranh thêu chân dung Đức Mẹ nét thanh,Tranh thêu,0.8925568070424855,94.62784035212428,0,0.8989644833451806
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,C,1,0,1,21,Tranh thêu Đức Mẹ ôm hoa hồng viền xanh,Tranh thêu,0.9363299532551745,96.81649766275872,0,0.9681649766275873
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,C,1,0,2,41,Tranh thêu Đức Mẹ cầu nguyện viền lá xanh,Tranh thêu,0.922145081293033,96.10725406465164,0,0.9610725406465165
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,C,1,0,3,34,Tranh thêu Đức Mẹ nét xanh và hoa nhỏ,Tranh thêu,0.9125958501155028,95.62979250577514,0,0.9562979250577515
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,C,1,0,4,38,Tranh thêu Chúa Giêsu ôm chiên viền xanh,Tranh thêu,0.8962147530533742,94.8107376526687,0,0.9481073765266871
+15,Tranh thêu Đức Mẹ bế Chúa Hài Đồng viền xanh,C,1,0,5,30,Tranh thêu chân dung Đức Mẹ nét thanh,Tranh thêu,0.8925568070424855,94.62784035212428,0,0.9462784035212428
+13,Tranh thêu thánh giá hoa hồng,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.7185685024349504,85.92842512174752,1,0.880391613534854
+13,Tranh thêu thánh giá hoa hồng,A,0.85,0.15,2,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.9393271918389565,96.96635959194782,0,0.8242140565315565
+13,Tranh thêu thánh giá hoa hồng,A,0.85,0.15,3,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.9319383676088243,96.59691838044122,0,0.8210738062337504
+13,Tranh thêu thánh giá hoa hồng,A,0.85,0.15,4,45,Tranh thêu thánh giá hoa hồng trắng,Tranh thêu,0.9143096091172865,95.71548045586434,0,0.8135815838748468
+13,Tranh thêu thánh giá hoa hồng,A,0.85,0.15,5,48,Đồng hồ thêu thánh giá hoa hồng,Đồng hồ,0.8993172813611839,94.9658640680592,0,0.8072098445785032
+13,Tranh thêu thánh giá hoa hồng,B,0.95,0.05,1,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.9393271918389565,96.96635959194782,0,0.9211804161235043
+13,Tranh thêu thánh giá hoa hồng,B,0.95,0.05,2,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.9319383676088243,96.59691838044122,0,0.9176707246141915
+13,Tranh thêu thánh giá hoa hồng,B,0.95,0.05,3,45,Tranh thêu thánh giá hoa hồng trắng,Tranh thêu,0.9143096091172865,95.71548045586434,0,0.9092970643307111
+13,Tranh thêu thánh giá hoa hồng,B,0.95,0.05,4,48,Đồng hồ thêu thánh giá hoa hồng,Đồng hồ,0.8993172813611839,94.9658640680592,0,0.9021757086465624
+13,Tranh thêu thánh giá hoa hồng,B,0.95,0.05,5,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8874759678279751,94.37379839139875,0,0.8965510847182881
+13,Tranh thêu thánh giá hoa hồng,C,1,0,1,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.9393271918389565,96.96635959194782,0,0.9696635959194783
+13,Tranh thêu thánh giá hoa hồng,C,1,0,2,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.9319383676088243,96.59691838044122,0,0.9659691838044122
+13,Tranh thêu thánh giá hoa hồng,C,1,0,3,45,Tranh thêu thánh giá hoa hồng trắng,Tranh thêu,0.9143096091172865,95.71548045586434,0,0.9571548045586433
+13,Tranh thêu thánh giá hoa hồng,C,1,0,4,48,Đồng hồ thêu thánh giá hoa hồng,Đồng hồ,0.8993172813611839,94.9658640680592,0,0.949658640680592
+13,Tranh thêu thánh giá hoa hồng,C,1,0,5,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8874759678279751,94.37379839139875,0,0.9437379839139876
+48,Đồng hồ thêu thánh giá hoa hồng,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.7300576868005512,86.50288434002755,1,0.8852745168902342
+48,Đồng hồ thêu thánh giá hoa hồng,A,0.85,0.15,2,13,Tranh thêu thánh giá hoa hồng,Tranh thêu,0.8993172813611839,94.9658640680592,0,0.8072098445785032
+48,Đồng hồ thêu thánh giá hoa hồng,A,0.85,0.15,3,49,Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng,Đồng hồ,0.8907121926358403,94.53560963179201,0,0.8035526818702321
+48,Đồng hồ thêu thánh giá hoa hồng,A,0.85,0.15,4,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.8764578335384282,93.82289167692142,0,0.797494579253832
+48,Đồng hồ thêu thánh giá hoa hồng,A,0.85,0.15,5,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.8703701936465544,93.51850968232772,0,0.7949073322997856
+48,Đồng hồ thêu thánh giá hoa hồng,B,0.95,0.05,1,13,Tranh thêu thánh giá hoa hồng,Tranh thêu,0.8993172813611839,94.9658640680592,0,0.9021757086465624
+48,Đồng hồ thêu thánh giá hoa hồng,B,0.95,0.05,2,49,Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng,Đồng hồ,0.8907121926358403,94.53560963179201,0,0.8980882915020241
+48,Đồng hồ thêu thánh giá hoa hồng,B,0.95,0.05,3,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.8764578335384282,93.82289167692142,0,0.8913174709307534
+48,Đồng hồ thêu thánh giá hoa hồng,B,0.95,0.05,4,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.8703701936465544,93.51850968232772,0,0.8884258419821133
+48,Đồng hồ thêu thánh giá hoa hồng,B,0.95,0.05,5,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8648025927290794,93.24012963645397,0,0.8857812315463127
+48,Đồng hồ thêu thánh giá hoa hồng,C,1,0,1,13,Tranh thêu thánh giá hoa hồng,Tranh thêu,0.8993172813611839,94.9658640680592,0,0.949658640680592
+48,Đồng hồ thêu thánh giá hoa hồng,C,1,0,2,49,Đồng hồ thêu Đức Mẹ và Chúa Hài Đồng,Đồng hồ,0.8907121926358403,94.53560963179201,0,0.9453560963179202
+48,Đồng hồ thêu thánh giá hoa hồng,C,1,0,3,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.8764578335384282,93.82289167692142,0,0.9382289167692142
+48,Đồng hồ thêu thánh giá hoa hồng,C,1,0,4,19,Tranh thêu thánh giá hoa hồng nơ hồng,Tranh thêu,0.8703701936465544,93.51850968232772,0,0.9351850968232772
+48,Đồng hồ thêu thánh giá hoa hồng,C,1,0,5,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8648025927290794,93.24012963645397,0,0.9324012963645397
+50,Thiệp thêu thánh giá và hoa nhỏ,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.7316520650743462,86.58260325371731,1,0.8859521276565971
+50,Thiệp thêu thánh giá và hoa nhỏ,A,0.85,0.15,2,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.9432584838530493,97.16292419265247,0,0.825884855637546
+50,Thiệp thêu thánh giá và hoa nhỏ,A,0.85,0.15,3,60,Kẹp tóc thêu hoa cam và lá xanh,Kẹp tóc,0.7527930582935096,87.63965291467548,0.43067655807339306,0.8095385334857506
+50,Thiệp thêu thánh giá và hoa nhỏ,A,0.85,0.15,4,51,Thiệp thêu trái tim hoa hồng,Thiệp,0.8887792718816511,94.43896359408255,0,0.8027311905497017
+50,Thiệp thêu thánh giá và hoa nhỏ,A,0.85,0.15,5,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8632007136730789,93.16003568365394,0,0.7918603033110585
+50,Thiệp thêu thánh giá và hoa nhỏ,B,0.95,0.05,1,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.9432584838530493,97.16292419265247,0,0.9230477798301984
+50,Thiệp thêu thánh giá và hoa nhỏ,B,0.95,0.05,2,51,Thiệp thêu trái tim hoa hồng,Thiệp,0.8887792718816511,94.43896359408255,0,0.8971701541437842
+50,Thiệp thêu thánh giá và hoa nhỏ,B,0.95,0.05,3,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8632007136730789,93.16003568365394,0,0.8850203389947124
+50,Thiệp thêu thánh giá và hoa nhỏ,B,0.95,0.05,4,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.849267182052487,92.46335910262435,0,0.8784019114749313
+50,Thiệp thêu thánh giá và hoa nhỏ,B,0.95,0.05,5,18,Tranh thêu thánh giá và hoa hướng dương,Tranh thêu,0.8425601451472697,92.12800725736349,0,0.8752160689449531
+50,Thiệp thêu thánh giá và hoa nhỏ,C,1,0,1,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.9432584838530493,97.16292419265247,0,0.9716292419265247
+50,Thiệp thêu thánh giá và hoa nhỏ,C,1,0,2,51,Thiệp thêu trái tim hoa hồng,Thiệp,0.8887792718816511,94.43896359408255,0,0.9443896359408255
+50,Thiệp thêu thánh giá và hoa nhỏ,C,1,0,3,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8632007136730789,93.16003568365394,0,0.9316003568365394
+50,Thiệp thêu thánh giá và hoa nhỏ,C,1,0,4,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.849267182052487,92.46335910262435,0,0.9246335910262435
+50,Thiệp thêu thánh giá và hoa nhỏ,C,1,0,5,18,Tranh thêu thánh giá và hoa hướng dương,Tranh thêu,0.8425601451472697,92.12800725736349,0,0.9212800725736349
+54,Bookmark thêu thánh giá và lời nhắn,A,0.85,0.15,1,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.6927462531112845,84.63731265556422,1,0.8694171575722959
+54,Bookmark thêu thánh giá và lời nhắn,A,0.85,0.15,2,60,Kẹp tóc thêu hoa cam và lá xanh,Kẹp tóc,0.702822033833616,85.1411016916808,0.43067655807339306,0.7883008480902957
+54,Bookmark thêu thánh giá và lời nhắn,A,0.85,0.15,3,50,Thiệp thêu thánh giá và hoa nhỏ,Thiệp,0.8292950284530947,91.46475142265473,0,0.7774503870925652
+54,Bookmark thêu thánh giá và lời nhắn,A,0.85,0.15,4,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8169693872490739,90.8484693624537,0,0.7722119895808565
+54,Bookmark thêu thánh giá và lời nhắn,A,0.85,0.15,5,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8019945100382434,90.09972550191216,0,0.7658476667662534
+54,Bookmark thêu thánh giá và lời nhắn,B,0.95,0.05,1,50,Thiệp thêu thánh giá và hoa nhỏ,Thiệp,0.8292950284530947,91.46475142265473,0,0.86891513851522
+54,Bookmark thêu thánh giá và lời nhắn,B,0.95,0.05,2,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8169693872490739,90.8484693624537,0,0.8630604589433101
+54,Bookmark thêu thánh giá và lời nhắn,B,0.95,0.05,3,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8019945100382434,90.09972550191216,0,0.8559473922681655
+54,Bookmark thêu thánh giá và lời nhắn,B,0.95,0.05,4,18,Tranh thêu thánh giá và hoa hướng dương,Tranh thêu,0.7998102898702882,89.99051449351441,0,0.8549098876883868
+54,Bookmark thêu thánh giá và lời nhắn,B,0.95,0.05,5,61,Kẹp tóc thêu hồng và hoa cam,Kẹp tóc,0.6927462531112845,84.63731265556422,1,0.8540544702278601
+54,Bookmark thêu thánh giá và lời nhắn,C,1,0,1,50,Thiệp thêu thánh giá và hoa nhỏ,Thiệp,0.8292950284530947,91.46475142265473,0,0.9146475142265473
+54,Bookmark thêu thánh giá và lời nhắn,C,1,0,2,52,Thiệp thêu thánh giá hoa hồng,Thiệp,0.8169693872490739,90.8484693624537,0,0.908484693624537
+54,Bookmark thêu thánh giá và lời nhắn,C,1,0,3,47,Tranh thêu thánh giá trên nền đỏ rượu,Tranh thêu,0.8019945100382434,90.09972550191216,0,0.9009972550191216
+54,Bookmark thêu thánh giá và lời nhắn,C,1,0,4,18,Tranh thêu thánh giá và hoa hướng dương,Tranh thêu,0.7998102898702882,89.99051449351441,0,0.8999051449351441
+54,Bookmark thêu thánh giá và lời nhắn,C,1,0,5,44,Tranh thêu thánh giá giữa vòng hoa hồng,Tranh thêu,0.7912989738030549,89.56494869015275,0,0.8956494869015275
