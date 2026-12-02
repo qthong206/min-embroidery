@@ -68,4 +68,4 @@ Lịch sử gốc được giữ nguyên: 54 commit backend và 42 commit fronte
 
 File tạm, kết quả xuất, bản sao database, patch/backup, ghi chú tiến độ/audit cục bộ và cấu hình riêng không nằm trong danh sách quản lý Git. Chúng vẫn được giữ trên máy. `.gitignore` ở gốc chỉ cho phép hai thư mục mã nguồn, `docs/`, `recommendation-evidence/`, README và chính `.gitignore`; khi muốn quản lý thêm thư mục gốc cần bổ sung quy tắc tương ứng.
 
-Repo chưa cấu hình remote và chưa được push lên GitHub.
+Repo GitHub (Public): https://github.com/qthong206/min-embroidery. Remote `origin` trỏ đến repo này; nhánh `main` theo dõi `origin/main`.
