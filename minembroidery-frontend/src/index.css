@@ -237,6 +237,75 @@ scrollbar-color: #C8C0B6 transparent;
   }
 }
 
+/* Only the bottom 45% is tinted; the final stop stays transparent on hover. */
+@property --category-overlay-boost {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.category-card-image {
+  filter: saturate(0.9) sepia(0.08);
+}
+
+.category-card-overlay {
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--color-sage-deep) calc(88% + var(--category-overlay-boost)), transparent) 0%,
+    color-mix(in srgb, var(--color-sage-deep) calc(70% + var(--category-overlay-boost)), transparent) 12%,
+    color-mix(in srgb, var(--color-sage-deep) calc(45% + var(--category-overlay-boost)), transparent) 25%,
+    color-mix(in srgb, var(--color-sage-deep) calc(18% + var(--category-overlay-boost)), transparent) 38%,
+    transparent 45%);
+  transition: --category-overlay-boost 250ms ease;
+}
+
+.category-card:focus-visible .category-card-overlay {
+  --category-overlay-boost: 8%;
+}
+
+/* Reserve two title lines and two CTA lines so every caption shares a baseline. */
+.category-card-title {
+  display: flex;
+  align-items: end;
+  height: 2lh;
+}
+
+.category-card-cta {
+  height: 2lh;
+  opacity: 1;
+  transition: opacity 250ms ease;
+}
+
+@media (min-width: 64rem) {
+  .category-card-cta { height: 1lh; }
+}
+
+/* Touch devices keep the invitation visible, regardless of viewport width. */
+@media (hover: hover) and (pointer: fine) {
+  .category-card:hover .category-card-overlay {
+    --category-overlay-boost: 8%;
+  }
+
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  .category-card-cta {
+    opacity: 0;
+  }
+
+  .category-card:hover .category-card-cta,
+  .category-card:focus-visible .category-card-cta {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-card-overlay,
+  .category-card-cta {
+    transition: none;
+  }
+
+}
+
 /* The offset backing plate peeks below the hero caption; other arches keep it. */
 .arch-stage--hero::before {
   content: none;
