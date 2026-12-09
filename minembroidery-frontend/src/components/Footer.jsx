@@ -9,7 +9,7 @@ export default function Footer() {
 
   return (
     <footer className="mt-auto w-full border-t border-[#D5C9B9]/70 bg-[#E2DACF]/55">
-      <div className="mx-auto grid w-full max-w-[90rem] grid-cols-1 gap-9 px-5 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.35fr_0.8fr_1fr] lg:gap-14 lg:px-10 lg:py-12">
+      <div className="footer-content mx-auto grid w-full max-w-[90rem] grid-cols-1 gap-9 px-5 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.35fr_0.8fr_1fr] lg:gap-14 lg:px-10 lg:py-12">
         <div className="max-w-md">
           <Link to="/" className="font-serif text-xl font-semibold tracking-[0.16em] text-[#332E29] transition-colors hover:text-[#849CA9]">
             MIN EMBROIDERY

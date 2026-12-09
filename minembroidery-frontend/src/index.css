@@ -174,3 +174,68 @@ scrollbar-color: #C8C0B6 transparent;
   }
 
 }
+
+
+/* Home rhythm: one gap between sections; split the final gap across main/footer. */
+@layer utilities {
+  .home-spacing {
+    --home-section-gap: 4rem;
+    --home-header-label-gap: 0.5rem;
+    --home-header-rule-gap: 1.5rem;
+    --home-header-grid-gap: 2rem;
+    --home-card-gap: 1.25rem;
+  }
+
+  .home-page {
+    gap: var(--home-section-gap);
+    padding-bottom: calc(var(--home-section-gap) / 2);
+  }
+
+  .home-section-header {
+    padding-bottom: var(--home-header-rule-gap);
+    margin-bottom: var(--home-header-grid-gap);
+  }
+
+  .home-section-header h2 {
+    margin-top: var(--home-header-label-gap);
+  }
+
+  .home-card-grid {
+    gap: var(--home-card-gap);
+  }
+
+  .home-spacing .footer-content {
+    padding-top: calc(var(--home-section-gap) / 2);
+  }
+
+  @media (min-width: 64rem) {
+    .home-spacing {
+      --home-section-gap: 6rem;
+      --home-card-gap: 1.5rem;
+    }
+  }
+}
+
+
+@layer utilities {
+  /* Shared edges for the header and Home grids. */
+  .storefront-container {
+    width: 100%;
+    max-width: 96rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 40rem) {
+    .storefront-container { padding-inline: 1.5rem; }
+  }
+
+  @media (min-width: 64rem) {
+    .storefront-container { padding-inline: 2.5rem; }
+  }
+}
+
+/* The offset backing plate peeks below the hero caption; other arches keep it. */
+.arch-stage--hero::before {
+  content: none;
+}

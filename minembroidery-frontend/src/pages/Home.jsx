@@ -44,7 +44,7 @@ const Home = () => {
     const heroProduct = featuredProducts.find((product) => product?.mainImage) || featuredProducts[0];
 
     return (
-        <main className="catalogue-page craft-paper mx-auto flex w-full max-w-[96rem] flex-col gap-20 px-4 pb-24 pt-28 sm:px-6 lg:gap-28 lg:px-10">
+        <main className="home-page storefront-container catalogue-page craft-paper flex flex-col pt-28">
             <section className="relative overflow-hidden rounded-t-[7rem] rounded-b-[2rem] border border-[#D5C9B9]/65 bg-[#F3EFEB] sm:rounded-t-[9rem] lg:min-h-[39rem]" aria-labelledby="home-hero-title">
                 <div className="grid min-h-[inherit] items-stretch lg:grid-cols-[1.08fr_0.92fr]">
                     <div className="flex flex-col justify-center px-7 pb-12 pt-24 text-center sm:px-12 sm:pt-28 lg:px-16 lg:py-24 lg:text-left xl:px-20">
@@ -94,20 +94,20 @@ const Home = () => {
             </section>
 
             <section aria-labelledby="category-title">
-                <div className="mb-9 flex flex-col gap-3 border-b border-[#D5C9B9]/65 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                <div className="home-section-header flex flex-col gap-3 border-b border-[#D5C9B9]/65 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Bộ sưu tập</span>
-                        <h2 id="category-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Chọn theo cảm hứng</h2>
+                        <h2 id="category-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Chọn theo cảm hứng</h2>
                     </div>
                     <p className="max-w-md text-sm leading-6 text-[#7A7369] sm:text-right">Những nhóm sản phẩm đang có tại MIN EMBROIDERY.</p>
                 </div>
 
                 {loading ? (
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                    <div className="home-card-grid grid grid-cols-2 md:grid-cols-3">
                         {[0, 1, 2].map((item) => <div key={item} className="h-44 animate-pulse rounded-3xl bg-[#E2DACF]/60" />)}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6">
+                    <div className="home-card-grid grid grid-cols-2 md:grid-cols-3">
                         {categories.map((category, index) => {
                             return (
                                 <button
@@ -133,10 +133,10 @@ const Home = () => {
             </section>
 
             <section id="featured-products" aria-labelledby="featured-title" className="scroll-mt-28">
-                <div className="mb-9 flex items-end justify-between gap-6 border-b border-[#D5C9B9]/65 pb-6">
+                <div className="home-section-header flex items-end justify-between gap-6 border-b border-[#D5C9B9]/65">
                     <div>
                         <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Tuyển chọn</span>
-                        <h2 id="featured-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Sản phẩm nổi bật</h2>
+                        <h2 id="featured-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Sản phẩm nổi bật</h2>
                         <p className="mt-3 max-w-xl text-sm leading-6 text-[#7A7369]">Những sản phẩm mới và nổi bật trong bộ sưu tập hiện tại.</p>
                     </div>
                     <button type="button" onClick={() => navigate("/products")} className="hidden flex-shrink-0 text-sm font-semibold text-[#849CA9] underline underline-offset-8 hover:text-[#332E29] sm:block">
@@ -145,13 +145,13 @@ const Home = () => {
                 </div>
 
                 {loading ? (
-                    <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                         {[0, 1, 2, 3].map((item) => <div key={item} className="aspect-[4/6] animate-pulse rounded-t-[3.5rem] rounded-b-2xl bg-[#E2DACF]/60" />)}
                     </div>
                 ) : featuredProducts.length === 0 ? (
                     <div className="rounded-3xl border border-dashed border-[#D5C9B9] px-6 py-20 text-center text-base text-[#7A7369]">Chưa có sản phẩm nào.</div>
                 ) : (
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:gap-8">
+                    <div className="home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                         {featuredProducts.filter((product) => product?.id).map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
@@ -164,13 +164,13 @@ const Home = () => {
             </section>
 
             <section aria-labelledby="recommendations-title">
-                <div className="mb-9 border-b border-[#D5C9B9]/65 pb-6">
+                <div className="home-section-header border-b border-[#D5C9B9]/65">
                     <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Gợi ý từ bộ sưu tập</span>
-                    <h2 id="recommendations-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Dành cho bạn</h2>
+                    <h2 id="recommendations-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Dành cho bạn</h2>
                     <p className="mt-3 text-sm leading-6 text-[#7A7369]">Khám phá thêm những sản phẩm có thể hợp với bạn.</p>
                 </div>
                 {recommendationLoading ? (
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải gợi ý">
+                    <div className="home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải gợi ý">
                         {[0, 1, 2, 3].map((item) => <div key={item} className="aspect-[4/6] animate-pulse rounded-t-[3.5rem] rounded-b-2xl bg-[#E2DACF]/60" />)}
                     </div>
                 ) : recommendationError ? (
@@ -181,7 +181,7 @@ const Home = () => {
                 ) : recommendedProducts.length === 0 ? (
                     <p className="rounded-3xl border border-dashed border-[#D5C9B9] px-6 py-10 text-center text-sm text-[#7A7369]">Chưa có thêm sản phẩm phù hợp để gợi ý.</p>
                 ) : (
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 xl:gap-8">
+                    <div className="home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                         {recommendedProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                     </div>
                 )}
