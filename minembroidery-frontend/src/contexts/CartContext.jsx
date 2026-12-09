@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useEffect, useSyncExternalStore, useCallback, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useEffect, useSyncExternalStore, useCallback, useState } from "react";
 import api from "../services/api";
 import { apiError } from "../services/apiError";
 import { createCartSession } from "../services/createCartSession";
@@ -13,24 +13,24 @@ export function CartProvider({ children }) {
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [cartNoticeVersion, setCartNoticeVersion] = useState(0);
   const [cartNoticeVisible, setCartNoticeVisible] = useState(false);
-  const cartNoticeTimerRef = useRef(null);
+  const [cartNoticeItem, setCartNoticeItem] = useState(null);
+  const dismissCartNotice = useCallback(() => setCartNoticeVisible(false), []);
   useEffect(() => {
     if (enabled) session.activate();
     return () => {
       session.dispose();
-      clearTimeout(cartNoticeTimerRef.current);
     };
   }, [enabled, session]);
   const addToCart = useCallback(async (...args) => {
     const result = await session.addToCart(...args);
+    const item = session.getSnapshot().cart.items?.find((entry) => entry.productId === args[0]);
+    setCartNoticeItem(item ? { ...item, quantity: args[1] ?? 1, owner } : { owner });
     setCartNoticeVersion((version) => version + 1);
     setCartNoticeVisible(true);
-    clearTimeout(cartNoticeTimerRef.current);
-    cartNoticeTimerRef.current = setTimeout(() => setCartNoticeVisible(false), 2800);
     return result;
-  }, [session]);
+  }, [session, owner]);
   const totalQuantity = state.cart.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
-  return <CartContext.Provider value={{ ...state, totalQuantity, cartNoticeVersion, cartNoticeVisible, refreshCart: session.refreshCart,
+  return <CartContext.Provider value={{ ...state, totalQuantity, cartNoticeVersion, cartNoticeVisible: cartNoticeVisible && cartNoticeItem?.owner === owner, cartNoticeItem, dismissCartNotice, refreshCart: session.refreshCart,
     addToCart, updateCartItem: session.updateCartItem,
     removeCartItem: session.removeCartItem, clearCart: session.clearCart }}>{children}</CartContext.Provider>;
 }

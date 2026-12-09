@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import FilterSelect from "../components/FilterSelect";
 import ProductCard from "../components/ProductCard";
 import { useProductFilter } from "../hooks/useProductFilter";
@@ -13,6 +14,15 @@ const ProductList = () => {
     } = useProductFilter();
 
     const tabsRef = useRef(null);
+    const searchRef = useRef(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    useEffect(() => {
+        if (searchParams.get("focus") !== "search") return;
+        searchRef.current?.focus({ preventScroll: true });
+        const next = new URLSearchParams(searchParams);
+        next.delete("focus");
+        setSearchParams(next, { replace: true });
+    }, [searchParams, setSearchParams]);
     useEffect(() => {
         tabsRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({
             inline: "center", block: "nearest",
@@ -31,6 +41,7 @@ const ProductList = () => {
                             <path d="m13 13 4 4" />
                         </svg>
                         <input
+                            ref={searchRef}
                             id="product-search"
                             type="search"
                             value={keyword}

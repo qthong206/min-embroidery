@@ -1,18 +1,32 @@
-import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
-import { CheckIcon, LogOutIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, UserIcon } from "./CustomerIcon";
+import { LogOutIcon, PackageIcon, SettingsIcon, ShoppingCartIcon, UserIcon, MapPinIcon } from "./CustomerIcon";
 import LogoutConfirmModal from "./LogoutConfirmModal";
+import MiniCart from "./MiniCart";
+import MobileMenu from "./MobileMenu";
 
 export default function Header() {
   const navigate = useNavigate();
-  const { totalQuantity, cartNoticeVersion, cartNoticeVisible } = useCart();
+  const { pathname } = useLocation();
+  const { totalQuantity, cartNoticeVersion, cartNoticeVisible, cartNoticeItem, dismissCartNotice } = useCart();
   const { user, status, error, logout, retryHydration } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [logoutPending, setLogoutPending] = useState(false);
   const dropdownRef = useRef(null);
+  const accountTrigger = useRef(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 8);
+  useEffect(() => {
+    const scroll = () => setScrolled(window.scrollY > 8);
+    const resize = () => { if (window.innerWidth >= 768) closeMobile(); };
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", resize);
+    return () => { window.removeEventListener("scroll", scroll); window.removeEventListener("resize", resize); };
+  }, [closeMobile]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -20,8 +34,14 @@ export default function Header() {
         setDropdownOpen(false);
       }
     };
+    const escape = (event) => {
+      if (event.key === "Escape" && dropdownRef.current?.contains(document.activeElement)) {
+        setDropdownOpen(false); accountTrigger.current?.focus();
+      } else if (event.key === "Escape") setDropdownOpen(false);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("mousedown", handleClickOutside); document.removeEventListener("keydown", escape); };
   }, []);
 
   const handleLogout = async () => {
@@ -42,15 +62,23 @@ export default function Header() {
 
   return (
     <>
-    <nav className="fixed w-full top-0 z-50 bg-[#EBE7E0]/80 backdrop-blur-md">
+    <header className={`storefront-header fixed w-full top-0 z-50 ${scrolled ? "is-scrolled" : ""}`}>
       <div className="storefront-container h-20 flex items-center justify-between gap-3 sm:gap-5">
 
         <Link to="/" aria-label="MIN EMBROIDERY — về trang chủ" className="text-sm sm:text-base lg:text-xl font-serif font-bold tracking-[0.12em] sm:tracking-[0.16em] lg:tracking-[0.2em] text-[#332E29] whitespace-nowrap transition-colors hover:text-[#627F8C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] focus-visible:ring-offset-4 focus-visible:ring-offset-[#EBE7E0]">
           <span className="sm:hidden">MIN</span>
           <span className="hidden sm:inline">MIN EMBROIDERY</span>
         </Link>
+        <button type="button" className="header-icon-button header-mobile-trigger" aria-label="Mở menu điều hướng" aria-expanded={mobileOpen} aria-controls="mobile-menu-panel" onClick={() => setMobileOpen(true)}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
 
-        <div className="flex items-center ml-auto gap-1 sm:gap-4 text-sm font-medium text-[#7A7369] min-w-0">
+
+        <nav className="header-desktop-nav" aria-label="Điều hướng chính">
+          <NavLink to="/" end>Trang chủ</NavLink>
+          <NavLink to="/products" className={({ isActive }) => isActive || pathname.startsWith("/product/") ? "active" : ""}>Sản phẩm</NavLink>
+        </nav>
+        <div className="header-actions flex items-center ml-auto gap-1 sm:gap-4 text-sm font-medium text-[#7A7369] min-w-0">
 
           {status === "initializing" && <span role="status">Đang kiểm tra phiên...</span>}
           {status === "error" && <button onClick={retryHydration}>Thử lại kết nối</button>}
@@ -66,6 +94,10 @@ export default function Header() {
           {status === "authenticated" && user && (
             <div className="relative" ref={dropdownRef}>
               <button
+                ref={accountTrigger}
+                aria-label="Menu tài khoản"
+                aria-expanded={dropdownOpen}
+                aria-controls="header-account-menu"
                 onClick={() => setDropdownOpen(v => !v)}
                 className="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl hover:bg-[#DED9D0]/40 transition-all"
               >
@@ -89,7 +121,7 @@ export default function Header() {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-[#F3EFEB] rounded-[1.5rem] shadow-[10px_12px_30px_rgba(135,125,110,0.2),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60 overflow-hidden animate-fadeIn">
+                <div id="header-account-menu" className="header-account-panel header-panel absolute right-0 top-full mt-2 w-60 overflow-hidden">
 
                   <div className="px-4 py-3 border-b border-[#DED9D0]/60">
                     <p className="text-sm font-bold text-[#332E29] truncate">{user.fullName}</p>
@@ -101,7 +133,7 @@ export default function Header() {
                       onClick={() => { navigate("/profile"); setDropdownOpen(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] hover:text-[#332E29] transition-colors flex items-center gap-2.5"
                     >
-                      <UserIcon className="text-[#849CA9] flex-shrink-0" /> Tài khoản của tôi
+                      <UserIcon className="text-[#849CA9] flex-shrink-0" /> Thông tin tài khoản
                     </button>
                     <button
                       onClick={() => { navigate("/orders"); setDropdownOpen(false); }}
@@ -109,12 +141,15 @@ export default function Header() {
                     >
                       <PackageIcon className="text-[#849CA9] flex-shrink-0" /> Lịch sử mua hàng
                     </button>
+                    <button type="button" onClick={() => { navigate("/addresses"); setDropdownOpen(false); }} className="w-full text-left px-4 py-2.5 text-sm text-[#7A7369] hover:bg-[#EBE7E0] flex items-center gap-2.5">
+                      <MapPinIcon className="text-[#849CA9] flex-shrink-0" /> Địa chỉ giao hàng
+                    </button>
                     {user.role === "ADMIN" && (
                       <button
                         onClick={() => { navigate("/admin"); setDropdownOpen(false); }}
                         className="w-full text-left px-4 py-2.5 text-sm text-[#849CA9] font-bold hover:bg-[#EBE7E0] hover:text-[#708A96] transition-colors flex items-center gap-2.5"
                       >
-                        <SettingsIcon className="text-[#849CA9] flex-shrink-0" /> Quản trị
+                        <SettingsIcon className="text-[#849CA9] flex-shrink-0" /> Trang quản trị
                       </button>
                     )}
                   </div>
@@ -134,26 +169,20 @@ export default function Header() {
 
           {status === "anonymous" && ["SESSION_EXPIRED", "LOGOUT_UNCONFIRMED"].includes(error?.code) && <span role="status" className="text-xs max-w-60">{error.message}</span>}
           <div className="relative">
-            <button type="button" onClick={() => navigate("/cart")} aria-label="Mở giỏ hàng"
-              className="relative flex items-center gap-2 px-3 sm:px-4 py-2 bg-[#DED9D0]/50 rounded-full hover:bg-[#849CA9] hover:text-white transition-all shadow-[inset_2px_2px_5px_rgba(0,0,0,0.05),inset_-2px_-2px_5px_rgba(255,255,255,0.5)]">
-              <ShoppingCartIcon size={18} />
-              <span className="hidden sm:inline">Giỏ hàng</span>
-            {totalQuantity > 0 && (
-              <span className="absolute -top-1 -right-1 bg-[#849CA9] text-white text-[10px] w-5 h-5 flex items-center justify-center rounded-full shadow-md animate-fadeIn">
-                {totalQuantity}
+            <button type="button" onClick={() => { dismissCartNotice(); navigate("/cart"); }} aria-label={`Giỏ hàng, ${totalQuantity} sản phẩm`}
+              className="header-cart-button flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full">
+              <span className="header-cart-icon"><ShoppingCartIcon size={20} />
+                {totalQuantity > 0 && <span key={totalQuantity} className="header-cart-badge" aria-hidden="true">{totalQuantity > 9 ? "9+" : totalQuantity}</span>}
               </span>
-            )}
+              <span className="header-cart-label hidden sm:inline">Giỏ hàng</span>
             </button>
-            {cartNoticeVisible && (
-              <div key={cartNoticeVersion} role="status" className="fixed left-3 right-3 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-64 flex items-center gap-2.5 rounded-2xl bg-[#F3EFEB] border border-white/80 px-4 py-3 text-sm font-semibold text-[#332E29] shadow-[8px_10px_28px_rgba(80,70,60,0.22)] animate-fadeIn">
-                <CheckIcon className="text-[#849CA9] flex-shrink-0" size={20} />
-                Đã thêm vào giỏ hàng
-              </div>
-            )}
+            {status === "authenticated" && cartNoticeVisible && <MiniCart key={cartNoticeVersion} item={cartNoticeItem} totalQuantity={totalQuantity} onClose={dismissCartNotice} />}
+
           </div>
         </div>
       </div>
-    </nav>
+    </header>
+    {mobileOpen && <MobileMenu user={user} status={status} onClose={closeMobile} onLogout={() => { closeMobile(); setLogoutConfirmOpen(true); }} />}
     <LogoutConfirmModal
       open={logoutConfirmOpen}
       pending={logoutPending}
