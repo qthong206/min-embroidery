@@ -5,6 +5,8 @@ import api from "../services/api";
 import ProductCard from "../components/ProductCard";
 import { useAuth } from "../contexts/AuthContext";
 import { recommendationApi } from "../services/recommendationApi";
+import CategoryCard from "../components/CategoryCard";
+import { selectCategoryImages } from "./homeCategorySelection";
 import { selectHomeProducts } from "./homeProductSelection";
 
 const Home = () => {
@@ -41,6 +43,7 @@ const Home = () => {
     }, [authStatus, user?.id, recommendationKey]);
 
     const { featuredProducts, recommendedProducts } = selectHomeProducts(catalogProducts, recommendations);
+    const categoryImages = selectCategoryImages(catalogProducts);
     const heroProduct = featuredProducts.find((product) => product?.mainImage) || featuredProducts[0];
 
     return (
@@ -108,26 +111,14 @@ const Home = () => {
                     </div>
                 ) : (
                     <div className="home-card-grid grid grid-cols-2 md:grid-cols-3">
-                        {categories.map((category, index) => {
-                            return (
-                                <button
-                                    type="button"
-                                    key={category.id}
-                                    onClick={() => navigate(`/products?category=${encodeURIComponent(category.name)}`)}
-                                    className="group relative min-h-44 overflow-hidden rounded-3xl border border-[#D5C9B9]/65 bg-[#F3EFEB] p-5 text-left transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-[#849CA9]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] sm:min-h-56 sm:p-7"
-                                >
-                                    <span className="absolute -right-10 -top-12 h-36 w-36 rounded-full border border-[#849CA9]/15 transition-transform duration-300 group-hover:scale-110 sm:h-44 sm:w-44" aria-hidden="true" />
-                                    <span className="absolute inset-0 bg-gradient-to-t from-[#F3EFEB] via-[#F3EFEB]/65 to-transparent" aria-hidden="true" />
-                                    <span className="relative flex h-full flex-col justify-between gap-8">
-                                        <span className="text-xs font-semibold tracking-[0.18em] text-[#849CA9]">0{index + 1}</span>
-                                        <span>
-                                            <span className="block font-serif text-xl text-[#332E29] sm:text-2xl">{category.name}</span>
-                                            <span className="mt-2 block text-sm text-[#7A7369]">Khám phá bộ sưu tập →</span>
-                                        </span>
-                                    </span>
-                                </button>
-                            );
-                        })}
+                        {categories.map((category, index) => (
+                            <CategoryCard
+                                key={category.id}
+                                category={category}
+                                index={index}
+                                fallbackImage={categoryImages.get(category.id)}
+                            />
+                        ))}
                     </div>
                 )}
             </section>
