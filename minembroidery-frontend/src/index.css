@@ -324,3 +324,180 @@ scrollbar-color: #C8C0B6 transparent;
 @media (prefers-reduced-motion: reduce) {
   .filter-select-panel { animation: none; }
 }
+
+
+/* Resolve the arch radius against card width so CSS does not shrink the bottom corners. */
+.product-catalogue-card {
+  container-type: inline-size;
+}
+
+/* One shell keeps the frame and plaque edges and background continuous. */
+.product-catalogue-card .card-shell {
+  width: 100%;
+  border: 1px solid rgb(120 105 90 / 0.22);
+  border-radius: 9999px 9999px 28px 28px;
+  border-top-left-radius: 50cqw;
+  border-top-right-radius: 50cqw;
+  overflow: hidden;
+  background: linear-gradient(#F7F3ED 0%, #E9E2D7 70%, #F3EFE8 100%);
+  box-shadow:
+    0 2px 3px rgb(70 58 48 / 0.18),
+    0 18px 24px -14px rgb(70 58 48 / 0.38);
+}
+
+.product-catalogue-card .frame {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 10px;
+}
+
+.product-catalogue-card .niche {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 9999px 9999px 0 0;
+  overflow: hidden;
+}
+
+.product-catalogue-card .niche img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+  transition: transform 0.6s ease-out;
+}
+
+.product-catalogue-card .niche::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 10px 14px -6px rgb(50 40 32 / 0.5),
+    inset 6px 0 10px -6px rgb(50 40 32 / 0.32),
+    inset -6px 0 10px -6px rgb(50 40 32 / 0.24);
+  transition: opacity 0.4s ease-out;
+}
+
+.product-catalogue-card .plaque {
+  position: relative;
+  width: 100%;
+  padding: 14px 20px 18px;
+}
+
+.product-catalogue-card .plaque::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-top: 1px solid rgb(255 255 255 / 0.85);
+  border-bottom: 1px solid rgb(120 105 90 / 0.28);
+  background: linear-gradient(#EFE8DD, #E6DFD3);
+}
+
+.product-catalogue-card .plaque-pricing {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 10px;
+}
+
+.product-catalogue-card .plaque-category {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: rgb(120 105 90 / 0.12);
+  color: #62564A;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.product-catalogue-card .plaque-title {
+  min-height: 2.7em;
+  line-height: 1.35;
+}
+
+.product-catalogue-card .plaque-price-values {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgb(from var(--color-sage) r g b / 0.16);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s ease-out;
+}
+
+.product-catalogue-card:is(:hover, :focus-visible) .plaque-price-values {
+  background: rgb(from var(--color-sage) r g b / 0.26);
+}
+
+@media (max-width: 63.999rem) {
+  .product-catalogue-card .card-shell {
+    border-bottom-left-radius: 24px;
+    border-bottom-right-radius: 24px;
+  }
+}
+
+.product-catalogue-card:is(:hover, :focus-visible) .niche img {
+  transform: scale(1.04);
+}
+
+.product-catalogue-card:is(:hover, :focus-visible) .niche::after {
+  opacity: 0.85;
+}
+
+.product-catalogue-card:focus-visible .card-shell {
+  outline: 3px solid var(--color-sage);
+  outline-offset: 4px;
+}
+
+/* Scope spacing to product grids; category grids and section rhythm are unchanged. */
+.catalogue-page .grid:has(> .product-catalogue-card) {
+  row-gap: 40px;
+  column-gap: 20px;
+}
+
+@media (min-width: 40rem) {
+  .catalogue-page .grid:has(> .product-catalogue-card) { column-gap: 24px; }
+}
+
+@media (min-width: 64rem) {
+  .catalogue-page .grid:has(> .product-catalogue-card) {
+    row-gap: 48px;
+    column-gap: 28px;
+  }
+}
+
+@media (max-width: 40rem) {
+  .product-catalogue-card .frame {
+    padding: 8px;
+  }
+
+  .product-catalogue-card .niche::after {
+    box-shadow:
+        inset 0 6px 8px -4px rgb(50 40 32 / 0.5),
+      inset 4px 0 6px -4px rgb(50 40 32 / 0.32),
+      inset -4px 0 6px -4px rgb(50 40 32 / 0.24);
+  }
+
+  .product-catalogue-card .card-shell {
+    box-shadow:
+      0 2px 2px rgb(70 58 48 / 0.18),
+      0 11px 14px -8px rgb(70 58 48 / 0.38);
+  }
+
+  .product-catalogue-card .plaque-pricing {
+    min-height: 66px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-catalogue-card .niche img,
+  .product-catalogue-card .niche::after,
+  .product-catalogue-card .plaque-price-values { transition: none; }
+
+  .product-catalogue-card:is(:hover, :focus-visible) .niche img { transform: none; }
+}
