@@ -89,12 +89,12 @@ test("Home recommendation loading, error and empty states cannot break featured 
   assert.match(home, /Chưa có thêm sản phẩm phù hợp để gợi ý/);
   assert.match(home, /controller\.abort\(\)/);
   assert.match(home, /featuredProducts\.filter/);
-  assert.match(home, /grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4/);
+  assert.match(home, /home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4/);
 });
 
 test("Product Detail shows related ProductCards and retains reviews and add-to-cart", async () => {
   const detail = await source("../src/pages/ProductDetail.jsx");
-  assert.match(detail, /Có thể bạn cũng thích/);
+  assert.match(detail, /Gợi ý cho bạn/);
   assert.match(detail, /recommendations\.filter\(\(item\) => item\?\.id && item\.id !== product\.id\)/);
   assert.match(detail, /<ProductCard key={item\.id} product={item}/);
   assert.match(detail, /await addToCart\(product\.id, quantity\)/);

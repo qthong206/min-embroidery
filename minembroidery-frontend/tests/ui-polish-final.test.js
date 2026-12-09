@@ -64,7 +64,11 @@ test("Successful cart mutations publish one resettable Header notification", asy
     source("src/components/Header.jsx"),
   ]);
   assert.match(cart, /await session\.addToCart\(\.\.\.args\);[\s\S]*setCartNoticeVersion/);
-  assert.match(cart, /setTimeout\(\(\) => setCartNoticeVisible\(false\), 2800\)/);
+  const miniCart = await source("src/components/MiniCart.jsx");
+  assert.match(miniCart, /useRef\(4000\)/);
+  assert.match(miniCart, /setTimeout\(onClose, remaining\.current\)/);
+  assert.match(cart, /dismissCartNotice/);
   assert.match(header, /cartNoticeVersion, cartNoticeVisible/);
-  assert.match(header, /Đã thêm vào giỏ hàng/);
+  assert.match(header, /<MiniCart key=\{cartNoticeVersion\}/);
+  assert.match(miniCart, /Đã thêm vào giỏ hàng/);
 });

@@ -157,8 +157,8 @@ test("failed request keeps previous reviews intact", async () => {
 test("ProductDetail renders review text through React without raw HTML", async () => {
   const source = await readFile(new URL("../src/pages/ProductDetail.jsx", import.meta.url), "utf8");
   assert.match(source, /data-reviews-section/);
-  assert.match(source, /Sản phẩm chưa có đánh giá/);
-  assert.match(source, /Đánh giá từ khách hàng đã mua sản phẩm sẽ được hiển thị tại đây/);
+  assert.match(source, /Chưa có đánh giá nào\./);
+  assert.match(source, /Hãy là người đầu tiên chia sẻ cảm nhận sau khi mua hàng\./);
   assert.match(source, /Chưa thể tải đánh giá/);
   assert.match(source, /review\.comment/);
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
