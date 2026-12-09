@@ -63,8 +63,8 @@ class ProductSearchIntegrationTests {
 
     @Test
     void keywordIsTrimmed() throws Exception {
-        product("Khung ảnh thêu", null, tranh, true);
-        search("keyword", "   Khung ảnh   ").andExpect(jsonPath("$.length()").value(1));
+        product("Tranh thêu hoa", null, tranh, true);
+        search("keyword", "   Tranh thêu   ").andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

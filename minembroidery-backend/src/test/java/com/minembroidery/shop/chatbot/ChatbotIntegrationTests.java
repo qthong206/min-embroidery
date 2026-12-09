@@ -138,7 +138,7 @@ class ChatbotIntegrationTests {
     @Test void birthdayGiftSearchFallsBackToRealVariedCatalogProducts() throws Exception {
         product("Thiệp hoa", category("Thiệp"), 49000, true, 5);
         product("Bookmark hoa", category("Bookmark nỉ"), 79000, true, 5);
-        product("Khung ảnh thêu", category("Khung ảnh"), 159000, true, 5);
+        product("Kẹp tóc thêu", category("Kẹp tóc"), 159000, true, 5);
         product("Tranh thêu nhỏ", category("Tranh thêu"), 219000, true, 5);
         toolThenAnswer("search_products", "{\"keyword\":\"quà sinh nhật\",\"limit\":4}");
 
@@ -153,7 +153,7 @@ class ChatbotIntegrationTests {
 
     @Test void broadGiftIntentFallbackStillHonorsToolBudget() throws Exception {
         product("Thiệp hoa", category("Thiệp"), 250000, true, 5);
-        product("Khung ảnh hoa", category("Khung ảnh"), 279000, true, 5);
+        product("Kẹp tóc hoa", category("Kẹp tóc"), 279000, true, 5);
         product("Tranh cao cấp", category("Tranh thêu"), 500000, true, 5);
         toolThenAnswer("search_products", "{\"keyword\":\"quà\",\"minPrice\":200000,\"maxPrice\":300000,\"limit\":4}");
 
@@ -208,15 +208,15 @@ class ChatbotIntegrationTests {
         Category embroidery = category("Tranh thêu");
         Category cards = category("Thiệp");
         Category bookmarks = category("Bookmark nỉ");
-        Category frames = category("Khung ảnh");
+        Category hairClips = category("Kẹp tóc");
         Category clocks = category("Đồng hồ");
         for (int index = 0; index < 4; index++) product("Tranh thêu " + index, embroidery, 200000, true, 5);
         product("Thiệp hoa", cards, 50000, true, 5);
         product("Thiệp lá", cards, 55000, true, 5);
         product("Bookmark hoa", bookmarks, 70000, true, 5);
         product("Bookmark lá", bookmarks, 75000, true, 5);
-        product("Khung hoa", frames, 150000, true, 5);
-        product("Khung lá", frames, 155000, true, 5);
+        product("Kẹp tóc hoa", hairClips, 150000, true, 5);
+        product("Kẹp tóc lá", hairClips, 155000, true, 5);
         product("Đồng hồ hoa", clocks, 250000, true, 5);
         product("Đồng hồ lá", clocks, 255000, true, 5);
         when(chatAi.create(anyString(), anyList(), anyList(), anyBoolean())).thenReturn(

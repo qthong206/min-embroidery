@@ -55,7 +55,7 @@ const Home = () => {
                             Tranh thêu & quà tặng thủ công, gửi trọn tâm ý qua từng <span className="whitespace-nowrap">đường kim</span>
                         </h1>
                         <p className="mx-auto mt-7 max-w-xl text-base leading-7 text-[#7A7369] lg:mx-0 lg:text-lg">
-                            Khám phá bộ sưu tập tranh thêu, khung ảnh, đồng hồ, thiệp và phụ kiện quà tặng được chọn lọc thủ công.
+                            Khám phá tranh thêu, đồng hồ, thiệp, bookmark nỉ, kẹp tóc và phụ kiện quà tặng được chọn lọc thủ công.
                         </p>
                         <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start">
                             <button
