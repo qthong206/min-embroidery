@@ -247,13 +247,14 @@ const ProductDetail = () => {
                 </div>
             </section>
 
-            <section id="product-reviews" className={`detail-reviews scroll-mt-28 border-t border-[#D5C9B9]/70 ${reviewCount <= 2 ? "detail-reviews--compact" : "pt-12"}`} data-reviews-section aria-labelledby="reviews-title">
+            <section id="product-reviews" className={`detail-reviews scroll-mt-28 ${reviewCount <= 2 ? "detail-reviews--compact" : "pt-12"}`} data-reviews-section aria-labelledby="reviews-title">
+                <div className="detail-section-header">
+                    <h2 id="reviews-title" className="font-serif text-3xl text-[#332E29]">Đánh giá sản phẩm</h2>
+                </div>
                 <div className="grid items-start gap-9 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
                     <div>
-                        <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#849CA9]">Cảm nhận khách hàng</span>
-                        <h2 id="reviews-title" className="mt-3 font-serif text-3xl text-[#332E29]">Đánh giá sản phẩm</h2>
                         {!reviewState.loading && !reviewState.loadError && reviewCount > 0 && (
-                            <div className="detail-review-score soft-raised mt-6 rounded-3xl border border-white/55 bg-[#F3EFEB]/72 px-5 py-6">
+                            <div className="detail-review-score soft-raised rounded-3xl border border-white/55 bg-[#F3EFEB]/72 px-5 py-6">
                                 <p className="detail-review-average font-serif text-5xl text-[#332E29]">{Number(reviewState.summary.averageRating).toFixed(1)}</p>
                                 <div className="mt-2"><Stars rating={reviewState.summary.averageRating} /></div>
                                 <p className="mt-2 text-sm text-[#7A7369]">Từ {reviewCount} đánh giá</p>
@@ -313,10 +314,9 @@ const ProductDetail = () => {
                 </div>
             </section>
 
-            <section className="border-t border-[#D5C9B9]/70 pt-12" aria-labelledby="related-products-title">
-                <div className="mb-8">
-                    <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#849CA9]">Dành cho bạn</span>
-                    <h2 id="related-products-title" className="mt-3 font-serif text-3xl text-[#332E29] sm:text-4xl">Gợi ý cho bạn</h2>
+            <section className="pt-12" aria-labelledby="related-products-title">
+                <div className="detail-section-header">
+                    <h2 id="related-products-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Gợi ý cho bạn</h2>
                 </div>
                 {recommendationLoading ? (
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải sản phẩm gợi ý">

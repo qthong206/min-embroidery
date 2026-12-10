@@ -97,12 +97,8 @@ const Home = () => {
             </section>
 
             <section aria-labelledby="category-title">
-                <div className="home-section-header flex flex-col gap-3 border-b border-[#D5C9B9]/65 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Bộ sưu tập</span>
-                        <h2 id="category-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Chọn theo cảm hứng</h2>
-                    </div>
-                    <p className="max-w-md text-sm leading-6 text-[#7A7369] sm:text-right">Những nhóm sản phẩm đang có tại MIN EMBROIDERY.</p>
+                <div className="home-section-header border-b border-[#D5C9B9]/65">
+                    <h2 id="category-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Chọn theo cảm hứng</h2>
                 </div>
 
                 {loading ? (
@@ -124,15 +120,8 @@ const Home = () => {
             </section>
 
             <section id="featured-products" aria-labelledby="featured-title" className="scroll-mt-28">
-                <div className="home-section-header flex items-end justify-between gap-6 border-b border-[#D5C9B9]/65">
-                    <div>
-                        <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Tuyển chọn</span>
-                        <h2 id="featured-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Sản phẩm nổi bật</h2>
-                        <p className="mt-3 max-w-xl text-sm leading-6 text-[#7A7369]">Những sản phẩm mới và nổi bật trong bộ sưu tập hiện tại.</p>
-                    </div>
-                    <button type="button" onClick={() => navigate("/products")} className="hidden flex-shrink-0 text-sm font-semibold text-[#849CA9] underline underline-offset-8 hover:text-[#332E29] sm:block">
-                        Xem tất cả sản phẩm
-                    </button>
+                <div className="home-section-header border-b border-[#D5C9B9]/65">
+                    <h2 id="featured-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Sản phẩm nổi bật</h2>
                 </div>
 
                 {loading ? (
@@ -149,16 +138,11 @@ const Home = () => {
                     </div>
                 )}
 
-                <button type="button" onClick={() => navigate("/products")} className="mt-8 w-full rounded-full border border-[#849CA9]/55 px-6 py-3 text-sm font-semibold text-[#849CA9] sm:hidden">
-                    Xem tất cả sản phẩm
-                </button>
             </section>
 
             <section aria-labelledby="recommendations-title">
                 <div className="home-section-header border-b border-[#D5C9B9]/65">
-                    <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#849CA9]">Gợi ý từ bộ sưu tập</span>
                     <h2 id="recommendations-title" className="font-serif text-3xl text-[#332E29] sm:text-4xl">Dành cho bạn</h2>
-                    <p className="mt-3 text-sm leading-6 text-[#7A7369]">Khám phá thêm những sản phẩm có thể hợp với bạn.</p>
                 </div>
                 {recommendationLoading ? (
                     <div className="home-card-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" aria-label="Đang tải gợi ý">
