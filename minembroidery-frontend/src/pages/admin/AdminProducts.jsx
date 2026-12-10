@@ -4,7 +4,7 @@ import { adminCategoryApi } from "../../services/adminCategoryApi.js";
 import { adminSizeApi } from "../../services/adminSizeApi.js";
 import { apiError } from "../../services/apiError.js";
 import { createAdminProductsSession } from "../../services/createAdminProductsSession.js";
-import { AlertCircleIcon, CheckIcon, CloseIcon, ProductIcon } from "../../components/CustomerIcon.jsx";
+import { AlertCircleIcon, CheckIcon, CloseIcon, ProductIcon, SearchIcon } from "../../components/CustomerIcon.jsx";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
 import AutoGrowTextarea from "../../components/AutoGrowTextarea.jsx";
 import { Link } from "react-router-dom";
@@ -20,6 +20,13 @@ import {
 
 const inputCls =
   "w-full bg-[#E9E4DB] rounded-xl px-4 py-2.5 text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
+
+function productDetails(product) {
+  const text = (value) => String(value ?? "").trim().replace(/^[-—]$/, "");
+  const size = text(product.size) || text(product.sizeOptionName);
+  const completion = text(product.completionTime);
+  return [size && `Kích thước: ${size}`, completion && `Hoàn thiện: ${completion}`].filter(Boolean).join(" | ");
+}
 
 function ChevronDownIcon() {
   return (
@@ -58,7 +65,7 @@ function ProductDetailModal({ product, onClose }) {
       <div className="flex items-start justify-between gap-4 border-b border-[#DED9D0]/70 pb-4">
         <div>
           <p className="text-xs font-semibold text-[#849CA9]">Sản phẩm #{product.id}</p>
-          <h2 id="product-detail-title" className="mt-1 font-serif text-2xl font-bold text-[#332E29]">{product.name}</h2>
+          <h2 id="product-detail-title" className="mt-1 font-sans text-2xl font-bold text-[#332E29]">{product.name}</h2>
         </div>
         <AdminModalCloseButton onClick={onClose} />
       </div>
@@ -360,13 +367,13 @@ export default function AdminProducts() {
   }, [form.price, form.enableDiscount, form.discountPercent]);
 
   return (
-    <div className="flex flex-col gap-6 animate-fadeIn">
+    <div className="admin-list-page admin-products-list flex flex-col gap-6 animate-fadeIn">
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b border-[#DED9D0]/70 pb-5 gap-4">
         <div>
           <div className="flex items-center gap-3">
             <ProductIcon size={24} className="text-[#849CA9]" />
-            <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
+            <h1 className="text-xl sm:text-2xl font-sans font-bold text-[#332E29]">
               Quản lý sản phẩm
             </h1>
           </div>
@@ -375,6 +382,8 @@ export default function AdminProducts() {
           </p>
         </div>
 
+        <div className="admin-list-header-actions flex flex-wrap items-center gap-3">
+          <div className="admin-total-badge admin-list-count">Hiển thị: {filteredProducts.length} / {products.length} sản phẩm</div>
         <button
           type="button"
           onClick={handleOpenAdd}
@@ -382,6 +391,7 @@ export default function AdminProducts() {
         >
           <span className="text-sm">+</span> Thêm tác phẩm mới
         </button>
+        </div>
       </div>
 
       {/* ── FEEDBACK ALERTS ── */}
@@ -393,7 +403,7 @@ export default function AdminProducts() {
           </div>
           <button
             type="button"
-            onClick={() => sessionRef.current?.clearFeedback()}
+            aria-label="Đóng thông báo" onClick={() => sessionRef.current?.clearFeedback()}
             className="text-emerald-600 hover:text-emerald-900 font-bold px-2 py-0.5 cursor-pointer"
           >
             <CloseIcon size={16} />
@@ -409,7 +419,7 @@ export default function AdminProducts() {
           </div>
           <button
             type="button"
-            onClick={() => sessionRef.current?.clearFeedback()}
+            aria-label="Đóng thông báo" onClick={() => sessionRef.current?.clearFeedback()}
             className="text-rose-600 hover:text-rose-900 font-bold px-2 py-0.5 cursor-pointer"
           >
             <CloseIcon size={16} />
@@ -418,54 +428,24 @@ export default function AdminProducts() {
       )}
 
       {/* ── FILTERS & SEARCH ── */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          {/* Category Filter */}
-          <div className="relative inline-block w-full sm:w-auto">
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className={`${inputCls} appearance-none pr-10 min-w-[200px] cursor-pointer font-medium text-xs bg-[#E2DACF]`}
-            >
-              <option value="all">TẤT CẢ DANH MỤC</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon />
-          </div>
-
-          {/* Search Input */}
-          <div className="w-full sm:w-64 relative">
-            <input
-              type="text"
-              placeholder="Tìm kiếm tác phẩm..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={inputCls}
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#A39B8F] hover:text-[#332E29]"
-              >
-                ✕
-              </button>
-            )}
-          </div>
+      <div className="admin-list-filters space-y-3">
+        <div className="admin-reference-search">
+          <SearchIcon size={17} aria-hidden="true" />
+          <input type="text" aria-label="Tìm kiếm tác phẩm" placeholder="Tìm kiếm tác phẩm..."
+            value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          {searchTerm && <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setSearchTerm("")}>✕</button>}
         </div>
-
-        <div className="text-xs text-[#849CA9] font-mono font-medium self-end sm:self-center">
-          Hiển thị {filteredProducts.length} / {products.length} tác phẩm
+        <div className="admin-filter-chips hide-scroll" aria-label="Lọc danh mục">
+          <button type="button" aria-pressed={selectedCategory === "all"} onClick={() => setSelectedCategory("all")}>Tất cả</button>
+          {categories.map((category) => <button key={category.id} type="button"
+            aria-pressed={String(selectedCategory) === String(category.id)}
+            onClick={() => setSelectedCategory(String(category.id))}>{category.name}</button>)}
         </div>
       </div>
 
       {/* ── CONTENT AREA ── */}
       {loading ? (
-        <div className="py-20 text-center text-[#A39B8F] font-serif italic text-sm">
+        <div className="py-20 text-center text-[#A39B8F] font-sans italic text-sm">
           Đang tải dữ liệu sản phẩm...
         </div>
       ) : error ? (
@@ -485,7 +465,10 @@ export default function AdminProducts() {
           Không tìm thấy sản phẩm nào phù hợp với điều kiện tìm kiếm.
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="admin-product-rows admin-products-table">
+          <div className="admin-table-heading admin-products-table-header hidden lg:grid" aria-hidden="true">
+            <span className="col-span-2">Sản phẩm</span><span>Danh mục</span><span>Giá</span><span>Tồn kho</span><span>Hiển thị</span><span>Thao tác</span>
+          </div>
           {filteredProducts.map((product) => (
             <div
               key={product.id}
@@ -501,12 +484,12 @@ export default function AdminProducts() {
                   setSelectedProduct(product);
                 }
               }}
-              className={`cursor-pointer rounded-[1.8rem] bg-[#EBE7E0] transition-all hover:ring-2 hover:ring-[#849CA9]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] shadow-[6px_6px_15px_rgba(135,125,110,0.18),_-4px_-4px_12px_rgba(255,255,255,0.85)] ${
-                !product.isActive ? "opacity-60 bg-[#E5E0D8]" : ""
+              className={`admin-product-row cursor-pointer rounded-[1.8rem] bg-[#EBE7E0] transition-all hover:bg-[#E4DFD6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9] shadow-[6px_6px_15px_rgba(135,125,110,0.18),_-4px_-4px_12px_rgba(255,255,255,0.85)] ${
+                !product.isActive ? "bg-[#E5E0D8]" : ""
               }`}
             >
               {/* ── DESKTOP ROW (>= lg) ── */}
-              <div className="hidden lg:grid lg:grid-cols-[56px_1.8fr_1.2fr_1fr_1fr_100px_auto] gap-4 items-center px-6 py-4">
+              <div className="admin-product-desktop-row hidden lg:grid gap-3 items-center px-4 py-2">
                 {/* Image */}
                 <img
                   src={product.mainImage || "https://placehold.co/100?text=No+Image"}
@@ -520,10 +503,10 @@ export default function AdminProducts() {
                 {/* Name & Badges */}
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold text-[#849CA9]">
+                    <span className="admin-product-id text-[10px] font-sans font-bold text-[#849CA9]">
                       #{product.id}
                     </span>
-                    <p className="font-serif font-semibold text-[#332E29] text-sm line-clamp-1">
+                    <p title={product.name} className="admin-product-name font-sans font-semibold text-[#332E29] line-clamp-1">
                       {product.name}
                     </p>
                   </div>
@@ -543,22 +526,19 @@ export default function AdminProducts() {
 
                 {/* Category & Details */}
                 <div className="text-xs text-[#7A7369] space-y-0.5">
-                  <p className="font-medium text-[#332E29]">
+                  <p className="admin-product-category font-medium text-[#332E29]" title={product.categoryName}>
                     {product.categoryName || "Chưa phân loại"}
                   </p>
-                  <p className="text-[11px] text-[#A39B8F] font-mono">
-                    KT: {product.size || product.sizeOptionName || "—"} | HT:{" "}
-                    {product.completionTime || "Có sẵn"}
-                  </p>
+                  {productDetails(product) && <p className="admin-product-details" title={productDetails(product)}>{productDetails(product)}</p>}
                 </div>
 
                 {/* Price & Discount */}
-                <div>
-                  <span className="font-mono text-sm font-bold text-[#332E29]">
+                <div className="admin-product-price">
+                  <span className="font-sans text-sm font-bold text-[#332E29]">
                     {(product.price || 0).toLocaleString("vi-VN")}đ
                   </span>
                   {product.enableDiscount && (
-                    <p className="text-[#D48A7A] text-[10px] font-bold font-mono mt-0.5">
+                    <p className="text-[#D48A7A] text-[10px] font-bold font-sans mt-0.5">
                       →{" "}
                       {(
                         product.price * (1 - (product.discountPercent || 0) / 100)
@@ -569,33 +549,29 @@ export default function AdminProducts() {
                 </div>
 
                 {/* Stock */}
-                <div>
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-[#A39B8F] mb-0.5">
-                    Tồn kho
-                  </p>
+                <div className="admin-product-stock">
                   {product.stock <= 0 ? (
                     <span className="text-[10px] bg-[#D48A7A]/20 text-[#D48A7A] font-bold px-2 py-0.5 rounded-full inline-block">
                       Hết hàng
                     </span>
                   ) : product.stock <= 5 ? (
-                    <span className="text-[10px] bg-amber-500/15 text-amber-700 font-bold px-2 py-0.5 rounded-full font-mono inline-block">
-                      Sắp hết ({product.stock})
+                    <span className="text-[10px] bg-amber-500/15 text-amber-700 font-bold px-2 py-0.5 rounded-full font-sans inline-block">
+                      Sắp hết · {product.stock}
                     </span>
                   ) : (
-                    <span className="text-[11px] font-bold font-mono text-[#849CA9]">
-                      {product.stock} sp
+                    <span className="text-[11px] font-bold font-sans text-[#849CA9]">
+                      Còn {product.stock}
                     </span>
                   )}
                 </div>
 
                 {/* Active Switch */}
                 <div className="flex flex-col items-center justify-center">
-                  <p className="text-[9px] font-bold uppercase tracking-wider text-[#A39B8F] mb-1">
-                    {product.isActive ? "Hiển thị" : "Ngừng bán"}
-                  </p>
                   <button
                     type="button"
                     disabled={togglingId === product.id}
+                    aria-label={product.isActive ? `Ngừng bán ${product.name}` : `Mở bán ${product.name}`}
+                    aria-pressed={Boolean(product.isActive)}
                     title={
                       togglingId === product.id
                         ? "Đang cập nhật..."
@@ -619,7 +595,7 @@ export default function AdminProducts() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex gap-1.5">
+                <div className="admin-product-actions flex gap-2 justify-end">
                   <button
                     type="button"
                     onClick={(event) => { event.stopPropagation(); handleOpenEdit(product); }}
@@ -651,10 +627,10 @@ export default function AdminProducts() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-[#849CA9]">
+                      <span className="admin-product-id text-[10px] font-sans font-bold text-[#849CA9]">
                         #{product.id}
                       </span>
-                      <p className="font-serif font-semibold text-[#332E29] text-sm truncate">
+                      <p title={product.name} className="admin-product-name font-sans font-semibold text-[#332E29] truncate">
                         {product.name}
                       </p>
                     </div>
@@ -670,7 +646,7 @@ export default function AdminProducts() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#7A7369] mt-1 font-medium truncate">
+                    <p title={product.categoryName} className="admin-product-category text-[#7A7369] mt-1 font-medium truncate">
                       {product.categoryName || "Chưa phân loại"}
                     </p>
                   </div>
@@ -678,26 +654,21 @@ export default function AdminProducts() {
 
                 {/* Middle: Details & Price & Stock */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 py-2.5 px-3.5 rounded-xl bg-[#E5E0D8]/60 text-xs">
-                  <div>
+                  {productDetails(product) && <div>
                     <p className="text-[9px] font-bold uppercase tracking-wider text-[#A39B8F]">
                       Quy cách
                     </p>
-                    <p className="text-[11px] text-[#332E29] font-mono truncate">
-                      KT: {product.size || product.sizeOptionName || "—"}
-                    </p>
-                    <p className="text-[10px] text-[#7A7369] font-mono truncate">
-                      HT: {product.completionTime || "Có sẵn"}
-                    </p>
-                  </div>
+                    <p className="admin-product-details" title={productDetails(product)}>{productDetails(product)}</p>
+                  </div>}
                   <div>
                     <p className="text-[9px] font-bold uppercase tracking-wider text-[#A39B8F]">
                       Giá bán
                     </p>
-                    <p className="font-mono text-xs font-bold text-[#332E29]">
+                    <p className="font-sans text-xs font-bold text-[#332E29]">
                       {(product.price || 0).toLocaleString("vi-VN")}đ
                     </p>
                     {product.enableDiscount && (
-                      <p className="text-[#D48A7A] text-[10px] font-bold font-mono">
+                      <p className="text-[#D48A7A] text-[10px] font-bold font-sans">
                         →{" "}
                         {(
                           product.price * (1 - (product.discountPercent || 0) / 100)
@@ -707,20 +678,17 @@ export default function AdminProducts() {
                     )}
                   </div>
                   <div className="col-span-2 sm:col-span-1">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-[#A39B8F]">
-                      Tồn kho
-                    </p>
                     {product.stock <= 0 ? (
                       <span className="text-[10px] bg-[#D48A7A]/20 text-[#D48A7A] font-bold px-2 py-0.5 rounded-full inline-block">
                         Hết hàng
                       </span>
                     ) : product.stock <= 5 ? (
-                      <span className="text-[10px] bg-amber-500/15 text-amber-700 font-bold px-2 py-0.5 rounded-full font-mono inline-block">
-                        Sắp hết ({product.stock})
+                      <span className="text-[10px] bg-amber-500/15 text-amber-700 font-bold px-2 py-0.5 rounded-full font-sans inline-block">
+                        Sắp hết · {product.stock}
                       </span>
                     ) : (
-                      <span className="text-[11px] font-bold font-mono text-[#849CA9]">
-                        {product.stock} sp
+                      <span className="text-[11px] font-bold font-sans text-[#849CA9]">
+                        Còn {product.stock}
                       </span>
                     )}
                   </div>
@@ -732,7 +700,9 @@ export default function AdminProducts() {
                     <button
                       type="button"
                       disabled={togglingId === product.id}
-                      title={
+                      aria-label={product.isActive ? `Ngừng bán ${product.name}` : `Mở bán ${product.name}`}
+                    aria-pressed={Boolean(product.isActive)}
+                    title={
                         togglingId === product.id
                           ? "Đang cập nhật..."
                           : product.isActive
@@ -752,9 +722,6 @@ export default function AdminProducts() {
                         }`}
                       />
                     </button>
-                    <span className="text-[11px] font-semibold text-[#7A7369]">
-                      {product.isActive ? "Hiển thị" : "Ngừng bán"}
-                    </span>
                   </div>
 
                   <div className="flex gap-2">
@@ -793,7 +760,7 @@ export default function AdminProducts() {
           panelClassName="admin-product-dialog admin-workspace-dialog"
         >
             <div className="admin-workspace-header flex justify-between items-center border-b border-[#DED9D0]/70">
-              <h3 id="product-form-title" className="text-xl font-serif font-bold text-[#332E29]">
+              <h3 id="product-form-title" className="text-xl font-sans font-bold text-[#332E29]">
                 {isEdit ? "Hiệu chỉnh thông số tác phẩm" : "Tạo mới hồ sơ tác phẩm"}
               </h3>
               <AdminModalCloseButton onClick={handleCloseModal} disabled={saving || uploadingImages} />
@@ -901,7 +868,7 @@ export default function AdminProducts() {
                         max="100"
                         value={form.discountPercent}
                         onChange={(e) => setForm({ ...form, discountPercent: e.target.value })}
-                        className="w-20 bg-[#E9E4DB] rounded-xl px-3 py-1.5 text-xs text-[#332E29] outline-none font-mono font-bold"
+                        className="w-20 bg-[#E9E4DB] rounded-xl px-3 py-1.5 text-xs text-[#332E29] outline-none font-sans font-bold"
                       />
                       <span className="text-xs font-bold text-[#D48A7A]">%</span>
                     </div>
@@ -909,7 +876,7 @@ export default function AdminProducts() {
                 </div>
 
                 {previewPrice !== null && (
-                  <div className="text-xs text-[#7A7369] font-mono pt-1">
+                  <div className="text-xs text-[#7A7369] font-sans pt-1">
                     Giá sau chiết khấu:{" "}
                     <span className="font-bold text-[#D48A7A]">
                       {previewPrice.toLocaleString("vi-VN")}đ
@@ -1141,12 +1108,12 @@ export default function AdminProducts() {
             </div>
             <div className="text-center space-y-3">
               <AlertCircleIcon size={36} className="mx-auto text-[#D48A7A]" />
-              <h3 id="product-delete-title" className="text-lg font-serif font-bold text-[#332E29]">
+              <h3 id="product-delete-title" className="text-lg font-sans font-bold text-[#332E29]">
                 Xác nhận xóa sản phẩm
               </h3>
               <p className="text-xs text-[#7A7369] leading-relaxed">
                 Bạn có chắc chắn muốn xóa tác phẩm{" "}
-                <span className="font-bold text-[#332E29] font-serif">
+                <span className="font-bold text-[#332E29] font-sans">
                   "{deletingProduct.name}"
                 </span>{" "}
                 (#{deletingProduct.id}) khỏi hệ thống?

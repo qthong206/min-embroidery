@@ -62,7 +62,7 @@ function NativeTrendChart({ dailySeries }) {
 
   if (!dailySeries || dailySeries.length === 0) {
     return (
-      <div className="h-60 flex items-center justify-center text-xs text-[#7A7369] font-serif italic">
+      <div className="h-60 flex items-center justify-center text-xs text-[#7A7369] font-sans italic">
         Chưa có dữ liệu trong khoảng thời gian này.
       </div>
     );
@@ -121,7 +121,7 @@ function NativeTrendChart({ dailySeries }) {
         </div>
 
         {hoverItem && (
-          <div className="text-xs bg-[#F3EFEB] px-3 py-1 rounded-xl shadow-sm border border-white/60 font-mono">
+          <div className="text-xs bg-[#F3EFEB] px-3 py-1 rounded-xl shadow-sm border border-white/60 font-sans">
             <span className="text-[#A39B8F] mr-2">{hoverItem.date}</span>
             <span className="text-[#849CA9] font-bold mr-2">
               Thu: {formatMoney(hoverItem.completedRevenue)}
@@ -159,7 +159,7 @@ function NativeTrendChart({ dailySeries }) {
                   textAnchor="end"
                   fontSize="9"
                   fill="#A39B8F"
-                  fontFamily="monospace"
+                  fontFamily="var(--font-sans)"
                 >
                   {(val / 1000).toFixed(0)}k
                 </text>
@@ -201,7 +201,7 @@ function NativeTrendChart({ dailySeries }) {
                 textAnchor="middle"
                 fontSize="9"
                 fill="#A39B8F"
-                fontFamily="monospace"
+                fontFamily="var(--font-sans)"
               >
                 {formatDateDisplay(d.date)}
               </text>
@@ -307,7 +307,7 @@ export default function AdminDashboard() {
           <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
             Báo cáo quản trị
           </span>
-          <h1 className="text-3xl font-serif text-[#332E29] mt-0.5">
+          <h1 className="text-3xl font-sans text-[#332E29] mt-0.5">
             Tổng quan Dashboard
           </h1>
           <p className="text-sm text-[#7A7369] mt-1">
@@ -395,7 +395,7 @@ export default function AdminDashboard() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Doanh thu đơn hoàn tất
           </span>
-          <div className="text-2xl font-serif font-bold text-[#D48A7A] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#D48A7A] mt-2 font-sans">
             {state.loading ? "—" : formatMoney(data?.completedRevenue)}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -408,7 +408,7 @@ export default function AdminDashboard() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Tổng chi phí
           </span>
-          <div className="text-2xl font-serif font-bold text-[#332E29] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
             {state.loading ? "—" : formatMoney(data?.expenseTotal)}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -430,7 +430,7 @@ export default function AdminDashboard() {
             </span>
           </div>
           <div
-            className={`text-2xl font-serif font-bold mt-2 font-mono ${
+            className={`text-2xl font-sans font-bold mt-2 font-sans ${
               state.loading
                 ? "text-[#332E29]"
                 : isNetPositive
@@ -452,7 +452,7 @@ export default function AdminDashboard() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Tổng đơn hàng
           </span>
-          <div className="text-2xl font-serif font-bold text-[#332E29] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
             {state.loading ? "—" : totalOrders}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -465,7 +465,7 @@ export default function AdminDashboard() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Khách hàng mới
           </span>
-          <div className="text-2xl font-serif font-bold text-[#332E29] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
             {state.loading ? "—" : data?.newCustomers ?? 0}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -483,11 +483,11 @@ export default function AdminDashboard() {
               <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
                 Xu hướng tài chính
               </span>
-              <h3 className="text-lg font-serif text-[#332E29] mt-0.5">
+              <h3 className="text-lg font-sans text-[#332E29] mt-0.5">
                 Doanh thu hoàn tất & Chi phí theo ngày
               </h3>
             </div>
-            <span className="text-xs text-[#A39B8F] font-mono">
+            <span className="text-xs text-[#A39B8F] font-sans">
               {data?.from} ~ {data?.to}
             </span>
           </div>
@@ -507,7 +507,7 @@ export default function AdminDashboard() {
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
               Phân bổ đơn hàng
             </span>
-            <h3 className="text-lg font-serif text-[#332E29] mt-0.5 mb-5">
+            <h3 className="text-lg font-sans text-[#332E29] mt-0.5 mb-5">
               Trạng thái đơn hàng
             </h3>
 
@@ -522,7 +522,7 @@ export default function AdminDashboard() {
                       <span className="font-medium text-[#332E29]">
                         {cfg.label}
                       </span>
-                      <span className="font-mono text-[#7A7369]">
+                      <span className="font-sans text-[#7A7369]">
                         {count} đơn ({pct}%)
                       </span>
                     </div>
@@ -540,7 +540,7 @@ export default function AdminDashboard() {
 
           <div className="pt-4 mt-6 border-t border-[#DED9D0]/60 text-xs text-[#7A7369] flex justify-between">
             <span>Tổng cộng:</span>
-            <span className="font-bold text-[#332E29] font-mono">
+            <span className="font-bold text-[#332E29] font-sans">
               {totalOrders} đơn hàng
             </span>
           </div>
@@ -554,7 +554,7 @@ export default function AdminDashboard() {
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
               Top sản phẩm
             </span>
-            <h3 className="text-lg font-serif text-[#332E29] mt-0.5">
+            <h3 className="text-lg font-sans text-[#332E29] mt-0.5">
               Sản phẩm bán chạy nhất (Đơn hoàn tất)
             </h3>
           </div>
@@ -564,7 +564,7 @@ export default function AdminDashboard() {
         </div>
 
         {!data?.topProducts || data.topProducts.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#7A7369] font-serif italic">
+          <div className="py-8 text-center text-xs text-[#7A7369] font-sans italic">
             Chưa có đơn hàng hoàn tất nào trong khoảng thời gian này.
           </div>
         ) : (
@@ -581,16 +581,16 @@ export default function AdminDashboard() {
               <tbody className="divide-y divide-[#DED9D0]/40">
                 {data.topProducts.map((p, idx) => (
                   <tr key={p.productId || idx} className="hover:bg-white/40 transition-colors">
-                    <td className="py-3 px-4 font-mono text-xs text-[#A39B8F]">
+                    <td className="py-3 px-4 font-sans text-xs text-[#A39B8F]">
                       0{idx + 1}
                     </td>
                     <td className="py-3 px-4 font-medium text-[#332E29]">
                       {p.productName}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono font-bold text-[#849CA9]">
+                    <td className="py-3 px-4 text-center font-sans font-bold text-[#849CA9]">
                       {p.quantitySold}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-[#D48A7A]">
+                    <td className="py-3 px-4 text-right font-sans font-bold text-[#D48A7A]">
                       {formatMoney(p.revenueContribution)}
                     </td>
                   </tr>

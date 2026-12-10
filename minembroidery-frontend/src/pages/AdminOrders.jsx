@@ -129,7 +129,7 @@ function OrderDetailModal({
         <div className="admin-workspace-header border-b border-[#DED9D0]/70 flex items-center justify-between gap-3 bg-[#EBE7E0]">
           <div className="admin-order-heading">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 id="order-detail-title" className="text-xl font-serif font-bold text-[#332E29]">
+              <h2 id="order-detail-title" className="text-xl font-sans font-bold text-[#332E29]">
                 Chi tiết đơn hàng #{order?.id || "..."}
               </h2>
               {cfg && <StatusBadge status={order.status} />}
@@ -235,7 +235,7 @@ function OrderDetailModal({
                     {order.trackingCode ? (
                       <>
                         <p className="text-[#332E29]">Nhà vận chuyển: <strong>{order.shippingProvider || "GHTK"}</strong></p>
-                        <p className="text-[#332E29]">Mã vận đơn: <strong className="font-mono">{order.trackingCode}</strong></p>
+                        <p className="text-[#332E29]">Mã vận đơn: <strong className="font-sans">{order.trackingCode}</strong></p>
                         <ShippingBadge status={order.shippingStatus} />
                         {order.shippingStatusDescription && (
                           <p className="text-[#7A7369]">{order.shippingStatusDescription}</p>
@@ -297,14 +297,14 @@ function OrderDetailModal({
                           onError={(e) => { e.target.src = "https://placehold.co/80x80?text=MIN"; }}
                         />
                         <div className="min-w-0">
-                          <p className="font-serif text-sm font-semibold text-[#332E29] line-clamp-2">{item.productName}</p>
-                          <p className="text-[11px] text-[#A39B8F] font-mono">
+                          <p className="font-sans text-sm font-semibold text-[#332E29] line-clamp-2">{item.productName}</p>
+                          <p className="text-[11px] text-[#A39B8F] font-sans">
                             {item.quantity} × {formatMoney(item.price)}
                           </p>
                           {item.note && <p className="text-[10px] text-[#B8AEA4] italic">Ghi chú: {item.note}</p>}
                         </div>
                       </div>
-                      <span className="font-mono text-sm font-bold text-[#332E29]">
+                      <span className="font-sans text-sm font-bold text-[#332E29]">
                         {formatMoney(item.subtotal)}
                       </span>
                     </div>
@@ -318,11 +318,11 @@ function OrderDetailModal({
               <div className="p-4 rounded-2xl bg-[#ECE8E1] text-xs space-y-1.5 shadow-inner">
                 <div className="flex justify-between text-[#7A7369]">
                   <span>Phí vận chuyển:</span>
-                  <span className="font-mono">{formatMoney(order.shippingFee)}</span>
+                  <span className="font-sans">{formatMoney(order.shippingFee)}</span>
                 </div>
                 <div className="flex justify-between items-end border-t border-[#DED9D0] pt-2">
                   <span className="font-bold text-sm text-[#332E29]">Tổng thanh toán:</span>
-                  <span className="font-mono font-bold text-base text-[#849CA9]">{formatMoney(order.totalAmount)}</span>
+                  <span className="font-sans font-bold text-base text-[#849CA9]">{formatMoney(order.totalAmount)}</span>
                 </div>
               </div>
 
@@ -601,7 +601,7 @@ export default function AdminOrders() {
         <div>
           <div className="flex items-center gap-3">
             <ClipboardIcon size={24} className="text-[#849CA9]" />
-            <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
+            <h1 className="text-xl sm:text-2xl font-sans font-bold text-[#332E29]">
               Quản lý đơn hàng
             </h1>
           </div>
@@ -610,7 +610,7 @@ export default function AdminOrders() {
           </p>
         </div>
         <div className="px-3.5 py-1.5 rounded-2xl bg-[#F3EFEB] border border-white/60 shadow-sm text-xs font-semibold text-[#849CA9]">
-          Tổng cộng: <span className="font-mono text-[#332E29] font-bold">{totalElements}</span> đơn
+          Tổng cộng: <span className="font-sans text-[#332E29] font-bold">{totalElements}</span> đơn
         </div>
       </div>
 
@@ -640,6 +640,7 @@ export default function AdminOrders() {
               <button
                 key={opt.value}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => sessionRef.current?.setStatusFilter(opt.value)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isActive
@@ -696,7 +697,7 @@ export default function AdminOrders() {
               {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#DED9D0]/70 bg-white/70 shadow-sm">
                 <table className="w-full min-w-[1020px] text-left text-xs text-[#332E29]">
-                  <thead className="bg-[#EBE7E0] text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider border-b border-[#DED9D0]/70">
+                  <thead className="admin-table-heading bg-[#EBE7E0] text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider border-b border-[#DED9D0]/70">
                     <tr>
                       <th className="p-3.5">Mã đơn</th>
                       <th className="p-3.5">Ngày đặt</th>
@@ -726,15 +727,15 @@ export default function AdminOrders() {
                         }}
                         className="cursor-pointer hover:bg-[#F3EFEB] focus-visible:bg-[#F3EFEB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#849CA9] transition-colors"
                       >
-                        <td className="p-3.5 font-bold font-serif text-[#332E29]">#{order.id}</td>
+                        <td className="admin-order-id p-3.5 font-bold font-sans text-[#332E29]">#{order.id}</td>
                         <td className="p-3.5 text-[#A39B8F]">{formatDate(order.createdAt)}</td>
-                        <td className="p-3.5 font-medium">{order.customerName}</td>
-                        <td className="p-3.5 font-mono text-[#7A7369]">{order.customerPhone}</td>
+                        <td className="p-3.5 font-medium"><span className="admin-order-customer" title={order.customerName}>{order.customerName}</span></td>
+                        <td className="p-3.5 font-sans text-[#7A7369]">{order.customerPhone}</td>
                         <td className="p-3.5">{order.paymentMethod === "VIETQR" ? "VietQR" : "COD"}</td>
                         <td className="p-3.5"><PaymentBadge status={order.paymentStatus} /></td>
                         <td className="p-3.5">{order.isExpressShipping ? "Hỏa tốc" : "Tiêu chuẩn"}</td>
                         <td className="p-3.5"><StatusBadge status={order.status} /></td>
-                        <td className="p-3.5 text-right font-mono font-bold text-[#849CA9]">
+                        <td className="p-3.5 text-right font-sans font-bold text-[#849CA9]">
                           {formatMoney(order.totalAmount)}
                         </td>
                       </tr>
@@ -762,7 +763,7 @@ export default function AdminOrders() {
                     className="cursor-pointer p-4 rounded-2xl bg-white/80 border border-[#DED9D0]/70 shadow-sm space-y-2.5 text-xs hover:border-[#849CA9]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849CA9]"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-serif font-bold text-[#332E29]">#{order.id}</span>
+                      <span className="admin-order-id font-sans font-bold text-[#332E29]">#{order.id}</span>
                       <div className="flex flex-col items-end gap-1">
                         <StatusBadge status={order.status} />
                         <PaymentBadge status={order.paymentStatus} />
@@ -775,9 +776,9 @@ export default function AdminOrders() {
                     <div className="flex justify-between items-baseline border-t border-[#DED9D0]/50 pt-2">
                       <div>
                         <p className="font-semibold text-[#332E29]">{order.customerName}</p>
-                        <p className="text-[#7A7369] font-mono text-[11px]">{order.customerPhone}</p>
+                        <p className="text-[#7A7369] font-sans text-[11px]">{order.customerPhone}</p>
                       </div>
-                      <span className="font-mono font-bold text-sm text-[#849CA9]">
+                      <span className="font-sans font-bold text-sm text-[#849CA9]">
                         {formatMoney(order.totalAmount)}
                       </span>
                     </div>

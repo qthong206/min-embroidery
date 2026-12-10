@@ -33,7 +33,7 @@ export function AdminRecommendationsView({ loading, data, error, days, onDaysCha
   return <section className="space-y-5" aria-label="Theo dõi hệ thống gợi ý">
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div>
-        <h2 className="font-serif text-2xl">Hoạt động hệ thống gợi ý</h2>
+        <h2 className="font-sans text-2xl">Hoạt động hệ thống gợi ý</h2>
         <p className="text-sm text-[#7A7369] mt-1">Hành vi mua sắm và tình trạng vector sản phẩm.</p>
       </div>
       <label className="text-sm">Khoảng thời gian
@@ -64,13 +64,13 @@ export function AdminRecommendationsView({ loading, data, error, days, onDaysCha
           ["Chưa có vector", data.embeddings.missing],
         ].map(([label, value]) => <div key={label} className={panel}>
           <p className="text-sm text-[#7A7369]">{label}</p>
-          <p className="font-serif text-2xl mt-2">{number(value)}</p>
+          <p className="font-sans text-2xl mt-2">{number(value)}</p>
         </div>)}
       </div>
       <p className="text-xs text-[#7A7369]">VIEW và PURCHASE là số bản ghi hành vi, không phải số lần hiển thị gợi ý, số đơn hay số lượng sản phẩm đã bán. Người dùng được đếm theo tài khoản có bất kỳ hành vi được ghi nhận; không tính phiên khách chưa có tài khoản. Vector chỉ thống kê sản phẩm đang hoạt động, kể cả hết hàng.</p>
       <p className="text-xs text-[#7A7369]">Đơn hoàn tất được đếm từ các đơn có trạng thái COMPLETED. Số trong kỳ sử dụng thời điểm hoàn tất; số toàn thời gian gồm cả đơn hoàn tất cũ chưa có thời điểm này.</p>
       <div className={panel}>
-        <h3 className="font-serif text-xl mb-3">Sản phẩm được xem nhiều trong {days} ngày</h3>
+        <h3 className="font-sans text-xl mb-3">Sản phẩm được xem nhiều trong {days} ngày</h3>
         {data.topViewedProducts.length ? <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead><tr className="border-b border-[#D5C9B9]"><th className="py-3 pr-3">Mã</th><th className="py-3 pr-3">Sản phẩm</th><th className="py-3 text-right">Lượt xem</th></tr></thead>
@@ -81,7 +81,7 @@ export function AdminRecommendationsView({ loading, data, error, days, onDaysCha
         </div> : <p className="text-sm text-[#7A7369]">Chưa có lượt xem trong khoảng thời gian này.</p>}
       </div>
       <div className={panel}>
-        <h3 className="font-serif text-xl mb-3">Cấu hình đang dùng</h3>
+        <h3 className="font-sans text-xl mb-3">Cấu hình đang dùng</h3>
         <dl className="grid sm:grid-cols-2 gap-4 text-sm">
           {[
             ["Nhà cung cấp embedding", data.config.provider], ["Mô hình embedding", data.config.model],

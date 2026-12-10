@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { adminCategoryApi } from "../../services/adminCategoryApi.js";
 import { apiError } from "../../services/apiError.js";
 import { createAdminCategoriesSession } from "../../services/createAdminCategoriesSession.js";
-import { AlertCircleIcon, CheckIcon, CloseIcon, EditIcon, SparklesIcon, TagIcon, TrashIcon } from "../../components/CustomerIcon.jsx";
+import { AlertCircleIcon, CheckIcon, CloseIcon, EditIcon, SparklesIcon, TagIcon, TrashIcon, SearchIcon } from "../../components/CustomerIcon.jsx";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
 import AutoGrowTextarea from "../../components/AutoGrowTextarea.jsx";
 
@@ -124,13 +124,13 @@ export default function AdminCategories() {
   } = state;
 
   return (
-    <div className="flex flex-col gap-6 animate-fadeIn">
+    <div className="admin-list-page admin-categories-list flex flex-col gap-6 animate-fadeIn">
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b border-[#DED9D0]/70 pb-5 gap-4">
         <div>
           <div className="flex items-center gap-3">
             <TagIcon size={24} className="text-[#849CA9]" />
-            <h1 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
+            <h1 className="text-xl sm:text-2xl font-sans font-bold text-[#332E29]">
               Danh mục
             </h1>
           </div>
@@ -139,6 +139,8 @@ export default function AdminCategories() {
           </p>
         </div>
 
+        <div className="admin-list-header-actions flex flex-wrap items-center gap-3">
+          <div className="admin-total-badge">Tổng số: <strong>{state.categories.length}</strong> danh mục</div>
         <button
           type="button"
           onClick={handleOpenAdd}
@@ -146,6 +148,7 @@ export default function AdminCategories() {
         >
           <span className="text-sm">+</span> Thêm danh mục mới
         </button>
+        </div>
       </div>
 
       {/* ── FEEDBACK ALERTS ── */}
@@ -157,7 +160,7 @@ export default function AdminCategories() {
           </div>
           <button
             type="button"
-            onClick={() => sessionRef.current?.clearFeedback()}
+            aria-label="Đóng thông báo" onClick={() => sessionRef.current?.clearFeedback()}
             className="text-emerald-600 hover:text-emerald-900 font-bold px-2 py-0.5"
           >
             <CloseIcon size={16} />
@@ -173,7 +176,7 @@ export default function AdminCategories() {
           </div>
           <button
             type="button"
-            onClick={() => sessionRef.current?.clearFeedback()}
+            aria-label="Đóng thông báo" onClick={() => sessionRef.current?.clearFeedback()}
             className="text-rose-600 hover:text-rose-900 font-bold px-2 py-0.5"
           >
             <CloseIcon size={16} />
@@ -182,33 +185,16 @@ export default function AdminCategories() {
       )}
 
       {/* ── SEARCH & FILTER ── */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="w-full sm:w-80 relative">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm kiếm danh mục..."
-            className="w-full bg-[#E9E4DB] rounded-xl px-4 py-2 text-xs text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]"
-          />
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#7A7369] hover:text-[#332E29]"
-            >
-              <CloseIcon size={16} />
-            </button>
-          )}
-        </div>
-        <div className="text-xs text-[#7A7369] self-end sm:self-auto">
-          Tổng số: <strong className="text-[#332E29]">{state.categories.length}</strong> danh mục
-        </div>
+      <div className="admin-reference-search">
+        <SearchIcon size={17} aria-hidden="true" />
+        <input type="text" aria-label="Tìm kiếm danh mục" placeholder="Tìm kiếm danh mục..."
+          value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+        {searchTerm && <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setSearchTerm("")}><CloseIcon size={16} /></button>}
       </div>
 
       {/* ── CATEGORY TABLE / LIST ── */}
       {loading ? (
-        <div className="text-center text-[#A39B8F] py-20 italic font-serif">
+        <div className="text-center text-[#A39B8F] py-20 italic font-sans">
           Đang tải danh sách danh mục...
         </div>
       ) : error ? (
@@ -224,11 +210,11 @@ export default function AdminCategories() {
         </div>
       ) : (
         <div className="bg-[#EBE7E0] rounded-[2rem] shadow-[6px_6px_15px_rgba(135,125,110,0.15)] overflow-x-auto border border-white/40">
-          <div className="min-w-[640px] grid grid-cols-[3fr_2fr_1fr_auto] bg-[#849CA9] text-white text-xs font-bold uppercase tracking-wider px-6 py-3.5">
-            <div>Tên phân loại</div>
+          <div className="admin-table-heading admin-category-table-header min-w-[640px] grid bg-[#849CA9] text-white text-xs font-bold uppercase tracking-wider px-6 py-3.5">
+            <div>Tên danh mục</div>
             <div>Mô tả</div>
             <div>Khối lượng (g)</div>
-            <div className="text-right pr-2">Thao tác</div>
+            <div className="text-right">Thao tác</div>
           </div>
           <div className="min-w-[640px] divide-y divide-[#DED9D0]/60">
             {filteredCategories.length === 0 ? (
@@ -241,20 +227,20 @@ export default function AdminCategories() {
               filteredCategories.map((c) => (
                 <div
                   key={c.id}
-                  className="grid grid-cols-[3fr_2fr_1fr_auto] gap-4 items-center px-6 py-3.5 text-sm font-semibold text-[#332E29] transition-colors hover:bg-[#E4DFD6]/60"
+                  className="admin-category-row grid gap-4 items-center px-6 py-3.5 text-sm font-semibold text-[#332E29] transition-colors hover:bg-[#E4DFD6]/60"
                 >
-                  <div className="font-serif tracking-wide flex items-center gap-1.5 truncate pr-2">
-                    <span className="truncate">{c.name}</span>
+                  <div className="admin-category-name font-sans flex items-center gap-1.5 min-w-0 pr-2">
+                    <span className="truncate" title={c.name}>{c.name}</span>
                     {c.isNew && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 flex-shrink-0">
                         Mới
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-[#A39B8F] truncate pr-4">
+                  <div title={c.description || "—"} className="admin-category-description text-xs text-[#A39B8F] truncate pr-4">
                     {c.description || "—"}
                   </div>
-                  <div className="text-xs text-[#7A7369] font-mono">
+                  <div className="admin-category-weight text-xs text-[#7A7369] font-sans">
                     {c.trongLuongMacDinh != null ? `${c.trongLuongMacDinh}g` : "500g"}
                   </div>
                   <div className="flex gap-2 justify-end">
@@ -290,7 +276,7 @@ export default function AdminCategories() {
           panelClassName="max-w-lg max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
         >
             <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#DED9D0]/60 pb-3">
-              <h3 id="category-form-title" className="flex items-center gap-2 text-xl font-serif font-bold text-[#332E29]">
+              <h3 id="category-form-title" className="flex items-center gap-2 text-xl font-sans font-bold text-[#332E29]">
                 {isEdit ? <EditIcon size={20} className="text-[#849CA9]" /> : <SparklesIcon size={20} className="text-[#849CA9]" />}
                 <span>{isEdit ? "Cập nhật danh mục" : "Tạo danh mục phân loại mới"}</span>
               </h3>
@@ -400,7 +386,7 @@ export default function AdminCategories() {
           panelClassName="max-w-md p-6 sm:p-8"
         >
             <div className="mb-3 flex items-start justify-between gap-3">
-              <h3 id="category-delete-title" className="flex items-center gap-2 text-lg font-serif font-bold text-[#332E29]">
+              <h3 id="category-delete-title" className="flex items-center gap-2 text-lg font-sans font-bold text-[#332E29]">
                 <TrashIcon size={20} className="text-[#D48A7A]" />
                 <span>Xác nhận xóa danh mục</span>
               </h3>

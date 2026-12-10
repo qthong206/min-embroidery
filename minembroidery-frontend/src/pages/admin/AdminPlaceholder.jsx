@@ -12,7 +12,7 @@ export default function AdminPlaceholder({ title, description, icon = "sizes" })
           <FeatureIcon size={30} />
         </div>
 
-        <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#332E29]">
+        <h2 className="text-xl sm:text-2xl font-sans font-bold text-[#332E29]">
           {title}
         </h2>
 

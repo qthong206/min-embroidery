@@ -92,7 +92,7 @@ function CustomerDetailModal({
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
               Hồ sơ khách hàng
             </span>
-            <h3 id="customer-detail-title" className="text-xl font-serif text-[#332E29]">
+            <h3 id="customer-detail-title" className="text-xl font-sans text-[#332E29]">
               {customer ? customer.fullName || "Khách hàng" : "Đang tải..."}
             </h3>
           </div>
@@ -124,8 +124,8 @@ function CustomerDetailModal({
                     </p>
                     <StatusBadge status={customer.status} />
                   </div>
-                  <p className="text-xs text-[#7A7369] font-mono mt-0.5">{customer.email || "—"}</p>
-                  <p className="text-xs text-[#7A7369] font-mono">{customer.phone || "—"}</p>
+                  <p className="text-xs text-[#7A7369] font-sans mt-0.5">{customer.email || "—"}</p>
+                  <p className="text-xs text-[#7A7369] font-sans">{customer.phone || "—"}</p>
                 </div>
               </div>
 
@@ -171,7 +171,7 @@ function CustomerDetailModal({
                   <span className="text-[#849CA9] uppercase tracking-wider font-semibold block mb-1">
                     Địa chỉ đã lưu
                   </span>
-                  <span className="text-[#332E29] font-mono font-bold text-sm">
+                  <span className="text-[#332E29] font-sans font-bold text-sm">
                     {addressCount}
                   </span>
                 </div>
@@ -185,19 +185,19 @@ function CustomerDetailModal({
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[#DED9D0]/40 text-center">
                   <div>
                     <span className="text-[10px] text-[#7A7369] block">Tổng đơn hàng</span>
-                    <span className="font-mono font-bold text-sm text-[#332E29]">
+                    <span className="font-sans font-bold text-sm text-[#332E29]">
                       {customer.orderCount ?? 0}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7A7369] block">Đơn hoàn tất</span>
-                    <span className="font-mono font-bold text-sm text-[#2E7D32]">
+                    <span className="font-sans font-bold text-sm text-[#2E7D32]">
                       {customer.completedOrderCount ?? 0}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7A7369] block">Chi tiêu từ đơn hoàn tất</span>
-                    <span className="font-mono font-bold text-sm text-[#849CA9]">
+                    <span className="font-sans font-bold text-sm text-[#849CA9]">
                       {formatMoney(customer.completedSpent)}
                     </span>
                   </div>
@@ -347,11 +347,11 @@ export default function AdminCustomers() {
           <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#849CA9] block mb-1">
             Quản trị khách hàng
           </span>
-          <h1 className="text-3xl sm:text-4xl font-serif text-[#332E29] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-sans text-[#332E29] tracking-tight">
             Khách hàng
           </h1>
           <p className="text-xs text-[#7A7369] mt-1">
-            Tổng khách hàng phù hợp bộ lọc: <span className="font-mono font-bold text-[#332E29]">{totalElements}</span>
+            Tổng khách hàng phù hợp bộ lọc: <span className="font-sans font-bold text-[#332E29]">{totalElements}</span>
           </p>
         </div>
 
@@ -381,7 +381,7 @@ export default function AdminCustomers() {
 
       {/* Main Content Area */}
       {loading ? (
-        <div className="h-64 flex items-center justify-center text-[#7A7369] font-serif italic">
+        <div className="h-64 flex items-center justify-center text-[#7A7369] font-sans italic">
           <div className="w-6 h-6 border-2 border-[#849CA9] border-t-transparent rounded-full animate-spin mr-3" />
           Đang tải danh sách khách hàng...
         </div>
@@ -398,7 +398,7 @@ export default function AdminCustomers() {
         </div>
       ) : customers.length === 0 ? (
         <div className="p-12 rounded-[2rem] bg-white/40 border border-dashed border-[#DED9D0] text-center text-[#7A7369] space-y-2">
-          <p className="text-base font-serif">Không tìm thấy khách hàng nào</p>
+          <p className="text-base font-sans">Không tìm thấy khách hàng nào</p>
           <p className="text-xs text-[#A39B8F]">
             Thử thay đổi từ khóa tìm kiếm hoặc bỏ chọn bộ lọc trạng thái.
           </p>
@@ -432,8 +432,8 @@ export default function AdminCustomers() {
                         </div>
                         <div className="min-w-0">
                           <p className="font-bold text-[#332E29] text-sm truncate">{c.fullName || "—"}</p>
-                          <p className="text-[#7A7369] text-[11px] font-mono truncate">{c.email || "—"}</p>
-                          <p className="text-[#A39B8F] text-[10px] font-mono truncate">{c.phone || "—"}</p>
+                          <p className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
+                          <p className="text-[#A39B8F] text-[10px] font-sans truncate">{c.phone || "—"}</p>
                         </div>
                       </div>
                     </td>
@@ -443,10 +443,10 @@ export default function AdminCustomers() {
                     <td className="py-4 px-4 text-[#7A7369]">
                       {AUTH_PROVIDER_LABEL[c.authProvider] || c.authProvider || "—"}
                     </td>
-                    <td className="py-4 px-4 text-center font-mono font-bold text-[#332E29]">
+                    <td className="py-4 px-4 text-center font-sans font-bold text-[#332E29]">
                       {c.orderCount ?? 0}
                     </td>
-                    <td className="py-4 px-4 text-right font-mono font-bold text-[#849CA9]">
+                    <td className="py-4 px-4 text-right font-sans font-bold text-[#849CA9]">
                       {formatMoney(c.completedSpent)}
                     </td>
                     <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
@@ -479,7 +479,7 @@ export default function AdminCustomers() {
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-[#332E29] text-sm truncate">{c.fullName}</p>
-                      <p className="text-[#7A7369] text-[11px] font-mono truncate">{c.email || "—"}</p>
+                      <p className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
                     </div>
                   </div>
                   <StatusBadge status={c.status} />
@@ -488,11 +488,11 @@ export default function AdminCustomers() {
                 <div className="pt-2 border-t border-[#DED9D0]/50 grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <span className="text-[10px] text-[#A39B8F] uppercase block">Đơn hàng</span>
-                    <span className="font-mono font-bold text-[#332E29]">{c.orderCount ?? 0}</span>
+                    <span className="font-sans font-bold text-[#332E29]">{c.orderCount ?? 0}</span>
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] text-[#A39B8F] uppercase block">Chi tiêu từ đơn hoàn tất</span>
-                    <span className="font-mono font-bold text-[#849CA9]">{formatMoney(c.completedSpent)}</span>
+                    <span className="font-sans font-bold text-[#849CA9]">{formatMoney(c.completedSpent)}</span>
                   </div>
                 </div>
 
@@ -516,7 +516,7 @@ export default function AdminCustomers() {
           {/* Pagination Controls */}
           <div className="flex items-center justify-between pt-4 border-t border-[#DED9D0]/50 text-xs text-[#7A7369]">
             <span>
-              Trang <strong className="text-[#332E29] font-mono">{page + 1}</strong> / <strong className="text-[#332E29] font-mono">{Math.max(totalPages, 1)}</strong>
+              Trang <strong className="text-[#332E29] font-sans">{page + 1}</strong> / <strong className="text-[#332E29] font-sans">{Math.max(totalPages, 1)}</strong>
             </span>
             <div className="flex items-center gap-2">
               <button

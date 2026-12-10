@@ -107,7 +107,7 @@ export default function AdminSizes() {
         <div>
           <div className="flex items-center gap-3">
             <RulerIcon size={24} className="text-[#849CA9]" />
-            <h1 className="text-xl font-bold font-serif text-[#332E29] sm:text-2xl">Kích thước</h1>
+            <h1 className="text-xl font-bold font-sans text-[#332E29] sm:text-2xl">Kích thước</h1>
           </div>
           <p className="mt-1 text-sm text-[#7A7369]">Quản lý kích thước được phép chọn theo từng danh mục</p>
         </div>
@@ -142,7 +142,7 @@ export default function AdminSizes() {
       </div>
 
       {editing && <AdminModal onClose={() => !saving && setEditing(null)} closeOnBackdrop={!saving} ariaLabelledby="size-form-title" panelClassName="max-w-md p-6 sm:p-8">
-        <div className="mb-5 flex items-center justify-between border-b border-[#DED9D0] pb-3"><h2 id="size-form-title" className="text-xl font-bold font-serif text-[#332E29]">{editing.id ? "Sửa kích thước" : "Thêm kích thước"}</h2><AdminModalCloseButton onClick={() => setEditing(null)} disabled={saving} /></div>
+        <div className="mb-5 flex items-center justify-between border-b border-[#DED9D0] pb-3"><h2 id="size-form-title" className="text-xl font-bold font-sans text-[#332E29]">{editing.id ? "Sửa kích thước" : "Thêm kích thước"}</h2><AdminModalCloseButton onClick={() => setEditing(null)} disabled={saving} /></div>
         <form onSubmit={save} className="space-y-4">
           <div><label className="mb-1.5 block text-xs font-bold text-[#7A7369]">Tên / kích thước *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ví dụ: 20 × 30 cm" className={inputCls} /></div>
           <div><label className="mb-1.5 block text-xs font-bold text-[#7A7369]">Danh mục *</label><select required value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className={inputCls}><option value="">Chọn danh mục</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -151,7 +151,7 @@ export default function AdminSizes() {
       </AdminModal>}
 
       {deleting && <AdminModal onClose={() => !saving && setDeleting(null)} closeOnBackdrop={!saving} ariaLabelledby="size-delete-title" panelClassName="max-w-md p-6 sm:p-8">
-        <div className="mb-4 flex items-start justify-between"><h2 id="size-delete-title" className="text-lg font-bold font-serif text-[#332E29]">Xác nhận xóa kích thước</h2><AdminModalCloseButton onClick={() => setDeleting(null)} disabled={saving} /></div>
+        <div className="mb-4 flex items-start justify-between"><h2 id="size-delete-title" className="text-lg font-bold font-sans text-[#332E29]">Xác nhận xóa kích thước</h2><AdminModalCloseButton onClick={() => setDeleting(null)} disabled={saving} /></div>
         <p className="mb-5 text-sm text-[#7A7369]">Xóa <strong className="text-[#332E29]">{deleting.name}</strong>? Hệ thống sẽ từ chối nếu kích thước đang được sản phẩm sử dụng.</p>
         <div className="flex justify-end gap-3"><button type="button" onClick={() => setDeleting(null)} className="rounded-xl px-4 py-2 text-sm text-[#7A7369]">Hủy</button><button type="button" onClick={remove} disabled={saving} className="rounded-xl bg-[#D48A7A] px-5 py-2 text-sm font-bold text-white disabled:opacity-60">{saving ? "Đang xóa..." : "Xóa"}</button></div>
       </AdminModal>}

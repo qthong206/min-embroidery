@@ -20,7 +20,7 @@ const STATUS_COLORS = {
 function MetricList({ title, rows, unit, productLinks = false }) {
   return (
     <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-5 min-w-0">
-      <h2 className="font-serif text-xl text-[#332E29] mb-4">{title}</h2>
+      <h2 className="font-sans text-xl text-[#332E29] mb-4">{title}</h2>
       {rows?.length ? (
         <ol className="space-y-3">
           {rows.map((row) => (
@@ -180,13 +180,13 @@ export function AdminAiMonitoringView({
     <div className="space-y-7 min-w-0 text-[#332E29]">
       <header>
         <p className="text-xs uppercase font-semibold tracking-[0.18em] text-[#849CA9]">Theo dõi hoạt động</p>
-        <h1 className="font-serif text-3xl sm:text-4xl mt-2">AI &amp; Trợ lý</h1>
+        <h1 className="font-sans text-3xl sm:text-4xl mt-2">AI &amp; Trợ lý</h1>
         <p className="mt-2 text-[15px] text-[#7A7369]">Số liệu từ hội thoại, sản phẩm đã gợi ý và lượt xem được ghi nhận.</p>
       </header>
 
       <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-5">
         <div>
-          <h2 className="font-serif text-xl text-[#332E29]">Chatbot</h2>
+          <h2 className="font-sans text-xl text-[#332E29]">Chatbot</h2>
           <p className="mt-1 text-sm text-[#7A7369]">Trạng thái hiện tại: {chatbotEnabled === null ? "Đang tải..." : chatbotEnabled ? "Đang bật" : "Đang tắt"}</p>
           {settingsError && <p role="alert" className="mt-1 text-sm text-[#A45F52]">{settingsError}</p>}
         </div>
@@ -219,7 +219,7 @@ export function AdminAiMonitoringView({
           ].map(([label, value]) => (
             <div key={label} className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5">
               <p className="text-sm text-[#7A7369]">{label}</p>
-              <p className="font-serif text-2xl sm:text-3xl mt-2">{number(value)}</p>
+              <p className="font-sans text-2xl sm:text-3xl mt-2">{number(value)}</p>
             </div>
           ))}
         </div>
@@ -234,7 +234,7 @@ export function AdminAiMonitoringView({
 
         {/* Two-column conversation area */}
         <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5 min-w-0">
-          <h2 className="font-serif text-2xl mb-4">Hội thoại</h2>
+          <h2 className="font-sans text-2xl mb-4">Hội thoại</h2>
           <div className="flex flex-col lg:flex-row gap-4" style={{ minHeight: "70vh" }}>
 
             {/* Left column — conversation list */}
@@ -298,7 +298,7 @@ export function AdminAiMonitoringView({
                 {/* Detail header */}
                 <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D5C9B9]/60">
                   <div className="min-w-0">
-                    <h3 className="font-serif text-xl text-[#332E29] truncate">
+                    <h3 className="font-sans text-xl text-[#332E29] truncate">
                       {detail?.userName || "Hội thoại"} {detail?.guest && <span className="text-xs font-sans text-[#7A7369]">(khách)</span>}
                     </h3>
                     {detail && <p className="text-xs text-[#7A7369] mt-0.5">{dateTime(detail.startedAt)}</p>}

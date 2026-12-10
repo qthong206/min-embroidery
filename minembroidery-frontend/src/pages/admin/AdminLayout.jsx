@@ -47,7 +47,7 @@ export default function AdminLayout() {
   }, []);
 
   return (
-    <div className="h-dvh overflow-hidden bg-[#EBE7E0] text-[#332E29] font-sans antialiased flex flex-col p-3 sm:p-5 gap-4">
+    <div className="admin-typography h-dvh overflow-hidden bg-[#EBE7E0] text-[#332E29] font-sans antialiased flex flex-col p-3 sm:p-5 gap-4">
       {/* ── TOP BAR ON MOBILE / TABLET ── */}
       <header className="lg:hidden shrink-0 flex items-center justify-between px-5 py-3.5 rounded-3xl bg-gradient-to-br from-[#E2DACF] via-[#F3EFEB] to-[#D5C9B9] shadow-[8px_10px_25px_rgba(135,125,110,0.18)]">
         <div className="flex items-center gap-2.5">
@@ -57,7 +57,7 @@ export default function AdminLayout() {
             <span className="w-1.5 h-1.5 rounded-full bg-[#DED9D0]" />
           </div>
           <div>
-            <h1 className="font-serif text-sm font-bold tracking-widest text-[#332E29] uppercase">
+            <h1 className="font-sans text-sm font-bold tracking-widest text-[#332E29] uppercase">
               Min Embroidery
             </h1>
             <p className="text-xs text-[#849CA9] font-semibold tracking-wider uppercase">
@@ -105,7 +105,7 @@ export default function AdminLayout() {
               <span className="w-1.5 h-1.5 rounded-full bg-[#A39B8F]" />
               <span className="w-1.5 h-1.5 rounded-full bg-[#DED9D0]" />
             </div>
-            <h2 className="font-serif text-sm tracking-[0.15em] text-[#332E29] font-bold uppercase">
+            <h2 className="admin-sidebar-brand font-serif text-sm tracking-[0.15em] text-[#332E29] font-bold uppercase">
               Min Embroidery
             </h2>
             <p className="text-xs tracking-[0.2em] uppercase text-[#849CA9] font-bold mt-0.5">

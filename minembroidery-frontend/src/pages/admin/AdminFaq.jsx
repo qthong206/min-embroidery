@@ -66,7 +66,7 @@ export default function AdminFaq() {
 
   return <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <div><h2 className="font-serif text-2xl">FAQ</h2><p className="mt-1 text-sm text-[#7A7369]">Thông tin cửa hàng cho trợ lý tham khảo.</p></div>
+      <div><h2 className="font-sans text-2xl">FAQ</h2><p className="mt-1 text-sm text-[#7A7369]">Thông tin cửa hàng cho trợ lý tham khảo.</p></div>
       <button type="button" onClick={() => openForm(null)} className={buttonClass}>Thêm FAQ</button>
     </div>
     {error && !editing && !deleting && <p role="alert" className="mb-3 text-sm text-[#A45F52]">{error} <button type="button" onClick={() => setRevision((value) => value + 1)} className="underline">Thử lại</button></p>}
@@ -85,7 +85,7 @@ export default function AdminFaq() {
     {data?.totalPages > 1 && <div className="flex items-center justify-between gap-3 mt-4 text-sm"><button type="button" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} className="text-[#607F91] disabled:opacity-40">← Trước</button><span className="text-[#7A7369]">Trang {page + 1} / {data.totalPages}</span><button type="button" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage(page + 1)} className="text-[#607F91] disabled:opacity-40">Sau →</button></div>}
 
     {editing && <AdminModal onClose={() => !saving && setEditing(null)} closeOnBackdrop={!saving} ariaLabelledby="faq-form-title" panelClassName="admin-scroll max-w-xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8">
-      <div className="flex items-center justify-between mb-5"><h2 id="faq-form-title" className="font-serif text-xl">{editing.id ? "Sửa FAQ" : "Thêm FAQ"}</h2><AdminModalCloseButton disabled={saving} onClick={() => setEditing(null)} /></div>
+      <div className="flex items-center justify-between mb-5"><h2 id="faq-form-title" className="font-sans text-xl">{editing.id ? "Sửa FAQ" : "Thêm FAQ"}</h2><AdminModalCloseButton disabled={saving} onClick={() => setEditing(null)} /></div>
       <form onSubmit={save} className="space-y-4">
         <label className="block text-sm text-[#7A7369]">Câu hỏi *<textarea required maxLength={500} rows={3} value={form.question} onChange={(event) => setForm({ ...form, question: event.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className="block text-sm text-[#7A7369]">Câu trả lời *<textarea required rows={5} value={form.answer} onChange={(event) => setForm({ ...form, answer: event.target.value })} className={`${inputClass} mt-1`} /></label>
@@ -95,7 +95,7 @@ export default function AdminFaq() {
       </form>
     </AdminModal>}
     {deleting && <AdminModal onClose={() => !saving && setDeleting(null)} closeOnBackdrop={!saving} ariaLabelledby="faq-delete-title" panelClassName="max-w-md p-6 sm:p-8">
-      <div className="flex items-center justify-between mb-4"><h2 id="faq-delete-title" className="font-serif text-xl">Xác nhận xóa FAQ</h2><AdminModalCloseButton disabled={saving} onClick={() => setDeleting(null)} /></div>
+      <div className="flex items-center justify-between mb-4"><h2 id="faq-delete-title" className="font-sans text-xl">Xác nhận xóa FAQ</h2><AdminModalCloseButton disabled={saving} onClick={() => setDeleting(null)} /></div>
       <p className="text-sm text-[#7A7369] break-words">Xóa câu hỏi “{deleting.question}”?</p>
       {error && <p role="alert" className="mt-3 text-sm text-[#A45F52]">{error}</p>}
       <div className="flex justify-end gap-3 mt-5"><button type="button" disabled={saving} onClick={() => setDeleting(null)} className="px-4 py-2 text-sm text-[#7A7369]">Hủy</button><button type="button" disabled={saving} onClick={remove} className="rounded-xl bg-[#D48A7A] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Đang xóa..." : "Xóa"}</button></div>

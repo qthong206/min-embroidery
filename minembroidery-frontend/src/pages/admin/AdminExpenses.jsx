@@ -86,7 +86,7 @@ function ExpenseFormModal({
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
               {isEdit ? "Cập nhật" : "Tạo mới"}
             </span>
-            <h3 id="expense-form-title" className="text-2xl font-serif text-[#332E29]">
+            <h3 id="expense-form-title" className="text-2xl font-sans text-[#332E29]">
               {isEdit ? "Sửa khoản chi" : "Thêm khoản chi mới"}
             </h3>
           </div>
@@ -202,7 +202,7 @@ function DeleteConfirmModal({
             <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-red-500">
               Cảnh báo
             </span>
-            <h3 id="expense-delete-title" className="text-xl font-serif text-[#332E29]">
+            <h3 id="expense-delete-title" className="text-xl font-sans text-[#332E29]">
               Xác nhận xóa khoản chi
             </h3>
           </div>
@@ -218,7 +218,7 @@ function DeleteConfirmModal({
         <p className="text-sm text-[#7A7369] mb-6 leading-relaxed">
           Bạn có chắc chắn muốn xóa khoản chi{" "}
           <strong className="text-[#332E29]">{expense.name}</strong> trị giá{" "}
-          <strong className="text-[#D48A7A] font-mono">
+          <strong className="text-[#D48A7A] font-sans">
             {formatMoney(expense.amount)}
           </strong>{" "}
           (ngày {formatDateDisplay(expense.date)}) không? Hành động này không thể hoàn tác.
@@ -355,7 +355,7 @@ export default function AdminExpenses() {
           <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
             Quản trị tài chính
           </span>
-          <h1 className="text-3xl font-serif text-[#332E29] mt-0.5">Chi phí</h1>
+          <h1 className="text-3xl font-sans text-[#332E29] mt-0.5">Chi phí</h1>
           <p className="text-sm text-[#7A7369] mt-1">
             Theo dõi chi tiêu nguyên vật liệu, vận hành và dòng tiền xưởng thêu.
           </p>
@@ -379,7 +379,7 @@ export default function AdminExpenses() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Tổng chi phí (theo bộ lọc)
           </span>
-          <div className="text-2xl font-serif font-bold text-[#D48A7A] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#D48A7A] mt-2 font-sans">
             {formatMoney(state.filteredTotalAmount)}
           </div>
           <span className="text-[11px] text-[#7A7369] mt-1 block">
@@ -391,7 +391,7 @@ export default function AdminExpenses() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Số khoản chi
           </span>
-          <div className="text-2xl font-serif font-bold text-[#332E29] mt-2 font-mono">
+          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
             {state.totalElements}
           </div>
           <span className="text-[11px] text-[#7A7369] mt-1 block">
@@ -492,14 +492,14 @@ export default function AdminExpenses() {
       {state.loading ? (
         <div className="text-center py-20 bg-white/40 rounded-3xl">
           <div className="inline-block w-8 h-8 border-4 border-[#849CA9] border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-sm font-serif italic text-[#7A7369]">
+          <p className="text-sm font-sans italic text-[#7A7369]">
             Đang tải dữ liệu chi phí...
           </p>
         </div>
       ) : state.expenses.length === 0 ? (
         <div className="text-center py-20 bg-white/40 rounded-3xl border border-dashed border-[#DED9D0]">
           <WalletIcon size={36} className="mx-auto text-[#849CA9]" />
-          <h3 className="text-lg font-serif text-[#332E29] mt-3">
+          <h3 className="text-lg font-sans text-[#332E29] mt-3">
             Không tìm thấy khoản chi nào
           </h3>
           <p className="text-sm text-[#7A7369] mt-1 max-w-sm mx-auto">
@@ -548,10 +548,10 @@ export default function AdminExpenses() {
                     <td className="py-4 px-5 font-medium text-[#332E29]">
                       {expense.name}
                     </td>
-                    <td className="py-4 px-5 font-mono font-bold text-[#D48A7A]">
+                    <td className="py-4 px-5 font-sans font-bold text-[#D48A7A]">
                       {formatMoney(expense.amount)}
                     </td>
-                    <td className="py-4 px-5 font-mono text-xs text-[#7A7369]">
+                    <td className="py-4 px-5 font-sans text-xs text-[#7A7369]">
                       {formatDateDisplay(expense.date)}
                     </td>
                     <td className="py-4 px-5 text-xs text-[#7A7369] max-w-xs truncate">
@@ -591,10 +591,10 @@ export default function AdminExpenses() {
                 className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-2xl p-4 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60 space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-serif font-bold text-[#332E29]">
+                  <h4 className="font-sans font-bold text-[#332E29]">
                     {expense.name}
                   </h4>
-                  <span className="font-mono font-bold text-[#D48A7A]">
+                  <span className="font-sans font-bold text-[#D48A7A]">
                     {formatMoney(expense.amount)}
                   </span>
                 </div>
