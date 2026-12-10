@@ -36,12 +36,11 @@ function ChevronDownIcon() {
 
 function InputField({ label, hint, children }) {
   return (
-    <div>
+    <div className="admin-product-field">
       <label className="block text-[10px] font-bold uppercase tracking-[0.15em] text-[#A39B8F] mb-1.5">
-        {label}
+        {label}{hint && <span className="admin-field-hint" title={hint} aria-label={hint} tabIndex={0}>?</span>}
       </label>
       {children}
-      {hint && <p className="text-[10px] text-[#A39B8F] mt-1 pl-1">{hint}</p>}
     </div>
   );
 }
@@ -791,22 +790,19 @@ export default function AdminProducts() {
           onClose={handleCloseModal}
           closeOnBackdrop={!saving && !uploadingImages}
           ariaLabelledby="product-form-title"
-          panelClassName="max-w-3xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8"
+          panelClassName="admin-product-dialog admin-workspace-dialog"
         >
-            <div className="flex justify-between items-center border-b border-[#DED9D0]/70 pb-4 mb-6">
+            <div className="admin-workspace-header flex justify-between items-center border-b border-[#DED9D0]/70">
               <h3 id="product-form-title" className="text-xl font-serif font-bold text-[#332E29]">
                 {isEdit ? "Hiệu chỉnh thông số tác phẩm" : "Tạo mới hồ sơ tác phẩm"}
               </h3>
               <AdminModalCloseButton onClick={handleCloseModal} disabled={saving || uploadingImages} />
             </div>
 
-            {saveError && (
-              <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-                <span className="inline-flex items-center gap-2"><AlertCircleIcon size={17} /> {saveError}</span>
-              </div>
-            )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="admin-product-form">
+              <div className="admin-product-columns admin-workspace-body">
+                <div className="admin-workspace-column admin-product-fields">
               {/* Tên + Danh mục */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
@@ -884,7 +880,7 @@ export default function AdminProducts() {
               </div>
 
               {/* Giảm giá */}
-              <div className="p-4 bg-[#EBE7E0]/70 rounded-2xl border border-white/50 space-y-3">
+              <div className="admin-product-discount p-4 bg-[#EBE7E0]/70 rounded-2xl border border-white/50 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#332E29]">
                     <input
@@ -967,8 +963,75 @@ export default function AdminProducts() {
                 </InputField>
               </div>
 
+              {/* Mô tả & Ghi chú */}
+              <InputField label="Mô tả tác phẩm">
+                <AutoGrowTextarea
+                  rows={3}
+                  minHeight={76}
+                  placeholder="Mô tả chi tiết chất liệu, hoa văn, cảm hứng thiết kế..."
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className={`${inputCls} resize-y`}
+                />
+              </InputField>
+
+              <div className="admin-product-notes grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <InputField
+                  label="Ghi chú cho khách hàng"
+                  hint="Hướng dẫn bảo quản, giặt ủi, may đo riêng..."
+                >
+                  <AutoGrowTextarea
+                    rows={2}
+                    minHeight={58}
+                    placeholder="Giặt tay nhẹ nhàng, không vắt mạnh..."
+                    value={form.customerNote}
+                    onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
+                    className={`${inputCls} resize-y`}
+                  />
+                </InputField>
+
+                <InputField
+                  label="Ghi chú nội bộ Admin"
+                  hint="Chỉ hiển thị cho người quản trị..."
+                >
+                  <AutoGrowTextarea
+                    rows={2}
+                    minHeight={58}
+                    placeholder="Phân công thợ bậc 3, nhập thêm chỉ DMC..."
+                    value={form.adminNote}
+                    onChange={(e) => setForm({ ...form, adminNote: e.target.value })}
+                    className={`${inputCls} resize-y`}
+                  />
+                </InputField>
+              </div>
+
+              {/* Flags: isNew & isActive */}
+              <div className="flex flex-wrap gap-6 pt-2">
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-[#332E29]">
+                  <input
+                    type="checkbox"
+                    checked={form.isNew}
+                    onChange={(e) => setForm({ ...form, isNew: e.target.checked })}
+                    className="w-4 h-4 rounded text-[#849CA9] focus:ring-0"
+                  />
+                  Đánh dấu tác phẩm mới (Huy hiệu NEW)
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-[#332E29]">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                    className="w-4 h-4 rounded text-[#849CA9] focus:ring-0"
+                  />
+                  Đang kinh doanh (Hiển thị storefront)
+                </label>
+              </div>
+
+                </div>
+                <div className="admin-workspace-column admin-product-assets">
               {/* Hình ảnh sản phẩm & Video */}
-              <div className="p-4 bg-[#EBE7E0]/70 rounded-2xl border border-white/50 space-y-4">
+              <div className="admin-product-media p-4 bg-[#EBE7E0]/70 rounded-2xl border border-white/50 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A39B8F]">Hình ảnh sản phẩm</p>
@@ -1003,12 +1066,12 @@ export default function AdminProducts() {
                     Chọn ảnh cho sản phẩm
                   </button>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="admin-product-image-grid">
                     {images.map((image) => (
                       <div key={image.id} className={`relative overflow-hidden rounded-2xl border bg-[#F3EFEB] p-2 ${image.isMain ? "border-[#849CA9] ring-2 ring-[#849CA9]/20" : "border-[#D5C9B9]/70"}`}>
                         <img src={image.previewUrl} alt="Ảnh sản phẩm" className="aspect-square w-full rounded-xl object-cover" />
                         {image.isMain && <span className="absolute left-3 top-3 rounded-full bg-[#849CA9] px-2 py-1 text-[9px] font-bold text-white">Ảnh chính</span>}
-                        <div className="mt-2 flex items-center justify-between gap-1">
+                        <div className="admin-product-image-actions mt-2 flex items-center justify-between gap-1">
                           <button
                             type="button"
                             onClick={() => setImages(selectMainProductImage(images, image.id))}
@@ -1035,70 +1098,16 @@ export default function AdminProducts() {
                 </InputField>
               </div>
 
-              {/* Mô tả & Ghi chú */}
-              <InputField label="Mô tả tác phẩm">
-                <AutoGrowTextarea
-                  rows={3}
-                  placeholder="Mô tả chi tiết chất liệu, hoa văn, cảm hứng thiết kế..."
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className={`${inputCls} resize-y`}
-                />
-              </InputField>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <InputField
-                  label="Ghi chú cho khách hàng"
-                  hint="Hướng dẫn bảo quản, giặt ủi, may đo riêng..."
-                >
-                  <AutoGrowTextarea
-                    rows={2}
-                    placeholder="Giặt tay nhẹ nhàng, không vắt mạnh..."
-                    value={form.customerNote}
-                    onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
-                    className={`${inputCls} resize-y`}
-                  />
-                </InputField>
-
-                <InputField
-                  label="Ghi chú nội bộ Admin"
-                  hint="Chỉ hiển thị cho người quản trị..."
-                >
-                  <AutoGrowTextarea
-                    rows={2}
-                    placeholder="Phân công thợ bậc 3, nhập thêm chỉ DMC..."
-                    value={form.adminNote}
-                    onChange={(e) => setForm({ ...form, adminNote: e.target.value })}
-                    className={`${inputCls} resize-y`}
-                  />
-                </InputField>
+                </div>
               </div>
-
-              {/* Flags: isNew & isActive */}
-              <div className="flex flex-wrap gap-6 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-[#332E29]">
-                  <input
-                    type="checkbox"
-                    checked={form.isNew}
-                    onChange={(e) => setForm({ ...form, isNew: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#849CA9] focus:ring-0"
-                  />
-                  Đánh dấu tác phẩm mới (Huy hiệu NEW)
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-[#332E29]">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                    className="w-4 h-4 rounded text-[#849CA9] focus:ring-0"
-                  />
-                  Đang kinh doanh (Hiển thị storefront)
-                </label>
+            {saveError && (
+              <div role="alert" className="admin-product-save-error p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                <span className="inline-flex items-center gap-2"><AlertCircleIcon size={17} /> {saveError}</span>
               </div>
-
+            )}
               {/* Submit Buttons */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-[#DED9D0]/70">
+              <div className="admin-workspace-footer flex justify-end gap-3 border-t border-[#DED9D0]/70">
                 <button
                   type="button"
                   onClick={handleCloseModal}

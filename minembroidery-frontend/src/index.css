@@ -777,3 +777,60 @@ html, .craft-paper {
 @media (prefers-reduced-motion: reduce) {
   .chat-greeting { animation: none; }
 }
+
+/* Two admin workspaces keep actions outside their scrolling columns. */
+.admin-workspace-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); overflow: hidden; min-width: 0; font-size: 13px; }
+.admin-order-dialog { max-width: 1220px; }
+.admin-product-dialog { max-width: 1140px; }
+.admin-workspace-header, .admin-workspace-footer { flex-shrink: 0; padding: 14px; }
+.admin-workspace-header { border-radius: 2.5rem 2.5rem 0 0; }
+.admin-workspace-footer { border-radius: 0 0 2.5rem 2.5rem; }
+.admin-workspace-body { flex: 1 1 auto; min-height: 0; padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.admin-workspace-column { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.admin-workspace-column > * { flex-shrink: 0; }
+.admin-order-columns, .admin-product-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.admin-order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; min-width: 0; }
+.admin-order-heading > p { margin: 0; }
+.admin-order-dialog .admin-workspace-body > :not(:first-child) { margin-top: 12px; }
+.admin-order-information > [class*="p-4"], .admin-order-actions > [class*="p-4"], .admin-product-media, .admin-product-discount { padding: 12px; }
+.admin-order-information > .grid > div { padding: 12px; }
+.admin-workspace-dialog .text-xs, .admin-workspace-dialog button, .admin-workspace-dialog select { font-size: 13px; }
+.admin-workspace-dialog [class*="text-[10px]"], .admin-workspace-dialog [class*="text-[11px]"] { font-size: 12px; }
+.admin-workspace-dialog [class*="text-[#A39B8F]"], .admin-workspace-dialog [class*="text-[#B8AEA4]"] { color: #6F675D; }
+.admin-order-item-list { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+.admin-order-dialog .admin-order-items p { font-size: 13px; }
+.admin-order-item-list > div > span { white-space: nowrap; }
+.admin-workspace-dialog button:focus-visible, .admin-workspace-dialog input:focus-visible, .admin-workspace-dialog textarea:focus-visible, .admin-workspace-dialog select:focus-visible, .admin-field-hint:focus-visible { outline: 2px solid var(--color-sage-deep); outline-offset: 2px; }
+.admin-product-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.admin-product-fields > .grid { gap: 12px; }
+.admin-product-field { min-width: 0; }
+.admin-product-field > label { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; letter-spacing: 0.04em; font-size: 12px; color: #6F675D; }
+.admin-field-hint { display: inline-grid; place-items: center; width: 17px; height: 17px; flex-shrink: 0; border: 1px solid #A39B8F; border-radius: 50%; font-size: 11px; cursor: help; }
+.admin-product-dialog input:not([type="checkbox"]):not([type="file"]), .admin-product-dialog select { padding: 8px 12px; min-height: 36px; }
+.admin-product-dialog textarea { padding: 8px 12px; font-size: 13px; line-height: 19px; min-height: 76px; max-height: 160px; overflow-y: auto !important; resize: vertical; }
+.admin-product-notes textarea { min-height: 58px; max-height: 100px; }
+.admin-product-discount { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.admin-product-discount > div:first-child { flex: 1 1 300px; }
+.admin-product-discount > :not(:first-child) { margin-top: 0; padding-top: 0; }
+.admin-product-media > :not(:first-child) { margin-top: 12px; }
+.admin-product-image-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-height: clamp(180px, calc(100dvh - 550px), 350px); overflow-y: auto; padding: 3px; }
+.admin-product-image-grid img { height: 90px; width: 100%; aspect-ratio: auto; }
+.admin-product-image-actions { flex-wrap: wrap; gap: 4px; }
+.admin-product-image-actions button { font-size: 13px; }
+.admin-product-save-error { flex-shrink: 0; margin: 0 14px 10px; max-height: 72px; overflow-y: auto; }
+.admin-workspace-body, .admin-workspace-column, .admin-order-item-list, .admin-product-image-grid { scrollbar-width: thin; scrollbar-color: #B8AC9C transparent; }
+@media (min-width: 64rem) {
+  .admin-order-dialog { height: min(800px, calc(100dvh - 48px)); }
+  .admin-product-dialog { height: min(800px, calc(100dvh - 48px)); }
+  .admin-order-dialog > .admin-workspace-body { display: flex; flex-direction: column; overflow: hidden; }
+  .admin-order-columns { grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); flex: 1; min-height: 0; }
+  .admin-product-columns { grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); overflow: hidden; }
+  .admin-workspace-column { overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 4px 2px; }
+}
+@media (max-width: 63.999rem) {
+  .admin-workspace-dialog { max-height: calc(100dvh - 24px); }
+  .admin-workspace-header { gap: 8px; }
+  .admin-workspace-header h2, .admin-workspace-header h3 { font-size: 18px; }
+  .admin-workspace-column { overflow: visible; }
+  .admin-product-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

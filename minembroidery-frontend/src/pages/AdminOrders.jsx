@@ -122,13 +122,13 @@ function OrderDetailModal({
       onClose={onClose}
       closeOnBackdrop={!isUpdating && !isConfirmingPayment && !isCreatingShipment && !isRefreshingShipment}
       ariaLabelledby="order-detail-title"
-      panelClassName="max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden"
+      panelClassName="admin-order-dialog admin-workspace-dialog"
     >
         
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-[#DED9D0]/70 flex items-center justify-between gap-3 bg-[#EBE7E0]">
-          <div>
-            <div className="flex items-center gap-2.5">
+        <div className="admin-workspace-header border-b border-[#DED9D0]/70 flex items-center justify-between gap-3 bg-[#EBE7E0]">
+          <div className="admin-order-heading">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h2 id="order-detail-title" className="text-xl font-serif font-bold text-[#332E29]">
                 Chi tiết đơn hàng #{order?.id || "..."}
               </h2>
@@ -140,7 +140,7 @@ function OrderDetailModal({
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="admin-workspace-body">
           {loading && (
             <div className="py-12 text-center text-[#7A7369]">
               <span className="inline-block w-6 h-6 border-3 border-[#849CA9] border-t-transparent rounded-full animate-spin mr-2 align-middle" />
@@ -193,6 +193,8 @@ function OrderDetailModal({
                 </div>
               )}
 
+              <div className="admin-order-columns">
+                <div className="admin-workspace-column admin-order-information">
               {/* Customer & Delivery snapshot */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-4 rounded-2xl bg-[#ECE8E1] space-y-1 shadow-inner">
@@ -280,11 +282,11 @@ function OrderDetailModal({
               </div>
 
               {/* Items */}
-              <div className="space-y-2">
+              <div className="admin-order-items space-y-2">
                 <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">
                   Sản phẩm ({(order.items || []).length})
                 </p>
-                <div className="p-3 rounded-2xl bg-[#ECE8E1] shadow-inner divide-y divide-[#DED9D0]/60">
+                <div className="admin-order-item-list p-3 rounded-2xl bg-[#ECE8E1] shadow-inner divide-y divide-[#DED9D0]/60">
                   {(order.items || []).map((item) => (
                     <div key={item.productId} className="py-2.5 flex items-center justify-between gap-3 first:pt-1 last:pb-1">
                       <div className="flex items-center gap-3 min-w-0">
@@ -295,7 +297,7 @@ function OrderDetailModal({
                           onError={(e) => { e.target.src = "https://placehold.co/80x80?text=MIN"; }}
                         />
                         <div className="min-w-0">
-                          <p className="font-serif text-sm font-semibold text-[#332E29] truncate">{item.productName}</p>
+                          <p className="font-serif text-sm font-semibold text-[#332E29] line-clamp-2">{item.productName}</p>
                           <p className="text-[11px] text-[#A39B8F] font-mono">
                             {item.quantity} × {formatMoney(item.price)}
                           </p>
@@ -310,6 +312,8 @@ function OrderDetailModal({
                 </div>
               </div>
 
+                </div>
+                <div className="admin-workspace-column admin-order-actions">
               {/* Summary breakdown */}
               <div className="p-4 rounded-2xl bg-[#ECE8E1] text-xs space-y-1.5 shadow-inner">
                 <div className="flex justify-between text-[#7A7369]">
@@ -321,19 +325,6 @@ function OrderDetailModal({
                   <span className="font-mono font-bold text-base text-[#849CA9]">{formatMoney(order.totalAmount)}</span>
                 </div>
               </div>
-
-              {/* VietQR View if applicable */}
-              {showQr && (
-                <div className="p-4 rounded-2xl bg-[#ECE8E1] text-center space-y-2 shadow-inner">
-                  <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Mã thanh toán VietQR</p>
-                  <div className="inline-block p-2 bg-white rounded-xl shadow-sm">
-                    <img src={order.qrCodeData} alt="VietQR" className="w-36 h-36 object-contain" />
-                  </div>
-                  <p className="text-[10px] text-[#A39B8F] italic">
-                    QR chỉ hiển thị khi đơn VietQR đang chờ và chưa xác nhận thanh toán.
-                  </p>
-                </div>
-              )}
 
               {/* Payment confirmation is independent from fulfillment. */}
               <div className="p-4 rounded-2xl bg-[#EBE7E0] border border-[#DED9D0] space-y-3">
@@ -447,13 +438,27 @@ function OrderDetailModal({
                     )}
                   </div>
                 )}
+              </div>              {/* VietQR View if applicable */}
+              {showQr && (
+                <div className="p-4 rounded-2xl bg-[#ECE8E1] text-center space-y-2 shadow-inner">
+                  <p className="text-[#A39B8F] uppercase font-bold text-[10px] tracking-wider">Mã thanh toán VietQR</p>
+                  <div className="inline-block p-2 bg-white rounded-xl shadow-sm">
+                    <img src={order.qrCodeData} alt="VietQR" className="w-36 h-36 object-contain" />
+                  </div>
+                  <p className="text-[10px] text-[#A39B8F] italic">
+                    QR chỉ hiển thị khi đơn VietQR đang chờ và chưa xác nhận thanh toán.
+                  </p>
+                </div>
+              )}
+
+                </div>
               </div>
             </>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#DED9D0]/70 bg-[#EBE7E0] flex justify-end">
+        <div className="admin-workspace-footer border-t border-[#DED9D0]/70 bg-[#EBE7E0] flex justify-end">
           <button
             type="button"
             onClick={onClose}
