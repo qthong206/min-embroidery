@@ -3,6 +3,7 @@
 @theme {
   --color-page: #EBE7E0;
   --color-sage: #849CA9;
+  --color-sage-ink: #4F6875;
   --color-sage-deep: color-mix(in srgb, var(--color-sage) 80%, black);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", ui-serif, Georgia, serif;
@@ -834,3 +835,53 @@ html, .craft-paper {
   .admin-workspace-column { overflow: visible; }
   .admin-product-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Readable admin lists; modal portals keep their own existing styles. */
+.admin-list-page { min-width: 0; font-size: 14px; color: #5C544A; }
+.admin-list-page .text-xs, .admin-list-page input, .admin-list-page select, .admin-list-page button { font-size: 14px; }
+.admin-list-page [class*="text-[8px]"], .admin-list-page [class*="text-[9px]"], .admin-list-page [class*="text-[10px]"], .admin-list-page [class*="text-[11px]"] { font-size: 12px; }
+.admin-list-page [class*="text-[#A39B8F]"], .admin-list-page [class*="text-[#7A7369]"] { color: #62564A; }
+.admin-list-page [class*="text-[#849CA9]"] { color: #4F6875; }
+.admin-list-page [class*="text-[#D48A7A]"] { color: #934C3E; }
+.admin-list-page input::placeholder { color: #62564A; opacity: 1; }
+.admin-list-page button[class*="bg-[#849CA9]"][class*="text-white"], .admin-list-page span[class*="bg-[#849CA9]"][class*="text-white"] { background-color: var(--color-sage-ink); }
+.admin-list-page button:focus-visible, .admin-list-page input:focus-visible, .admin-list-page select:focus-visible { outline: 2px solid var(--color-sage-deep); outline-offset: 3px; }
+.admin-list-page [class*="focus:ring"]:focus:not(:focus-visible) { --tw-ring-shadow: 0 0 #0000; }
+.admin-orders-list table { font-size: 14px; }
+.admin-orders-list thead { font-size: 12px; }
+.admin-orders-list td { white-space: nowrap; }
+.admin-orders-list .admin-order-id { font-size: 15px; }
+.admin-orders-list table span[class*="text-[11px]"] { font-size: 14px; }
+.admin-order-customer { display: block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.admin-products-list .admin-product-name { min-width: 0; font-size: 18px; font-weight: 600; line-height: 22px; }
+.admin-products-list .admin-product-id { font-size: 13px; flex-shrink: 0; }
+.admin-products-list .admin-product-category { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-products-list .admin-product-details { font-size: 13px; line-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-product-price { text-align: right; }
+.admin-product-row > div > div { min-width: 0; }
+.admin-product-row button:hover { transform: none; }
+.admin-product-row .flex:has(> .admin-product-name) { min-width: 0; }
+.admin-category-table-header, .admin-category-row { grid-template-columns: minmax(180px, 2fr) minmax(180px, 2fr) 145px 120px; gap: 16px; min-width: 740px; }
+.admin-category-table-header { background: #4F6875; }
+.admin-categories-list .admin-category-name { font-size: 20px; font-weight: 600; }
+.admin-categories-list .admin-category-description { font-size: 14px; font-weight: 400; }
+.admin-categories-list .admin-category-weight { font-size: 15px; font-weight: 500; }
+.admin-category-row button:hover { transform: none; }
+@media (min-width: 64rem) {
+  .admin-product-desktop-row { grid-template-columns: 48px minmax(0, 2.2fr) minmax(0, 1.8fr) minmax(90px, 1fr) 88px 85px 96px; }
+  .admin-product-desktop-row > img { width: 48px; height: 48px; }
+  .admin-product-rows > :not(:last-child) { margin-bottom: 8px; }
+  .admin-product-rows > :not(:first-child) { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-list-page .transition-all, .admin-list-page .transition-transform { transition: none; }
+}
+
+.admin-list-page span[class*="bg-[#D48A7A]"][class*="text-white"] { background: #934C3E; }
+.admin-product-desktop-row > div:nth-child(5) span { font-size: 14px; }
+.admin-orders-list div[aria-label^="Xem chi tiết đơn hàng"] [class*="text-[11px]"] { font-size: 14px; }
+
+.admin-product-row span[class*="font-sans"]:not(.admin-product-id) { font-size: 14px; }
+.admin-list-page [class*="text-[#8B7355]"] { color: #62564A; }
+.admin-list-page [class*="text-amber-700"] { color: var(--color-amber-900); }
+

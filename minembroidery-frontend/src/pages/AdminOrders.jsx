@@ -532,11 +532,6 @@ export default function AdminOrders() {
     }, 400);
   };
 
-  const handleStatusFilterChange = (e) => {
-    const val = e.target.value;
-    sessionRef.current?.setStatusFilter(val);
-  };
-
   const handlePrevPage = () => {
     sessionRef.current?.prevPage();
   };
@@ -600,7 +595,7 @@ export default function AdminOrders() {
   } = state;
 
   return (
-    <div className="flex flex-col gap-6 animate-fadeIn">
+    <div className="admin-list-page admin-orders-list flex flex-col gap-6 animate-fadeIn">
       {/* Page Title & Stats */}
       <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[#DED9D0]/80 pb-4">
         <div>
@@ -620,34 +615,21 @@ export default function AdminOrders() {
       </div>
 
       {/* Search & Filter Controls */}
-      <div className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="admin-list-filters space-y-3">
+        <div className="w-full">
           {/* Search Input */}
-          <div className="sm:col-span-2 relative">
+          <div className="relative">
             <input
               type="text"
               value={searchInput}
               onChange={handleSearchChange}
-              placeholder="Tìm theo Mã đơn, Tên khách hàng, SĐT, Email..."
+              aria-label="Tìm kiếm đơn hàng" placeholder="Tìm theo Mã đơn, Tên khách hàng, SĐT, Email..."
               className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-[#DED9D0] text-sm text-[#332E29] placeholder-[#A39B8F] focus:outline-none focus:ring-1 focus:ring-[#849CA9] shadow-inner"
             />
             <SearchIcon size={17} className="absolute left-3 top-3 text-[#849CA9]" />
           </div>
 
-          {/* Status Filter Dropdown */}
-          <div>
-            <select
-              value={statusFilter}
-              onChange={handleStatusFilterChange}
-              className="w-full px-3 py-2.5 rounded-2xl bg-white border border-[#DED9D0] text-xs text-[#332E29] focus:outline-none focus:ring-1 focus:ring-[#849CA9] shadow-sm font-medium"
-            >
-              {ADMIN_STATUS_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label} {opt.value ? `(${opt.value})` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
+
         </div>
 
         {/* Status Filter Tabs / Chips */}
