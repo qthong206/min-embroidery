@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BotIcon } from "../../components/CustomerIcon";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
 import { adminAiMonitoringApi } from "../../services/adminAiMonitoringApi";
 import { apiError } from "../../services/apiError";
@@ -64,17 +65,17 @@ export default function AdminFaq() {
     finally { setSaving(false); }
   }
 
-  return <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5">
+  return <section className="admin-faq-panel">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <div><h2 className="font-sans text-2xl">FAQ</h2><p className="mt-1 text-sm text-[#7A7369]">Thông tin cửa hàng cho trợ lý tham khảo.</p></div>
-      <button type="button" onClick={() => openForm(null)} className={buttonClass}>Thêm FAQ</button>
+      <p className="text-sm text-[#62564A]">Thông tin cửa hàng cho trợ lý tham khảo.</p>
+      <button type="button" onClick={() => openForm(null)} className={buttonClass}>+ Thêm FAQ</button>
     </div>
     {error && !editing && !deleting && <p role="alert" className="mb-3 text-sm text-[#A45F52]">{error} <button type="button" onClick={() => setRevision((value) => value + 1)} className="underline">Thử lại</button></p>}
     <div className="admin-scroll overflow-x-auto">
       <table className="w-full min-w-[700px] text-left text-sm">
-        <thead className="border-b border-[#D5C9B9] text-[#7A7369]"><tr><th className="p-3">Câu hỏi</th><th className="p-3">Câu trả lời</th><th className="p-3">Danh mục</th><th className="p-3">Trạng thái</th><th className="p-3">Thao tác</th></tr></thead>
+        <thead className="admin-table-heading"><tr><th className="p-3">Câu hỏi</th><th className="p-3">Câu trả lời</th><th className="p-3">Danh mục</th><th className="p-3">Trạng thái</th><th className="p-3">Thao tác</th></tr></thead>
         <tbody>
-          {loading ? <tr><td colSpan="5" className="p-6 text-center text-[#7A7369]">Đang tải FAQ...</td></tr> : !data?.content?.length ? <tr><td colSpan="5" className="p-6 text-center text-[#7A7369]">Chưa có FAQ.</td></tr> : data.content.map((item) => <tr key={item.id} className="border-b border-[#D5C9B9]/50 align-top">
+          {loading ? <tr><td colSpan="5" className="p-6 text-left text-[#7A7369]">Đang tải FAQ...</td></tr> : !data?.content?.length ? null : data.content.map((item) => <tr key={item.id} className="border-b border-[#D5C9B9]/50 align-top">
             <td className="p-3 max-w-[240px] break-words">{item.question}</td><td className="p-3 max-w-[280px] whitespace-pre-wrap break-words"><span className="line-clamp-3">{item.answer}</span></td><td className="p-3">{item.category || "—"}</td>
             <td className="p-3"><span className={`whitespace-nowrap rounded-full px-2 py-1 text-xs ${item.isActive ? "bg-green-100 text-green-800" : "bg-[#E2DACF] text-[#7A7369]"}`}>{item.isActive ? "Đang bật" : "Đang tắt"}</span></td>
             <td className="p-3"><div className="flex gap-2 whitespace-nowrap"><button type="button" disabled={saving} onClick={() => toggle(item)} className="text-[#607F91] underline disabled:opacity-50">{item.isActive ? "Tắt" : "Bật"}</button><button type="button" disabled={saving} onClick={() => openForm(item)} className="text-[#607F91] underline">Sửa</button><button type="button" disabled={saving} onClick={() => { setError(""); setDeleting(item); }} className="text-[#A45F52] underline">Xóa</button></div></td>
@@ -82,6 +83,7 @@ export default function AdminFaq() {
         </tbody>
       </table>
     </div>
+    {!loading && !data?.content?.length && <div className="admin-faq-empty text-[#62564A]"><BotIcon size={24} /><p className="font-semibold">Chưa có FAQ nào</p><p>Thêm câu hỏi thường gặp để trợ lý trả lời chính xác hơn.</p></div>}
     {data?.totalPages > 1 && <div className="admin-pagination"><span>Trang {page + 1} / {data.totalPages}</span><div className="flex items-center gap-2"><button type="button" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} className="text-[#607F91] disabled:opacity-40">Trang trước</button><button type="button" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage(page + 1)} className="text-[#607F91] disabled:opacity-40">Trang sau</button></div></div>}
 
     {editing && <AdminModal onClose={() => !saving && setEditing(null)} closeOnBackdrop={!saving} ariaLabelledby="faq-form-title" panelClassName="admin-scroll max-w-xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8">

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { adminDashboardApi } from "../../services/adminDashboardApi";
+import { ChartIcon } from "../../components/CustomerIcon";
 import { apiError } from "../../services/apiError";
 import { createAdminDashboardSession } from "../../services/createAdminDashboardSession";
 
@@ -22,43 +23,32 @@ function formatDateDisplay(dateStr) {
 }
 
 const STATUS_CONFIG = {
-  PENDING: {
-    label: "Chờ xử lý",
-    color: "bg-amber-500",
-    textColor: "text-amber-700",
-    bgLight: "bg-amber-50",
-  },
-  PROCESSING: {
-    label: "Đang xử lý",
-    color: "bg-indigo-500",
-    textColor: "text-indigo-700",
-    bgLight: "bg-indigo-50",
-  },
-  SHIPPING: {
-    label: "Đang giao",
-    color: "bg-purple-500",
-    textColor: "text-purple-700",
-    bgLight: "bg-purple-50",
-  },
-  COMPLETED: {
-    label: "Hoàn tất",
-    color: "bg-emerald-500",
-    textColor: "text-emerald-700",
-    bgLight: "bg-emerald-50",
-  },
-  CANCELLED: {
-    label: "Đã hủy",
-    color: "bg-rose-500",
-    textColor: "text-rose-700",
-    bgLight: "bg-rose-50",
-  },
+  PENDING: { label: "Chờ xác nhận", color: "bg-[#C5A55A]" },
+  PROCESSING: { label: "Đang xử lý", color: "bg-[#5A9ABC]" },
+  SHIPPING: { label: "Đang giao", color: "bg-[#4A6F7A]" },
+  COMPLETED: { label: "Hoàn tất", color: "bg-[#5A9E5A]" },
+  CANCELLED: { label: "Đã hủy", color: "bg-[#D48A7A]" },
 };
+
+function formatDateRange(date) {
+  const parts = String(date || "").split("-");
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : "—";
+}
 
 const inputCls =
   "bg-[#E9E4DB] rounded-xl px-3 py-1.5 text-xs text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]";
 
 function NativeTrendChart({ dailySeries }) {
   const [hoverIndex, setHoverIndex] = useState(null);
+  const chartRef = useRef(null);
+  const [width, setWidth] = useState(600);
+  useEffect(() => {
+    const element = chartRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, entry.contentRect.width)));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [dailySeries?.length]);
 
   if (!dailySeries || dailySeries.length === 0) {
     return (
@@ -73,42 +63,34 @@ function NativeTrendChart({ dailySeries }) {
     100000
   );
 
-  const width = 600;
-  const height = 220;
-  const paddingX = 40;
+  // Round only the display scale; every plotted value remains unchanged.
+  const rawStep = maxVal / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const step = ([1, 2, 5, 10].find((value) => value * magnitude >= rawStep) || 10) * magnitude;
+  const scaleMax = Math.ceil(maxVal / step) * step;
+  const height = 260;
+  const paddingX = 44;
   const paddingY = 30;
 
   const chartW = width - paddingX * 2;
   const chartH = height - paddingY * 2;
 
-  const getX = (idx) =>
-    paddingX + (dailySeries.length > 1 ? (idx / (dailySeries.length - 1)) * chartW : chartW / 2);
   const getY = (val) =>
-    paddingY + chartH - (val / maxVal) * chartH;
+    paddingY + chartH - (val / scaleMax) * chartH;
 
-  const revPoints = dailySeries.map((d, i) => `${getX(i)},${getY(d.completedRevenue || 0)}`);
-  const expPoints = dailySeries.map((d, i) => `${getX(i)},${getY(d.expenseTotal || 0)}`);
-
-  const revArea = [
-    `${getX(0)},${paddingY + chartH}`,
-    ...revPoints,
-    `${getX(dailySeries.length - 1)},${paddingY + chartH}`,
-  ].join(" ");
-
-  const expArea = [
-    `${getX(0)},${paddingY + chartH}`,
-    ...expPoints,
-    `${getX(dailySeries.length - 1)},${paddingY + chartH}`,
-  ].join(" ");
+  const bandWidth = chartW / dailySeries.length;
+  const barWidth = Math.max(1, Math.min(18, bandWidth * 0.32));
+  const getBarX = (index) => paddingX + bandWidth * (index + 0.5);
 
   const hoverItem = hoverIndex !== null ? dailySeries[hoverIndex] : null;
 
   // Step for x-axis ticks to avoid crowding
-  const tickStep = Math.max(1, Math.floor(dailySeries.length / 6));
+  const tickCount = Math.min(dailySeries.length, Math.max(2, Math.floor(chartW / 72)));
+  const tickIndices = new Set(Array.from({ length: tickCount }, (_, index) => Math.round(index * (dailySeries.length - 1) / Math.max(1, tickCount - 1))));
 
   return (
-    <div className="relative">
-      <div className="flex items-center justify-between mb-4">
+    <div ref={chartRef} className="admin-trend-chart relative">
+      <div className="admin-chart-legend flex items-center gap-4 mb-3">
         <div className="flex items-center gap-4 text-xs">
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#849CA9]" />
@@ -121,8 +103,8 @@ function NativeTrendChart({ dailySeries }) {
         </div>
 
         {hoverItem && (
-          <div className="text-xs bg-[#F3EFEB] px-3 py-1 rounded-xl shadow-sm border border-white/60 font-sans">
-            <span className="text-[#A39B8F] mr-2">{hoverItem.date}</span>
+          <div className="admin-chart-tooltip text-xs bg-[#F3EFEB] px-3 py-1 rounded-xl shadow-sm border border-white/60 font-sans">
+            <span className="text-[#A39B8F] mr-2">{formatDateRange(hoverItem.date)}</span>
             <span className="text-[#849CA9] font-bold mr-2">
               Thu: {formatMoney(hoverItem.completedRevenue)}
             </span>
@@ -133,15 +115,15 @@ function NativeTrendChart({ dailySeries }) {
         )}
       </div>
 
-      <div className="w-full overflow-x-auto">
+      <div className="w-full">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-56 min-w-[500px] overflow-visible"
+          className="w-full h-[260px] overflow-visible"
+          role="img" aria-label="Biểu đồ doanh thu hoàn tất và chi phí theo ngày"
         >
           {/* Background grid lines */}
-          {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-            const y = paddingY + chartH * (1 - ratio);
-            const val = maxVal * ratio;
+          {Array.from({ length: Math.round(scaleMax / step) + 1 }, (_, index) => index * step).map((val, idx) => {
+            const y = getY(val);
             return (
               <g key={idx}>
                 <line
@@ -157,49 +139,35 @@ function NativeTrendChart({ dailySeries }) {
                   x={paddingX - 6}
                   y={y + 3}
                   textAnchor="end"
-                  fontSize="9"
+                  fontSize="12"
                   fill="#A39B8F"
                   fontFamily="var(--font-sans)"
                 >
-                  {(val / 1000).toFixed(0)}k
+                  {val === 0 ? "0" : val >= 1000000 ? `${(val / 1000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}tr` : `${(val / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}k`}
                 </text>
               </g>
             );
           })}
 
-          {/* Revenue Area & Line */}
-          <polygon points={revArea} fill="#849CA9" fillOpacity="0.15" />
-          <polyline
-            points={revPoints.join(" ")}
-            fill="none"
-            stroke="#849CA9"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Expense Area & Line */}
-          <polygon points={expArea} fill="#D48A7A" fillOpacity="0.15" />
-          <polyline
-            points={expPoints.join(" ")}
-            fill="none"
-            stroke="#D48A7A"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          {/* Grouped columns preserve each daily revenue/expense value. */}
+          {dailySeries.map((day, index) => (
+            <g key={day.date || index}>
+              <rect x={getBarX(index) - barWidth - 1} y={getY(day.completedRevenue || 0)} width={barWidth} height={paddingY + chartH - getY(day.completedRevenue || 0)} rx="2" fill="#849CA9" />
+              <rect x={getBarX(index) + 1} y={getY(day.expenseTotal || 0)} width={barWidth} height={paddingY + chartH - getY(day.expenseTotal || 0)} rx="2" fill="#D48A7A" />
+            </g>
+          ))}
 
           {/* X Axis ticks */}
           {dailySeries.map((d, i) => {
-            if (i % tickStep !== 0 && i !== dailySeries.length - 1) return null;
-            const x = getX(i);
+            if (!tickIndices.has(i)) return null;
+            const x = getBarX(i);
             return (
               <text
                 key={i}
                 x={x}
                 y={height - 8}
                 textAnchor="middle"
-                fontSize="9"
+                fontSize="12"
                 fill="#A39B8F"
                 fontFamily="var(--font-sans)"
               >
@@ -210,7 +178,7 @@ function NativeTrendChart({ dailySeries }) {
 
           {/* Hover interactive vertical line and points */}
           {dailySeries.map((d, i) => {
-            const x = getX(i);
+            const x = getBarX(i);
             const isHovered = hoverIndex === i;
             return (
               <g
@@ -220,9 +188,9 @@ function NativeTrendChart({ dailySeries }) {
                 className="cursor-pointer"
               >
                 <rect
-                  x={x - chartW / dailySeries.length / 2}
+                  x={x - bandWidth / 2}
                   y={paddingY}
-                  width={chartW / dailySeries.length}
+                  width={bandWidth}
                   height={chartH}
                   fill="transparent"
                 />
@@ -300,16 +268,11 @@ export default function AdminDashboard() {
   const totalOrders = data?.totalOrders ?? 0;
 
   return (
-    <div className="space-y-8 animate-fadeIn pb-12">
+    <div className="admin-dashboard-page space-y-6 animate-fadeIn pb-12">
       {/* ── HEADER & DATE FILTERS ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#DED9D0]/60 pb-6">
         <div>
-          <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
-            Báo cáo quản trị
-          </span>
-          <h1 className="text-3xl font-sans text-[#332E29] mt-0.5">
-            Tổng quan Dashboard
-          </h1>
+          <div className="flex items-center gap-3"><ChartIcon size={24} className="text-[#4F6875]" /><h1 className="text-[#332E29]">Tổng quan Dashboard</h1></div>
           <p className="text-sm text-[#7A7369] mt-1">
             Số liệu thống kê doanh thu, chi phí, đơn hàng và xu hướng vận hành.
           </p>
@@ -348,7 +311,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2">
             <span className="text-[#7A7369] font-medium">Từ:</span>
             <input
-              type="date"
+              type="date" aria-label="Từ ngày Dashboard"
               className={inputCls}
               value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
@@ -358,7 +321,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2">
             <span className="text-[#7A7369] font-medium">Đến:</span>
             <input
-              type="date"
+              type="date" aria-label="Đến ngày Dashboard"
               className={inputCls}
               value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
@@ -371,6 +334,7 @@ export default function AdminDashboard() {
           >
             Áp dụng
           </button>
+          <p className="admin-selected-dates text-sm text-[#62564A]" aria-live="polite">Đang chọn: {formatDateRange(customFrom)} – {formatDateRange(customTo)}</p>
         </form>
       )}
 
@@ -389,13 +353,13 @@ export default function AdminDashboard() {
       )}
 
       {/* ── METRIC STATS CARDS ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="admin-dashboard-kpis grid gap-4">
         {/* Doanh thu */}
         <div className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-2xl p-5 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Doanh thu đơn hoàn tất
           </span>
-          <div className="text-2xl font-sans font-bold text-[#D48A7A] mt-2 font-sans">
+          <div className="admin-kpi-revenue text-2xl font-sans font-bold mt-2">
             {state.loading ? "—" : formatMoney(data?.completedRevenue)}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -408,7 +372,7 @@ export default function AdminDashboard() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Tổng chi phí
           </span>
-          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
+          <div className="admin-kpi-expense text-2xl font-sans font-bold mt-2">
             {state.loading ? "—" : formatMoney(data?.expenseTotal)}
           </div>
           <span className="text-[10px] text-[#7A7369] mt-1 block">
@@ -416,14 +380,14 @@ export default function AdminDashboard() {
           </span>
         </div>
 
-        {/* Chênh lệch thu - chi ước tính */}
+        {/* Thu - chi ước tính */}
         <div className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-2xl p-5 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
-              Chênh lệch thu - chi ước tính
+              Thu - chi ước tính
             </span>
             <span
-              className="text-xs cursor-help text-[#A39B8F]"
+              className="text-xs cursor-help text-[#A39B8F]" tabIndex={0} aria-label="Giải thích thu chi ước tính"
               title="Được tính từ doanh thu đơn hoàn tất trừ các khoản chi phí đã ghi nhận."
             >
               ⓘ
@@ -434,15 +398,15 @@ export default function AdminDashboard() {
               state.loading
                 ? "text-[#332E29]"
                 : isNetPositive
-                ? "text-emerald-700"
+                ? "text-[#3A6B3A]"
                 : isNetNegative
-                ? "text-rose-700"
+                ? "text-[#934C3E]"
                 : "text-[#332E29]"
             }`}
           >
             {state.loading ? "—" : formatMoney(estimatedNet)}
           </div>
-          <span className="text-[10px] text-[#7A7369] mt-1 block truncate" title="Doanh thu hoàn tất trừ tổng chi phí">
+          <span className="text-[10px] text-[#7A7369] mt-1 block" title="Doanh thu hoàn tất trừ tổng chi phí">
             Doanh thu hoàn tất trừ chi phí
           </span>
         </div>
@@ -475,20 +439,17 @@ export default function AdminDashboard() {
       </div>
 
       {/* ── CHARTS & BREAKDOWN SECTION ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="admin-dashboard-charts grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Thu vs Chi Trend Chart (Takes 2 cols on lg) */}
         <div className="lg:col-span-2 bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-[2rem] p-6 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
-                Xu hướng tài chính
-              </span>
               <h3 className="text-lg font-sans text-[#332E29] mt-0.5">
                 Doanh thu hoàn tất & Chi phí theo ngày
               </h3>
             </div>
             <span className="text-xs text-[#A39B8F] font-sans">
-              {data?.from} ~ {data?.to}
+              {formatDateRange(data?.from)} – {formatDateRange(data?.to)}
             </span>
           </div>
 
@@ -504,9 +465,6 @@ export default function AdminDashboard() {
         {/* Order Status Breakdown (Takes 1 col on lg) */}
         <div className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-[2rem] p-6 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60 flex flex-col justify-between">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
-              Phân bổ đơn hàng
-            </span>
             <h3 className="text-lg font-sans text-[#332E29] mt-0.5 mb-5">
               Trạng thái đơn hàng
             </h3>
@@ -551,9 +509,6 @@ export default function AdminDashboard() {
       <div className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-[2rem] p-6 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#849CA9]">
-              Top sản phẩm
-            </span>
             <h3 className="text-lg font-sans text-[#332E29] mt-0.5">
               Sản phẩm bán chạy nhất (Đơn hoàn tất)
             </h3>
@@ -570,11 +525,11 @@ export default function AdminDashboard() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#DED9D0]/70 text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F]">
+              <thead className="admin-table-heading">
                 <tr>
                   <th className="py-3 px-4">#</th>
                   <th className="py-3 px-4">Tên sản phẩm</th>
-                  <th className="py-3 px-4 text-center">Số lượng bán</th>
+                  <th className="py-3 px-4 text-right">Số lượng bán</th>
                   <th className="py-3 px-4 text-right">Đóng góp doanh thu</th>
                 </tr>
               </thead>
@@ -587,7 +542,7 @@ export default function AdminDashboard() {
                     <td className="py-3 px-4 font-medium text-[#332E29]">
                       {p.productName}
                     </td>
-                    <td className="py-3 px-4 text-center font-sans font-bold text-[#849CA9]">
+                    <td className="py-3 px-4 text-right font-sans font-bold text-[#849CA9]">
                       {p.quantitySold}
                     </td>
                     <td className="py-3 px-4 text-right font-sans font-bold text-[#D48A7A]">

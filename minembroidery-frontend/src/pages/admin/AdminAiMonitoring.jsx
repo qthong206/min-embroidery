@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { adminAiMonitoringApi } from "../../services/adminAiMonitoringApi";
+import { BotIcon, SearchIcon } from "../../components/CustomerIcon";
 import { apiError } from "../../services/apiError";
 import AdminFaq from "./AdminFaq";
 import AdminRecommendations from "./AdminRecommendations";
@@ -19,14 +20,14 @@ const STATUS_COLORS = {
 
 function MetricList({ title, rows, unit, productLinks = false }) {
   return (
-    <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-5 min-w-0">
+    <section className="admin-ai-ranking min-w-0">
       <h2 className="font-sans text-xl text-[#332E29] mb-4">{title}</h2>
       {rows?.length ? (
-        <ol className="space-y-3">
-          {rows.map((row) => (
-            <li key={row.id} className="flex justify-between gap-3 border-b border-[#D5C9B9]/50 pb-3 last:border-0 last:pb-0 text-sm">
-              {productLinks ? <Link className="min-w-0 text-[#332E29] hover:text-[#607F91] underline-offset-2 hover:underline" to={`/product/${row.id}`}>{row.name}</Link>
-                : <span className="min-w-0 text-[#332E29]">{row.name}</span>}
+        <ol className="space-y-0">
+          {rows.slice(0, 5).map((row) => (
+            <li key={row.id} className="flex items-center justify-between gap-3 h-10 border-b border-[#D5C9B9]/50 last:border-0 text-sm">
+              {productLinks ? <Link title={row.name} className="min-w-0 truncate text-[#332E29] hover:text-[#607F91] underline-offset-2 hover:underline" to={`/product/${row.id}`}>{row.name}</Link>
+                : <span title={row.name} className="min-w-0 truncate text-[#332E29]">{row.name}</span>}
               <span className="shrink-0 text-[#7A7369]">{number(row.count)} {unit}</span>
             </li>
           ))}
@@ -170,100 +171,89 @@ export function AdminAiMonitoringView({
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const activeTab = ["faq", "recommendations"].includes(requestedTab) ? requestedTab : "overview";
+  const activeTab = ["conversations", "faq", "recommendations"].includes(requestedTab) ? requestedTab : "overview";
   const setActiveTab = (tab) => setSearchParams((previous) => {
     const next = new URLSearchParams(previous);
     if (tab === "overview") next.delete("tab"); else next.set("tab", tab);
     return next;
   });
   return (
-    <div className="space-y-7 min-w-0 text-[#332E29]">
-      <header>
-        <p className="text-xs uppercase font-semibold tracking-[0.18em] text-[#849CA9]">Theo dõi hoạt động</p>
-        <h1 className="font-sans text-3xl sm:text-4xl mt-2">AI &amp; Trợ lý</h1>
-        <p className="mt-2 text-[15px] text-[#7A7369]">Số liệu từ hội thoại, sản phẩm đã gợi ý và lượt xem được ghi nhận.</p>
+    <div className="admin-ai-page space-y-6 min-w-0 text-[#332E29]">
+      <header className="admin-ai-header flex flex-wrap items-center justify-between gap-4 border-b border-[#DED9D0]/70 pb-5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3"><BotIcon size={24} className="text-[#4F6875]" /><h1>AI &amp; Trợ lý</h1></div>
+          <p className="mt-1 text-sm text-[#7A7369]">Số liệu từ hội thoại, sản phẩm đã gợi ý và lượt xem được ghi nhận.</p>
+        </div>
+        <div className="admin-chatbot-control">
+          <span className="font-semibold">Chatbot</span>
+          <span className="text-[#62564A]">{chatbotEnabled === null ? "Đang tải..." : chatbotEnabled ? "Đang bật" : "Đang tắt"}</span>
+          <button type="button" role="switch" aria-checked={Boolean(chatbotEnabled)} disabled={chatbotEnabled === null || settingsSaving}
+            onClick={onToggleChatbot} className={`admin-chatbot-switch ${chatbotEnabled ? "is-on" : ""}`}>
+            <span aria-hidden="true" className="admin-chatbot-thumb" />
+            <span className="sr-only">{chatbotEnabled ? "Tắt chatbot" : "Bật chatbot"}</span>
+          </button>
+          {settingsSaving && <span role="status" className="text-xs">Đang lưu...</span>}
+          {settingsError && <p role="alert" className="text-sm text-[#934C3E]">{settingsError}</p>}
+        </div>
       </header>
 
-      <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-5">
-        <div>
-          <h2 className="font-sans text-xl text-[#332E29]">Chatbot</h2>
-          <p className="mt-1 text-sm text-[#7A7369]">Trạng thái hiện tại: {chatbotEnabled === null ? "Đang tải..." : chatbotEnabled ? "Đang bật" : "Đang tắt"}</p>
-          {settingsError && <p role="alert" className="mt-1 text-sm text-[#A45F52]">{settingsError}</p>}
-        </div>
-        <button type="button" role="switch" aria-checked={Boolean(chatbotEnabled)} disabled={chatbotEnabled === null || settingsSaving}
-          onClick={onToggleChatbot} className={`relative inline-flex h-11 w-24 items-center rounded-full px-1 transition-colors disabled:opacity-60 ${chatbotEnabled ? "bg-[#607F91]" : "bg-[#B9AEA1]"}`}>
-          <span className={`absolute h-9 w-9 rounded-full bg-white shadow transition-transform ${chatbotEnabled ? "translate-x-12" : "translate-x-0"}`} />
-          <span className="sr-only">{chatbotEnabled ? "Tắt chatbot" : "Bật chatbot"}</span>
-          <span className="relative z-10 w-full text-xs font-semibold text-white">{settingsSaving ? "Lưu..." : chatbotEnabled ? "BẬT" : "TẮT"}</span>
-        </button>
-      </section>
-
-      <div role="tablist" aria-label="Nội dung AI và trợ lý" className="flex gap-2 border-b border-[#D5C9B9]">
-        {[['overview', 'Tổng quan'], ['faq', 'FAQ'], ['recommendations', 'Gợi ý']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className={`px-4 py-2 text-sm font-semibold ${activeTab === id ? "border-b-2 border-[#607F91] text-[#607F91]" : "text-[#7A7369]"}`}>{label}</button>)}
+      <div role="tablist" aria-label="Nội dung AI và trợ lý" className="admin-ai-tabs flex gap-2 border-b border-[#D5C9B9]">
+        {[['overview', 'Tổng quan'], ['conversations', 'Hội thoại'], ['faq', 'FAQ'], ['recommendations', 'Gợi ý']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)} className={`px-4 py-2 text-sm font-semibold ${activeTab === id ? "border-b-2 border-[#607F91] text-[#607F91]" : "text-[#7A7369]"}`}>{label}</button>)}
       </div>
       {activeTab === "faq" && <AdminFaq />}
       {activeTab === "recommendations" && <AdminRecommendations />}
       {activeTab === "overview" && loading && <p role="status" className="rounded-2xl bg-[#F8F5F0] p-5 text-[#7A7369]">Đang tải dữ liệu theo dõi...</p>}
       {activeTab === "overview" && error && <div role="alert" className="rounded-2xl border border-[#D48A7A] bg-[#F8F5F0] p-5 text-[#7A7369]">{error} <button type="button" className="ml-2 font-semibold text-[#607F91] underline" onClick={onRetryOverview}>Thử lại</button></div>}
       {activeTab === "overview" && !loading && overview && <>
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+        <div className="admin-ai-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {[
-            ["Cuộc hội thoại", overview.conversationCount],
-            ["Hội thoại có đăng nhập", overview.registeredConversationCount],
-            ["Hội thoại của khách", overview.guestConversationCount],
-            ["Tin nhắn người dùng", overview.userMessageCount],
-            ["Lượt gợi ý sản phẩm", overview.suggestedProductCount],
-            ["Lượt xem sản phẩm", overview.productViewCount],
-            ["Tổng token đã dùng", overview.totalTokensUsed],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5">
-              <p className="text-sm text-[#7A7369]">{label}</p>
-              <p className="font-sans text-2xl sm:text-3xl mt-2">{number(value)}</p>
+            ["Cuộc hội thoại", overview.conversationCount, `${number(overview.registeredConversationCount)} có đăng nhập · ${number(overview.guestConversationCount)} khách`],
+            ["Tin nhắn người dùng", overview.userMessageCount, `Trung bình ${(overview.conversationCount > 0 ? overview.userMessageCount / overview.conversationCount : 0).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} tin mỗi hội thoại`],
+            ["Lượt gợi ý sản phẩm", overview.suggestedProductCount, `Lượt xem sản phẩm: ${number(overview.productViewCount)}`],
+            ["Tổng token đã dùng", overview.totalTokensUsed, "Theo số liệu nhà cung cấp trả về."],
+          ].map(([label, value, note]) => (
+            <div key={label} className="admin-ai-kpi">
+              <p className="admin-kpi-label">{label}</p>
+              <p className="admin-kpi-value">{number(value)}</p>
+              <p className="admin-kpi-note">{note || "\u00a0"}</p>
             </div>
           ))}
         </div>
-        <p className="text-xs text-[#7A7369]">Tổng token gồm các lượt có số liệu được nhà cung cấp trả về.</p>
-
-        {/* Top Lists */}
-        <div className="grid lg:grid-cols-3 gap-4">
+        <div className="admin-ai-rankings grid lg:grid-cols-3 gap-6">
           <MetricList title="Sản phẩm được trợ lý gợi ý" rows={overview.topSuggestedProducts} unit="lượt" productLinks />
           <MetricList title="Sản phẩm được xem nhiều" rows={overview.topViewedProducts} unit="lượt" productLinks />
           <MetricList title="Danh mục được quan tâm" rows={overview.topViewedCategories} unit="lượt xem" />
         </div>
-
-        {/* Two-column conversation area */}
-        <section className="rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5 min-w-0">
-          <h2 className="font-sans text-2xl mb-4">Hội thoại</h2>
-          <div className="flex flex-col lg:flex-row gap-4" style={{ minHeight: "70vh" }}>
+      </>}
+      {/* Two-column conversation area */}
+      {activeTab === "conversations" && (
+        <section className="admin-ai-conversations rounded-[1.5rem] border border-[#D5C9B9]/70 bg-[#F8F5F0] p-4 sm:p-5 min-w-0">
+          <div className="admin-ai-conversation-columns flex flex-col lg:flex-row gap-4">
 
             {/* Left column — conversation list */}
-            <div className={`lg:w-[380px] xl:w-[420px] lg:shrink-0 flex flex-col gap-3 ${mobileShowDetail ? "hidden lg:flex" : "flex"}`}>
-              {/* Search */}
-              <input type="search" placeholder="Tìm theo tên hoặc nội dung..." value={searchInput}
-                onChange={(e) => onSearchInput(e.target.value)}
-                className="w-full rounded-xl border border-[#D5C9B9] bg-white/80 px-4 py-2.5 text-sm text-[#332E29] placeholder-[#A39B8F] outline-none focus:border-[#849CA9] focus:ring-1 focus:ring-[#849CA9]" />
+            <div className={`admin-ai-conversation-list flex flex-col gap-3 ${mobileShowDetail ? "hidden lg:flex" : "flex"}`}>
+              <div className="admin-reference-search">
+                <SearchIcon size={17} />
+                <input type="search" aria-label="Tìm kiếm hội thoại" placeholder="Tìm theo tên hoặc nội dung..." value={searchInput} onChange={(event) => onSearchInput(event.target.value)} />
+              </div>
 
               {/* List with own scroll */}
-<div className="admin-scroll flex-1 overflow-y-auto space-y-2 min-h-0 pr-2 pl-0.5 py-0.5" style={{ maxHeight: "calc(70vh - 7rem)" }}>                {convLoading && <p role="status" className="text-sm text-[#7A7369] p-3">Đang tải danh sách...</p>}
+<div className="admin-scroll flex-1 overflow-y-auto space-y-2 min-h-0 pr-2 pl-0.5 py-0.5" >                {convLoading && <p role="status" className="text-sm text-[#7A7369] p-3">Đang tải danh sách...</p>}
                 {convError && <div role="alert" className="text-sm text-[#A45F52] p-3">{convError} <button type="button" onClick={onRetryConversations} className="ml-2 underline text-[#607F91]">Thử lại</button></div>}
                 {!convLoading && !convError && (!convPage?.content?.length
                   ? <p className="text-sm text-[#7A7369] p-3">Chưa có hội thoại nào.</p>
                   : convPage.content.map((c) => (
                     <button key={c.id} type="button" onClick={() => onOpenConversation(c.id)}
-                      className={`w-full text-left rounded-xl border p-3 sm:p-4 transition-colors hover:border-[#849CA9] focus-visible:outline-2 focus-visible:outline-[#849CA9] ${selectedId === c.id ? "border-[#849CA9] bg-[#E9EEF0]" : "border-[#D5C9B9]/60 bg-white/60"}`}>
-                      <span className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <strong className="text-[#332E29]">{c.userName || "Khách"}</strong>
-                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${STATUS_COLORS[c.status] || "bg-gray-100 text-gray-600"}`}>
-                          {STATUS_LABELS[c.status] || c.status}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-2 mt-1 text-xs text-[#7A7369]">
+                      className={`admin-ai-conversation-row w-full text-left rounded-xl border p-2.5 transition-colors hover:border-[#849CA9] focus-visible:outline-2 focus-visible:outline-[#849CA9] ${selectedId === c.id ? "border-[#849CA9] bg-[#E9EEF0]" : "border-[#D5C9B9]/60 bg-white/60"}`}>
+                      <span className="admin-ai-conversation-meta">
+                        <strong className="min-w-0 truncate text-[#332E29]" title={c.guest ? "Khách" : `Tài khoản: ${c.userName || "Chưa có tên"}`}>{c.guest ? "Khách" : `Tài khoản: ${c.userName || "Chưa có tên"}`}</strong>
                         <time>{dateTime(c.startedAt)}</time>
-                        <span>·</span>
-                        <span>{number(c.messageCount)} tin nhắn</span>
                       </span>
-                      <span className="block mt-2 text-sm text-[#7A7369] break-words line-clamp-2">{c.latestQuestion || c.firstQuestion || "Chưa có câu hỏi"}</span>
+                      <span className="admin-ai-conversation-preview">
+                        <span className="min-w-0 truncate" title={c.latestQuestion || c.firstQuestion || "Chưa có câu hỏi"}>{c.latestQuestion || c.firstQuestion || "Chưa có câu hỏi"}</span>
+                        <span className="admin-ai-message-count">{number(c.messageCount)} tin</span>
+                      </span>
+                      {c.status && c.status !== "ACTIVE" && <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[c.status] || "bg-gray-100 text-gray-600"}`}>{STATUS_LABELS[c.status] || c.status}</span>}
                     </button>
                   ))
                 )}
@@ -271,18 +261,20 @@ export function AdminAiMonitoringView({
 
               {/* Pagination */}
               {convPage && convPage.totalPages > 1 && (
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#D5C9B9]/50">
-                  <button type="button" disabled={page <= 0} onClick={() => onPageChange(page - 1)}
-                    className="rounded-lg border border-[#D5C9B9] px-3 py-1.5 text-xs font-semibold text-[#607F91] hover:bg-[#E9EEF0] disabled:opacity-40 disabled:cursor-not-allowed">← Trước</button>
+                <div className="admin-pagination">
                   <span className="text-xs text-[#7A7369]">Trang {page + 1} / {convPage.totalPages}</span>
+                  <div className="flex items-center gap-2">
+                  <button type="button" disabled={page <= 0} onClick={() => onPageChange(page - 1)}
+                    className="rounded-lg border border-[#D5C9B9] px-3 py-1.5 text-xs font-semibold text-[#607F91] hover:bg-[#E9EEF0] disabled:opacity-40 disabled:cursor-not-allowed">Trang trước</button>
                   <button type="button" disabled={page >= convPage.totalPages - 1} onClick={() => onPageChange(page + 1)}
-                    className="rounded-lg border border-[#D5C9B9] px-3 py-1.5 text-xs font-semibold text-[#607F91] hover:bg-[#E9EEF0] disabled:opacity-40 disabled:cursor-not-allowed">Sau →</button>
+                    className="rounded-lg border border-[#D5C9B9] px-3 py-1.5 text-xs font-semibold text-[#607F91] hover:bg-[#E9EEF0] disabled:opacity-40 disabled:cursor-not-allowed">Trang sau</button>
+                  </div>
                 </div>
               )}
             </div>
 
             {/* Right column — conversation detail */}
-            <div className={`flex-1 flex flex-col min-w-0 ${mobileShowDetail ? "flex" : "hidden lg:flex"}`}>
+            <div className={`admin-ai-conversation-detail flex-1 flex flex-col min-w-0 ${mobileShowDetail ? "flex" : "hidden lg:flex"}`}>
               {!selectedId && (
                 <div className="flex-1 flex items-center justify-center text-center p-8">
                   <div>
@@ -299,18 +291,18 @@ export function AdminAiMonitoringView({
                 <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D5C9B9]/60">
                   <div className="min-w-0">
                     <h3 className="font-sans text-xl text-[#332E29] truncate">
-                      {detail?.userName || "Hội thoại"} {detail?.guest && <span className="text-xs font-sans text-[#7A7369]">(khách)</span>}
+                      {detail ? (detail.guest ? "Khách" : `Tài khoản: ${detail.userName || "Chưa có tên"}`) : "Hội thoại"}
                     </h3>
                     {detail && <p className="text-xs text-[#7A7369] mt-0.5">{dateTime(detail.startedAt)}</p>}
                   </div>
                   <button type="button" onClick={onCloseConversation}
                     className="shrink-0 rounded-lg border border-[#D5C9B9] px-3 py-1.5 text-xs font-semibold text-[#607F91] hover:bg-[#E9EEF0] lg:hidden">← Quay lại</button>
                   <button type="button" onClick={onCloseConversation}
-                    className="shrink-0 text-sm text-[#607F91] underline hidden lg:inline">Đóng</button>
+                    className="admin-ai-close-detail shrink-0 text-sm hidden lg:inline">Đóng</button>
                 </div>
 
                 {/* Messages area with own scroll */}
-<div className="admin-scroll flex-1 overflow-y-auto min-h-0 space-y-3 pr-3" style={{ maxHeight: "calc(70vh - 5rem)" }} aria-label="Chi tiết hội thoại">                  {detailLoading && <p role="status" className="text-sm text-[#7A7369]">Đang tải hội thoại...</p>}
+<div className="admin-scroll flex-1 overflow-y-auto min-h-0 space-y-3 pr-3"  aria-label="Chi tiết hội thoại">                  {detailLoading && <p role="status" className="text-sm text-[#7A7369]">Đang tải hội thoại...</p>}
                   {detailError && <div role="alert" className="text-sm text-[#A45F52]">{detailError} <button type="button" onClick={() => onOpenConversation(selectedId)} className="ml-2 underline">Thử lại</button></div>}
                   {detail && (detail.messages?.length ? detail.messages.map((message) => (
                     <div key={message.id} className={`flex ${message.role === "USER" ? "justify-end" : "justify-start"}`}>
@@ -318,7 +310,7 @@ export function AdminAiMonitoringView({
                         ? "bg-[#849CA9]/15 text-[#332E29] rounded-br-md"
                         : "bg-white border border-[#D5C9B9]/50 text-[#332E29] rounded-bl-md"}`}>
                         <div className="flex justify-between gap-2 text-[10px] text-[#7A7369] mb-1.5">
-                          <strong className="uppercase tracking-wide">{message.role === "USER" ? "Khách hàng" : "Trợ lý AI"}</strong>
+                          <strong className="uppercase tracking-wide">{message.role === "USER" ? (detail.guest ? "Khách" : `Tài khoản: ${detail.userName || "Chưa có tên"}`) : "Trợ lý AI"}</strong>
                           <time>{dateTime(message.createdAt)}</time>
                         </div>
                         <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed">{message.content}</p>
@@ -344,7 +336,7 @@ export function AdminAiMonitoringView({
 
           </div>
         </section>
-      </>}
+      )}
     </div>
   );
 }

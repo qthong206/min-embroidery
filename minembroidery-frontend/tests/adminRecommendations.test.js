@@ -59,17 +59,18 @@ test("recommendation view renders loading retry empty and populated states witho
     };
     const empty = render({ data });
     assert.match(empty, /Chưa có lượt xem trong khoảng thời gian này/);
-    assert.match(empty, /value="7"/); assert.match(empty, /value="30"/); assert.match(empty, /value="90"/);
+    assert.match(empty, /aria-label="Khoảng thời gian" aria-haspopup="listbox" aria-expanded="false"/);
+    for (const days of [7, 30, 90]) {
+      assert.match(render({ data, days }), new RegExp(`<span class="truncate">${days} ngày</span>`));
+    }
     const filled = render({ data: { ...data, topViewedProducts: [{ id: 7, name: "Thiệp <hoa>", count: 1234 }] } });
     for (const label of ["Vector hợp lệ", "Vector cũ hoặc không hợp lệ", "Chưa có vector", "Cấu hình đang dùng", "gemini-embedding-001", "Chu kỳ giảm một nửa"]) assert.ok(filled.includes(label));
     assert.match(filled, /1[.,]234/); assert.match(filled, /href="\/product\/7"/);
     assert.match(filled, /Thiệp &lt;hoa&gt;/);
     assert.doesNotMatch(filled, /<hoa>|OFFERED_PRODUCT|Tổng token đã dùng/);
     assert.match(filled, /không phải số lần hiển thị gợi ý/);
-    assert.match(filled, /Bản ghi hành vi PURCHASE trong 30 ngày/);
-    assert.match(filled, /Bản ghi hành vi PURCHASE toàn thời gian/);
-    assert.match(filled, /Đơn hoàn tất trong 30 ngày/);
-    assert.match(filled, /Đơn hoàn tất toàn thời gian/);
+    assert.match(filled, /<section aria-label="Trong 30 ngày">(?:(?!<\/section>)[\s\S])*Bản ghi mua hàng(?:(?!<\/section>)[\s\S])*Đơn hoàn tất/);
+    assert.match(filled, /<section aria-label="Toàn thời gian">(?:(?!<\/section>)[\s\S])*Bản ghi mua hàng(?:(?!<\/section>)[\s\S])*Đơn hoàn tất/);
     assert.match(filled, /thời điểm hoàn tất/);
     assert.doesNotMatch(filled, /Lượt PURCHASE/);
     const withoutOrderCounts = { ...data, completedOrders: undefined };

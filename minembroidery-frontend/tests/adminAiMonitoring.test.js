@@ -56,7 +56,7 @@ test("Admin AI view renders two-column layout with search, pagination and chat b
   try {
     const { AdminAiMonitoringView } = await vite.ssrLoadModule("/src/pages/admin/AdminAiMonitoring.jsx");
     const noop = () => {};
-    const render = (props) => renderToString(React.createElement(MemoryRouter, null,
+    const render = (props, path = "/admin/ai") => renderToString(React.createElement(MemoryRouter, { initialEntries: [path] },
       React.createElement(AdminAiMonitoringView, {
         onRetryOverview: noop, onOpenConversation: noop, onCloseConversation: noop,
         onSearchInput: noop, onPageChange: noop, onRetryConversations: noop, ...props,
@@ -74,7 +74,7 @@ test("Admin AI view renders two-column layout with search, pagination and chat b
       overview: { topSuggestedProducts: [], topViewedProducts: [], topViewedCategories: [] },
       convPage: { content: [], totalPages: 0, totalElements: 0 },
       convLoading: false,
-    });
+    }, "/admin/ai?tab=conversations");
     assert.match(emptyConv, /Chưa có hội thoại nào/);
     assert.match(emptyConv, /Chọn một hội thoại để xem/);
 
@@ -89,7 +89,7 @@ test("Admin AI view renders two-column layout with search, pagination and chat b
         topViewedCategories: [{ id: 2, name: "Thiệp", count: 1 }],
       },
       convPage: {
-        content: [{ id: 5, userName: "Khách", messageCount: 2, latestQuestion: "Tìm thiệp", status: "ACTIVE", startedAt: "2026-01-01T00:00:00" }],
+        content: [{ id: 5, userName: "Khách", guest: true, messageCount: 2, latestQuestion: "Tìm thiệp", status: "ACTIVE", startedAt: "2026-01-01T00:00:00" }],
         totalPages: 1, totalElements: 1,
       },
       convLoading: false,
@@ -97,13 +97,19 @@ test("Admin AI view renders two-column layout with search, pagination and chat b
         { id: 1, role: "USER", content: "Tìm thiệp", recommendedProducts: [] },
         { id: 2, role: "ASSISTANT", content: "Mời xem", recommendedProducts: [{ id: 7, name: "Thiệp hoa" }] },
       ] },
-    });
-    // Conversation list renders status badge
-    assert.match(populated, /Đang mở/);
-    assert.match(populated, /Tổng token đã dùng/);
-    assert.match(populated, /1[.,]234/);
+    }, "/admin/ai?tab=conversations");
+    // The default status is intentionally hidden; non-default status stays visible.
+    assert.doesNotMatch(populated, /Đang mở/);
+    const closed = render({ convPage: { content: [{ id: 6, status: "CLOSED" }], totalPages: 1 } }, "/admin/ai?tab=conversations");
+    assert.match(closed, /Đã đóng/);
+    // Overview metrics remain available in their own tab.
+    const metrics = render({ overview: { conversationCount: 1, registeredConversationCount: 1, guestConversationCount: 0, userMessageCount: 1, suggestedProductCount: 1, productViewCount: 1, totalTokensUsed: 1234 } });
+    assert.match(metrics, /Tổng token đã dùng/);
+    assert.match(metrics, /1[.,]234/);
+    assert.match(metrics, /1 có đăng nhập · 0 khách/);
+    assert.match(metrics, /Lượt xem sản phẩm: 1/);
     // Chat detail renders
-    assert.match(populated, /Khách hàng/);
+    assert.match(populated, /Khách<\/strong>/);
     assert.match(populated, /Trợ lý AI/);
     assert.match(populated, /Sản phẩm đã gợi ý/);
     assert.match(populated, /product\/7/);
