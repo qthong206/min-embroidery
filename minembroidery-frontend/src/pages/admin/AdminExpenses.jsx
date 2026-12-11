@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { adminExpenseApi } from "../../services/adminExpenseApi";
 import { apiError } from "../../services/apiError";
 import { createAdminExpensesSession } from "../../services/createAdminExpensesSession";
-import { EditIcon, TrashIcon, WalletIcon } from "../../components/CustomerIcon";
+import { SearchIcon, WalletIcon } from "../../components/CustomerIcon";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
 import AutoGrowTextarea from "../../components/AutoGrowTextarea";
 
@@ -170,7 +170,7 @@ function ExpenseFormModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-6 py-2.5 rounded-2xl bg-[#849CA9] text-white text-sm font-bold tracking-wide shadow-[0_8px_15px_rgba(132,156,169,0.25)] hover:bg-[#70A1B7] hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-6 py-2.5 rounded-2xl bg-[#849CA9] text-white text-sm font-bold tracking-wide shadow-[0_8px_15px_rgba(132,156,169,0.25)] hover:bg-[#70A1B7] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? "Đang lưu..." : isEdit ? "Lưu thay đổi" : "Thêm khoản chi"}
             </button>
@@ -348,38 +348,36 @@ export default function AdminExpenses() {
     Boolean(state.query) || Boolean(state.fromDate) || Boolean(state.toDate);
 
   return (
-    <div className="space-y-6 animate-fadeIn pb-12">
+    <div className="admin-list-page admin-expenses-list flex flex-col gap-6 animate-fadeIn pb-12">
       {/* ── HEADER & STATS ── */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#DED9D0]/60 pb-6">
         <div>
-          <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-[#849CA9]">
-            Quản trị tài chính
-          </span>
-          <h1 className="text-3xl font-sans text-[#332E29] mt-0.5">Chi phí</h1>
+          <div className="flex items-center gap-3"><WalletIcon size={24} className="text-[#849CA9]" /><h1 className="text-[#332E29]">Chi phí</h1></div>
           <p className="text-sm text-[#7A7369] mt-1">
             Theo dõi chi tiêu nguyên vật liệu, vận hành và dòng tiền xưởng thêu.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="admin-list-header-actions flex flex-wrap items-center gap-3">
+          <span className="admin-total-badge">Tổng số: {state.totalElements} khoản chi</span>
           <button
             type="button"
             onClick={openCreateModal}
-            className="flex items-center gap-2 bg-[#849CA9] text-white text-xs font-bold uppercase tracking-wider px-5 py-3 rounded-2xl shadow-[0_8px_15px_rgba(132,156,169,0.25)] hover:bg-[#70A1B7] hover:-translate-y-0.5 transition-all"
+            className="flex items-center gap-2 bg-[#849CA9] text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-[0_8px_15px_rgba(132,156,169,0.25)] hover:bg-[#70A1B7] transition-all"
           >
-            <span>＋</span>
+            <span>+</span>
             <span>Thêm khoản chi</span>
           </button>
         </div>
       </div>
 
       {/* ── STATS CARDS ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="admin-expense-stats grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-gradient-to-br from-[#EBE7E0] to-[#F5F2EE] rounded-2xl p-5 shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Tổng chi phí (theo bộ lọc)
           </span>
-          <div className="text-2xl font-sans font-bold text-[#D48A7A] mt-2 font-sans">
+          <div className="text-2xl font-sans font-semibold text-[#332E29] mt-2">
             {formatMoney(state.filteredTotalAmount)}
           </div>
           <span className="text-[11px] text-[#7A7369] mt-1 block">
@@ -391,7 +389,7 @@ export default function AdminExpenses() {
           <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#A39B8F]">
             Số khoản chi
           </span>
-          <div className="text-2xl font-sans font-bold text-[#332E29] mt-2 font-sans">
+          <div className="text-2xl font-sans font-semibold text-[#332E29] mt-2">
             {state.totalElements}
           </div>
           <span className="text-[11px] text-[#7A7369] mt-1 block">
@@ -415,14 +413,12 @@ export default function AdminExpenses() {
       )}
 
       {/* ── FILTER & SEARCH BAR ── */}
-      <div className="bg-[#EBE7E0] rounded-2xl p-4 sm:p-5 shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)] space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="space-y-3">
+        <div className="admin-expense-filters grid grid-cols-2 gap-3">
           {/* Search */}
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F] mb-1">
-              Tìm kiếm
-            </label>
-            <input
+          <div className="admin-reference-search col-span-2 md:col-span-1 md:self-end">
+            <SearchIcon size={17} />
+            <input aria-label="Tìm kiếm khoản chi"
               type="text"
               placeholder="Tìm theo tên hoặc ghi chú..."
               className={inputCls}
@@ -433,11 +429,11 @@ export default function AdminExpenses() {
 
           {/* From Date */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F] mb-1">
+            <label htmlFor="expense-from-date" className="block text-xs font-semibold tracking-wide text-[#7A7369] mb-1">
               Từ ngày
             </label>
             <input
-              type="date"
+              id="expense-from-date" type="date"
               className={inputCls}
               value={fromDateInput}
               onChange={(e) => handleFromDateChange(e.target.value)}
@@ -446,11 +442,11 @@ export default function AdminExpenses() {
 
           {/* To Date */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F] mb-1">
+            <label htmlFor="expense-to-date" className="block text-xs font-semibold tracking-wide text-[#7A7369] mb-1">
               Đến ngày
             </label>
             <input
-              type="date"
+              id="expense-to-date" type="date"
               className={inputCls}
               value={toDateInput}
               onChange={(e) => handleToDateChange(e.target.value)}
@@ -530,10 +526,10 @@ export default function AdminExpenses() {
           {/* DESKTOP TABLE */}
           <div className="hidden md:block overflow-x-auto rounded-2xl bg-[#F3EFEB] shadow-[6px_6px_15px_rgba(135,125,110,0.15),_-4px_-4px_12px_rgba(255,255,255,0.8)] border border-white/60">
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-[#EBE7E0] border-b border-[#DED9D0]/70 text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F]">
+              <thead className="admin-table-heading bg-[#EBE7E0] border-b border-[#DED9D0]/70 text-[10px] font-bold uppercase tracking-[0.2em] text-[#A39B8F]">
                 <tr>
                   <th className="py-4 px-5">Tên khoản chi</th>
-                  <th className="py-4 px-5">Số tiền</th>
+                  <th className="py-4 px-5 text-right">Số tiền</th>
                   <th className="py-4 px-5">Ngày chi</th>
                   <th className="py-4 px-5">Ghi chú</th>
                   <th className="py-4 px-5 text-right">Thao tác</th>
@@ -548,7 +544,7 @@ export default function AdminExpenses() {
                     <td className="py-4 px-5 font-medium text-[#332E29]">
                       {expense.name}
                     </td>
-                    <td className="py-4 px-5 font-sans font-bold text-[#D48A7A]">
+                    <td className="py-4 px-5 text-right font-sans font-semibold text-[#332E29]">
                       {formatMoney(expense.amount)}
                     </td>
                     <td className="py-4 px-5 font-sans text-xs text-[#7A7369]">
@@ -562,18 +558,18 @@ export default function AdminExpenses() {
                         <button
                           type="button"
                           onClick={() => openEditModal(expense)}
-                          className="w-8 h-8 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-xs text-[#7A7369] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-[#849CA9] hover:text-white transition-all"
-                          title="Sửa"
+                          className="px-3 h-9 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-sm font-semibold text-[#4F6875] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-[#849CA9] hover:text-white transition-all"
+                          aria-label={`Sửa khoản chi ${expense.name}`} title="Sửa"
                         >
-                          <EditIcon size={16} />
+                          Sửa
                         </button>
                         <button
                           type="button"
                           onClick={() => openDeleteModal(expense)}
-                          className="w-8 h-8 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-xs text-[#7A7369] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-red-600 hover:text-white transition-all"
-                          title="Xóa"
+                          className="px-3 h-9 rounded-xl bg-[#F3EFEB] flex items-center justify-center text-sm font-semibold text-[#4F6875] shadow-[2px_2px_5px_rgba(135,125,110,0.2),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-red-600 hover:text-white transition-all"
+                          aria-label={`Xóa khoản chi ${expense.name}`} title="Xóa"
                         >
-                          <TrashIcon size={16} />
+                          Xóa
                         </button>
                       </div>
                     </td>
@@ -594,7 +590,7 @@ export default function AdminExpenses() {
                   <h4 className="font-sans font-bold text-[#332E29]">
                     {expense.name}
                   </h4>
-                  <span className="font-sans font-bold text-[#D48A7A]">
+                  <span className="font-sans font-semibold text-[#332E29]">
                     {formatMoney(expense.amount)}
                   </span>
                 </div>
@@ -615,14 +611,14 @@ export default function AdminExpenses() {
                     onClick={() => openEditModal(expense)}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-xs font-semibold text-[#7A7369] shadow-sm hover:bg-[#849CA9] hover:text-white transition-all"
                   >
-                    <EditIcon size={15} /> Sửa
+                    Sửa
                   </button>
                   <button
                     type="button"
                     onClick={() => openDeleteModal(expense)}
                     className="px-3 py-1.5 rounded-xl bg-[#F3EFEB] text-xs font-semibold text-red-600 shadow-sm hover:bg-red-600 hover:text-white transition-all"
                   >
-                    <TrashIcon size={15} /> Xóa
+                    Xóa
                   </button>
                 </div>
               </div>
@@ -630,7 +626,7 @@ export default function AdminExpenses() {
           </div>
 
           {/* PAGINATION */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#DED9D0]/60">
+          <div className="admin-pagination">
             <span className="text-xs text-[#7A7369]">
               Trang {state.page + 1} / {Math.max(1, state.totalPages)} ({state.totalElements} khoản chi)
             </span>
@@ -641,7 +637,7 @@ export default function AdminExpenses() {
                 disabled={state.first || state.page <= 0}
                 className="px-4 py-2 rounded-xl bg-[#F3EFEB] text-xs font-bold text-[#332E29] shadow-[2px_2px_5px_rgba(135,125,110,0.15),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-[#849CA9] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                ← Trước
+                Trang trước
               </button>
               <button
                 type="button"
@@ -649,7 +645,7 @@ export default function AdminExpenses() {
                 disabled={state.last || (state.totalPages > 0 && state.page + 1 >= state.totalPages)}
                 className="px-4 py-2 rounded-xl bg-[#F3EFEB] text-xs font-bold text-[#332E29] shadow-[2px_2px_5px_rgba(135,125,110,0.15),_-2px_-2px_5px_rgba(255,255,255,0.8)] hover:bg-[#849CA9] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Sau →
+                Trang sau
               </button>
             </div>
           </div>

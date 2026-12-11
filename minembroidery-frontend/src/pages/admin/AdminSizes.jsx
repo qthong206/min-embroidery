@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { adminCategoryApi } from "../../services/adminCategoryApi.js";
 import { adminSizeApi } from "../../services/adminSizeApi.js";
 import { apiError } from "../../services/apiError.js";
-import { AlertCircleIcon, CloseIcon, EditIcon, RulerIcon, TrashIcon } from "../../components/CustomerIcon.jsx";
+import { AlertCircleIcon, CloseIcon, RulerIcon, SearchIcon } from "../../components/CustomerIcon.jsx";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal.jsx";
 
 const inputCls = "w-full rounded-xl border border-transparent bg-[#E9E4DB] px-4 py-2.5 text-sm text-[#332E29] outline-none transition-all focus:border-[#849CA9]";
@@ -11,6 +11,8 @@ export default function AdminSizes() {
   const [sizes, setSizes] = useState([]);
   const [categories, setCategories] = useState([]);
   const [filterCategoryId, setFilterCategoryId] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sizeCategoryIds, setSizeCategoryIds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -29,6 +31,7 @@ export default function AdminSizes() {
       ]);
       setSizes(Array.isArray(sizeData) ? sizeData : []);
       setCategories(Array.isArray(categoryData) ? categoryData : []);
+      setSizeCategoryIds((previous) => [...new Set([...(categoryId ? previous : []), ...(Array.isArray(sizeData) ? sizeData : []).map((size) => String(size.categoryId))])]);
     } catch (err) {
       setError(apiError(err).message || "Không thể tải danh sách kích thước.");
     } finally {
@@ -42,6 +45,7 @@ export default function AdminSizes() {
       .then(([sizeData, categoryData]) => {
         if (!active) return;
         setSizes(Array.isArray(sizeData) ? sizeData : []);
+        setSizeCategoryIds([...new Set((Array.isArray(sizeData) ? sizeData : []).map((size) => String(size.categoryId)))]);
         setCategories(Array.isArray(categoryData) ? categoryData : []);
       })
       .catch((err) => {
@@ -54,6 +58,11 @@ export default function AdminSizes() {
   }, []);
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [Number(c.id), c.name])), [categories]);
+
+  const filteredSizes = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase("vi");
+    return sizes.filter((size) => `${size.name} ${size.categoryName || categoryMap.get(Number(size.categoryId)) || ""}`.toLocaleLowerCase("vi").includes(query));
+  }, [sizes, searchTerm, categoryMap]);
 
   const openCreate = () => {
     setEditing({ id: null });
@@ -102,7 +111,7 @@ export default function AdminSizes() {
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-fadeIn">
+    <div className="admin-list-page admin-sizes-list flex flex-col gap-6 animate-fadeIn">
       <div className="flex flex-col items-start justify-between gap-4 border-b border-[#DED9D0]/70 pb-5 sm:flex-row sm:items-end">
         <div>
           <div className="flex items-center gap-3">
@@ -111,30 +120,38 @@ export default function AdminSizes() {
           </div>
           <p className="mt-1 text-sm text-[#7A7369]">Quản lý kích thước được phép chọn theo từng danh mục</p>
         </div>
-        <button type="button" onClick={openCreate} className="rounded-2xl bg-[#849CA9] px-5 py-3 text-sm font-bold text-white shadow-md hover:bg-[#708A96]">Thêm kích thước</button>
+        <div className="admin-list-header-actions flex flex-wrap items-center gap-3">
+          <span className="admin-total-badge">Tổng số: {sizes.length} kích thước</span>
+          <button type="button" onClick={openCreate} className="rounded-2xl bg-[#849CA9] px-5 py-3 text-sm font-bold text-white shadow-md hover:bg-[#708A96]">+ Thêm kích thước</button>
+        </div>
       </div>
 
-      {success && <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><span>{success}</span><button type="button" onClick={() => setSuccess(null)}><CloseIcon size={17} /></button></div>}
+      {success && <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><span>{success}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setSuccess(null)}><CloseIcon size={17} /></button></div>}
       {error && <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertCircleIcon size={18} /><span>{error}</span></div>}
 
-      <div className="w-full sm:w-80">
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#7A7369]">Lọc theo danh mục</label>
-        <select value={filterCategoryId} onChange={(e) => { setFilterCategoryId(e.target.value); load(e.target.value); }} className={inputCls}>
-          <option value="">Tất cả danh mục</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+      <div className="admin-list-filters">
+        <div className="admin-reference-search">
+          <SearchIcon size={17} />
+          <input aria-label="Tìm kiếm kích thước" placeholder="Tìm theo kích thước hoặc danh mục..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+        </div>
+        <div className="admin-filter-chips hide-scroll" aria-label="Lọc theo danh mục">
+          <button type="button" aria-pressed={filterCategoryId === ""} onClick={() => { setFilterCategoryId(""); load(""); }}>Tất cả</button>
+          {categories.filter((category) => sizeCategoryIds.includes(String(category.id))).map((category) => (
+            <button key={category.id} type="button" aria-pressed={filterCategoryId === String(category.id)} onClick={() => { setFilterCategoryId(String(category.id)); load(String(category.id)); }}>{category.name}</button>
+          ))}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-[2rem] border border-white/40 bg-[#EBE7E0] shadow-[6px_6px_15px_rgba(135,125,110,0.15)]">
-        <div className="grid min-w-[640px] grid-cols-[2fr_2fr_auto] bg-[#849CA9] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white"><div>Kích thước</div><div>Danh mục</div><div>Thao tác</div></div>
+        <div className="admin-table-heading admin-size-grid grid"><div>Kích thước</div><div>Danh mục</div><div>Thao tác</div></div>
         <div className="min-w-[640px] divide-y divide-[#DED9D0]/60">
-          {loading ? <div className="p-12 text-center text-sm text-[#7A7369]">Đang tải dữ liệu...</div> : sizes.length === 0 ? <div className="p-12 text-center text-sm text-[#7A7369]">Chưa có kích thước cho danh mục này.</div> : sizes.map((size) => (
-            <div key={size.id} className="grid grid-cols-[2fr_2fr_auto] items-center px-6 py-4 text-sm text-[#332E29] hover:bg-[#E4DFD6]/60">
+          {loading ? <div className="p-12 text-center text-sm text-[#7A7369]">Đang tải dữ liệu...</div> : filteredSizes.length === 0 ? <div className="p-12 text-center text-sm text-[#7A7369]">{searchTerm ? "Không tìm thấy kích thước phù hợp." : "Chưa có kích thước cho danh mục này."}</div> : filteredSizes.map((size) => (
+            <div key={size.id} className="admin-size-grid grid items-center py-4 text-sm text-[#332E29] hover:bg-[#E4DFD6]/60">
               <div className="font-semibold">{size.name}</div>
               <div>{size.categoryName || categoryMap.get(Number(size.categoryId)) || "—"}</div>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => openEdit(size)} className="inline-flex items-center gap-1 rounded-xl bg-[#F3EFEB] px-3 py-1.5 font-bold text-[#849CA9]"><EditIcon size={15} /> Sửa</button>
-                <button type="button" onClick={() => { setDeleting(size); setError(null); }} className="inline-flex items-center gap-1 rounded-xl bg-[#F3EFEB] px-3 py-1.5 font-bold text-[#D48A7A]"><TrashIcon size={15} /> Xóa</button>
+              <div className="flex gap-2 justify-end">
+                <button type="button" onClick={() => openEdit(size)} className="inline-flex items-center gap-1 rounded-xl bg-[#F3EFEB] px-3 py-1.5 font-bold text-[#849CA9]">Sửa</button>
+                <button type="button" onClick={() => { setDeleting(size); setError(null); }} className="inline-flex items-center gap-1 rounded-xl bg-[#F3EFEB] px-3 py-1.5 font-bold text-[#D48A7A]">Xóa</button>
               </div>
             </div>
           ))}

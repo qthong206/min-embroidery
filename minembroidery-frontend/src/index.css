@@ -844,7 +844,7 @@ html, .craft-paper {
 .admin-list-page [class*="text-[#849CA9]"] { color: #4F6875; }
 .admin-list-page [class*="text-[#D48A7A]"] { color: #934C3E; }
 .admin-list-page input::placeholder { color: #62564A; opacity: 1; }
-.admin-list-page button[class*="bg-[#849CA9]"][class*="text-white"], .admin-list-page span[class*="bg-[#849CA9]"][class*="text-white"] { background-color: var(--color-sage-ink); }
+.admin-list-page button[class~="bg-[#849CA9]"][class~="text-white"], .admin-list-page span[class~="bg-[#849CA9]"][class~="text-white"] { background-color: var(--color-sage-ink); }
 .admin-list-page button:focus-visible, .admin-list-page input:focus-visible, .admin-list-page select:focus-visible { outline: 2px solid var(--color-sage-deep); outline-offset: 3px; }
 .admin-list-page [class*="focus:ring"]:focus:not(:focus-visible) { --tw-ring-shadow: 0 0 #0000; }
 .admin-orders-list table { font-size: 14px; }
@@ -925,7 +925,7 @@ body:has(.admin-typography) [data-admin-modal-backdrop] * {
 .admin-products-list span[class*="bg-amber-500/15"], .admin-products-list span[class*="bg-[#D48A7A]/20"] { white-space: nowrap; }
 
 /* Shared column heading and spacing for the three catalogue/admin lists. */
-.admin-list-page .admin-table-heading {
+.admin-typography .admin-table-heading {
   height: 48px;
   background: var(--color-sage-ink);
   color: white;
@@ -963,3 +963,46 @@ body:has(.admin-typography) [data-admin-modal-backdrop] * {
   .admin-product-actions { gap: 8px; justify-content: flex-end; }
   .admin-product-actions button { height: 34px; padding: 0 12px; }
 }
+
+/* Extend the established admin list controls to sizes, customers and expenses. */
+.admin-typography .admin-table-heading th { height: 48px; padding-block: 0; color: inherit; font-weight: 600; letter-spacing: .05em; }
+.admin-size-grid { grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) 128px; gap: 24px; min-width: 640px; padding-inline: 24px; align-items: center; }
+.admin-size-grid > :last-child { text-align: right; }
+.admin-sizes-list .admin-size-grid button { height: 34px; padding-block: 0; }
+.admin-customers-list table { min-width: 1080px; table-layout: fixed; }
+.admin-customers-list table :is(th, td) { padding-inline: 24px; }
+.admin-customers-list table th:first-child { width: 29%; }
+.admin-customers-list table th:nth-child(2) { width: 17%; }
+.admin-customers-list table th:nth-child(3) { width: 15%; }
+.admin-customers-list table th:nth-child(4) { width: 10%; }
+.admin-customers-list table th:nth-child(5) { width: 19%; }
+.admin-customers-list table th:last-child { width: 10%; }
+.admin-customers-list table td > .flex > .min-w-0 { flex: 1; }
+.admin-customers-list table button, .admin-customers-list table td:nth-child(2) > span { white-space: nowrap; }
+.admin-expenses-list .admin-expense-stats [class*="tracking-"] { letter-spacing: .05em; }
+.admin-expenses-list .admin-expense-filters input { height: 44px; border: 1px solid #DED9D0; border-radius: 16px; background: white; box-shadow: inset 0 2px 4px rgb(0 0 0 / .05); }
+.admin-expense-filters .admin-reference-search > svg { top: 14px; }
+.admin-expenses-list table :is(th, td) { padding-inline: 24px; }
+.admin-expenses-list table :is(th, td):nth-child(2), .admin-expenses-list table :is(th, td):nth-child(3) { white-space: nowrap; }
+.admin-expenses-list button[aria-label^="Xóa khoản chi"] { color: #934C3E; }
+.admin-expenses-list button[aria-label^="Xóa khoản chi"]:hover { color: white; }
+.admin-pagination, .admin-orders-list .pt-4.border-t {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding-top: 16px; border-top: 1px solid #DED9D0; color: #62564A; font-size: 14px;
+}
+.admin-pagination > div, .admin-orders-list .pt-4.border-t > div { display: flex; gap: 8px; }
+.admin-pagination button, .admin-orders-list .pt-4.border-t button {
+  min-height: 36px; padding: 6px 12px; border: 1px solid #DED9D0; border-radius: 12px;
+  background: #F3EFEB; color: #332E29; font-size: 14px; font-weight: 600; box-shadow: none; white-space: nowrap;
+}
+.admin-pagination button:hover:not(:disabled), .admin-orders-list .pt-4.border-t button:hover:not(:disabled) { background: #E9E4DB; color: #332E29; }
+.admin-pagination button:disabled, .admin-orders-list .pt-4.border-t button:disabled { opacity: .45; cursor: not-allowed; }
+.admin-typography :is(a, button, input, select, textarea):focus:not(:focus-visible) { outline: none; --tw-ring-shadow: 0 0 #0000; }
+.admin-typography :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--color-sage-ink); outline-offset: 3px; }
+@media (min-width: 48rem) { .admin-expense-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
+
+body:has(.admin-typography) [data-admin-modal-backdrop] [class*="text-[#A39B8F]"],
+body:has(.admin-typography) [data-admin-modal-backdrop] [class*="text-[#7A7369]"] { color: #62564A; }
+body:has(.admin-typography) [data-admin-modal-backdrop] [class*="text-[#849CA9]"] { color: var(--color-sage-ink); }
+body:has(.admin-typography) [data-admin-modal-backdrop] button[class~="bg-[#849CA9]"][class~="text-white"] { background-color: var(--color-sage-ink); }
+@media (max-width: 39.999rem) { .admin-customers-list > div:first-child > .admin-total-badge { align-self: flex-start; } }

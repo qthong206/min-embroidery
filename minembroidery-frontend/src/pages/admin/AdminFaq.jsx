@@ -82,7 +82,7 @@ export default function AdminFaq() {
         </tbody>
       </table>
     </div>
-    {data?.totalPages > 1 && <div className="flex items-center justify-between gap-3 mt-4 text-sm"><button type="button" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} className="text-[#607F91] disabled:opacity-40">← Trước</button><span className="text-[#7A7369]">Trang {page + 1} / {data.totalPages}</span><button type="button" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage(page + 1)} className="text-[#607F91] disabled:opacity-40">Sau →</button></div>}
+    {data?.totalPages > 1 && <div className="admin-pagination"><span>Trang {page + 1} / {data.totalPages}</span><div className="flex items-center gap-2"><button type="button" disabled={page === 0 || loading} onClick={() => setPage(page - 1)} className="text-[#607F91] disabled:opacity-40">Trang trước</button><button type="button" disabled={page + 1 >= data.totalPages || loading} onClick={() => setPage(page + 1)} className="text-[#607F91] disabled:opacity-40">Trang sau</button></div></div>}
 
     {editing && <AdminModal onClose={() => !saving && setEditing(null)} closeOnBackdrop={!saving} ariaLabelledby="faq-form-title" panelClassName="admin-scroll max-w-xl max-h-[90dvh] overflow-y-auto p-6 sm:p-8">
       <div className="flex items-center justify-between mb-5"><h2 id="faq-form-title" className="font-sans text-xl">{editing.id ? "Sửa FAQ" : "Thêm FAQ"}</h2><AdminModalCloseButton disabled={saving} onClick={() => setEditing(null)} /></div>

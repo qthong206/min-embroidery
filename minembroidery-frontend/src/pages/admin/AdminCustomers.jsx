@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { adminCustomerApi } from "../../services/adminCustomerApi";
 import { apiError } from "../../services/apiError";
 import { createAdminCustomersSession } from "../../services/createAdminCustomersSession";
+import { SearchIcon, UserIcon } from "../../components/CustomerIcon";
 import AdminModal, { AdminModalCloseButton } from "../../components/AdminModal";
 
 function formatDate(isoString) {
@@ -125,7 +126,7 @@ function CustomerDetailModal({
                     <StatusBadge status={customer.status} />
                   </div>
                   <p className="text-xs text-[#7A7369] font-sans mt-0.5">{customer.email || "—"}</p>
-                  <p className="text-xs text-[#7A7369] font-sans">{customer.phone || "—"}</p>
+                  {customer.phone && <p className="text-xs text-[#7A7369] font-sans">{customer.phone}</p>}
                 </div>
               </div>
 
@@ -197,7 +198,7 @@ function CustomerDetailModal({
                   </div>
                   <div>
                     <span className="text-[10px] text-[#7A7369] block">Chi tiêu từ đơn hoàn tất</span>
-                    <span className="font-sans font-bold text-sm text-[#849CA9]">
+                    <span className="font-sans font-semibold text-sm text-[#332E29]">
                       {formatMoney(customer.completedSpent)}
                     </span>
                   </div>
@@ -317,8 +318,8 @@ export default function AdminCustomers() {
     }, 400);
   };
 
-  const handleStatusChange = (e) => {
-    session.setStatusFilter(e.target.value);
+  const handleStatusChange = (value) => {
+    session.setStatusFilter(value);
   };
 
   const {
@@ -340,42 +341,21 @@ export default function AdminCustomers() {
   } = state;
 
   return (
-    <div className="animate-fadeIn space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DED9D0]/60 pb-6">
+    <div className="admin-list-page admin-customers-list flex flex-col gap-6 animate-fadeIn">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DED9D0]/70 pb-5">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#849CA9] block mb-1">
-            Quản trị khách hàng
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-sans text-[#332E29] tracking-tight">
-            Khách hàng
-          </h1>
-          <p className="text-xs text-[#7A7369] mt-1">
-            Tổng khách hàng phù hợp bộ lọc: <span className="font-sans font-bold text-[#332E29]">{totalElements}</span>
-          </p>
+          <div className="flex items-center gap-3"><UserIcon size={24} className="text-[#849CA9]" /><h1 className="text-[#332E29]">Khách hàng</h1></div>
+          <p className="text-sm text-[#7A7369] mt-1">Theo dõi hồ sơ và hoạt động mua sắm của khách hàng.</p>
         </div>
-
-        {/* Filter and Search Bar */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
-          <select
-            value={statusFilter}
-            onChange={handleStatusChange}
-            className="bg-[#E9E4DB] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)]"
-          >
-            {CUSTOMER_STATUS_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="text"
-            placeholder="Tìm theo tên, email, SĐT..."
-            value={searchInput}
-            onChange={handleSearchChange}
-            className="bg-[#E9E4DB] rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-[#332E29] outline-none border border-transparent focus:border-[#849CA9] transition-all shadow-[inset_2px_2px_5px_rgba(135,125,110,0.15)] w-full sm:w-64"
-          />
+        <span className="admin-total-badge">Tổng cộng: {totalElements} khách hàng</span>
+      </div>
+      <div className="admin-list-filters">
+        <div className="admin-reference-search">
+          <SearchIcon size={17} />
+          <input type="text" aria-label="Tìm kiếm khách hàng" placeholder="Tìm theo tên, email, SĐT..." value={searchInput} onChange={handleSearchChange} />
+        </div>
+        <div className="admin-filter-chips hide-scroll" aria-label="Lọc trạng thái khách hàng">
+          {CUSTOMER_STATUS_FILTER_OPTIONS.map((option) => <button key={option.value} type="button" aria-pressed={statusFilter === option.value} onClick={() => handleStatusChange(option.value)}>{option.value ? option.label : "Tất cả"}</button>)}
         </div>
       </div>
 
@@ -408,8 +388,8 @@ export default function AdminCustomers() {
           {/* Desktop Table Layout */}
           <div className="hidden md:block overflow-x-auto bg-white/70 rounded-[2rem] border border-white/80 shadow-[6px_6px_20px_rgba(135,125,110,0.12)]">
             <table className="w-full min-w-[760px] text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-[#DED9D0]/70 bg-[#EBE7E0]/60 text-[#7A7369] uppercase tracking-wider font-semibold text-[10px]">
+              <thead className="admin-table-heading">
+                <tr>
                   <th className="py-4 px-6">Khách hàng</th>
                   <th className="py-4 px-4">Trạng thái</th>
                   <th className="py-4 px-4">Phương thức</th>
@@ -431,9 +411,9 @@ export default function AdminCustomers() {
                           {(c.fullName || "?").charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-[#332E29] text-sm truncate">{c.fullName || "—"}</p>
-                          <p className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
-                          <p className="text-[#A39B8F] text-[10px] font-sans truncate">{c.phone || "—"}</p>
+                          <p title={c.fullName} className="font-bold text-[#332E29] text-sm truncate">{c.fullName || "—"}</p>
+                          <p title={c.email} className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
+                          {c.phone && <p className="text-[#7A7369] text-xs font-sans truncate">{c.phone}</p>}
                         </div>
                       </div>
                     </td>
@@ -446,7 +426,7 @@ export default function AdminCustomers() {
                     <td className="py-4 px-4 text-center font-sans font-bold text-[#332E29]">
                       {c.orderCount ?? 0}
                     </td>
-                    <td className="py-4 px-4 text-right font-sans font-bold text-[#849CA9]">
+                    <td className="py-4 px-4 text-right font-sans font-semibold text-[#332E29]">
                       {formatMoney(c.completedSpent)}
                     </td>
                     <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
@@ -478,8 +458,8 @@ export default function AdminCustomers() {
                       {(c.fullName || "?").charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="font-bold text-[#332E29] text-sm truncate">{c.fullName}</p>
-                      <p className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
+                      <p title={c.fullName} className="font-bold text-[#332E29] text-sm truncate">{c.fullName}</p>
+                      <p title={c.email} className="text-[#7A7369] text-[11px] font-sans truncate">{c.email || "—"}</p>
                     </div>
                   </div>
                   <StatusBadge status={c.status} />
@@ -492,7 +472,7 @@ export default function AdminCustomers() {
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] text-[#A39B8F] uppercase block">Chi tiêu từ đơn hoàn tất</span>
-                    <span className="font-sans font-bold text-[#849CA9]">{formatMoney(c.completedSpent)}</span>
+                    <span className="font-sans font-semibold text-[#332E29]">{formatMoney(c.completedSpent)}</span>
                   </div>
                 </div>
 
@@ -514,7 +494,7 @@ export default function AdminCustomers() {
           </div>
 
           {/* Pagination Controls */}
-          <div className="flex items-center justify-between pt-4 border-t border-[#DED9D0]/50 text-xs text-[#7A7369]">
+          <div className="admin-pagination">
             <span>
               Trang <strong className="text-[#332E29] font-sans">{page + 1}</strong> / <strong className="text-[#332E29] font-sans">{Math.max(totalPages, 1)}</strong>
             </span>
@@ -525,7 +505,7 @@ export default function AdminCustomers() {
                 onClick={() => session.prevPage()}
                 className="px-3 py-1.5 rounded-xl bg-[#EBE7E0] hover:bg-[#DED9D0] disabled:opacity-40 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                ← Trang trước
+                Trang trước
               </button>
               <button
                 type="button"
@@ -533,7 +513,7 @@ export default function AdminCustomers() {
                 onClick={() => session.nextPage()}
                 className="px-3 py-1.5 rounded-xl bg-[#EBE7E0] hover:bg-[#DED9D0] disabled:opacity-40 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                Trang sau →
+                Trang sau
               </button>
             </div>
           </div>
